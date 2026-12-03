@@ -159,6 +159,17 @@ mmdebstrap:
         printf 'dtoverlay=disable-wifi-pi5\ndtoverlay=disable-bt-pi5\n\n'
         cat "$cfg"; } > "$cfg.new"
       mv "$cfg.new" "$cfg"
+    # Waveshare GMSL HAT, cabled to the Pi's CAM1 port (the overlay's default;
+    # add ,cam0 for CAM0).  camera_auto_detect=0 stops the firmware probing
+    # for a Raspberry Pi camera there.  The explicit [all] is needed because
+    # config.txt ends with conditional sections like [pi5] and [cm5].
+    - |-
+      set -eu
+      cfg=$1/boot/firmware/config.txt
+      sed -i 's/^camera_auto_detect=1$/camera_auto_detect=0/' "$cfg"
+      grep -qx 'camera_auto_detect=0' "$cfg"
+      if grep -q '^camera_auto_detect=1' "$cfg"; then exit 1; fi
+      printf '\n[all]\n# Team 100: Waveshare GMSL HAT\ndtoverlay=gmsl-2mp-camera-a,sensor-type=GMSL_1CH\n' >> "$cfg"
     - |-
       set -eu
       uchroot $1 "python3 -m venv --system-site-packages \$HOME/env \
