@@ -1,5 +1,6 @@
 # pylint: disable=C0114,C0115,C0116,E0401,R0902
 from datetime import datetime
+from copy import deepcopy
 from pprint import pprint
 import subprocess
 import time
@@ -84,10 +85,9 @@ class RealCamera(Camera):
         print(f"[{datetime.now()}] " + "*** ALIGNED CONFIG")
         pprint(self._camera_config)
 
-        self._cam.configure(self._camera_config)  # type: ignore
-        print(f"[{datetime.now()}] " + "*** AAFTER CONFD CONFIG")
-        pprint(self._camera_config)
-        self._check_config(config)
+        # The upstream camera lib (picamera2) creates a shallow copy of the parameter; so the variable gets modified
+        # we pass a deep copy so that our own config is not changed
+        self._cam.configure(deepcopy(self._camera_config))  # type: ignore
 
         self._cam.start()  # type: ignore
         # Controls need to be set *after* the camera starts,
