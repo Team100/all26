@@ -41,6 +41,7 @@ class RealCamera(Camera):
 
     def __init__(self, identity: Identity, num: int) -> None:
         print(f"[{datetime.now()}] " + "*** Camera: RealCamera")
+
         Picamera2.set_logging(Picamera2.INFO)  # type: ignore
         # debug logs with every frame (!)
         #Picamera2.set_logging(Picamera2.DEBUG)  # type: ignore
@@ -86,8 +87,12 @@ class RealCamera(Camera):
         pprint(self._camera_config)
 
         # The upstream camera lib (picamera2) creates a shallow copy of the parameter; so the variable gets modified
-        # we pass a deep copy so that our own config is not changed
-        self._cam.configure(deepcopy(self._camera_config))  # type: ignore
+        # because of this we have to use something like a string repr to know if it has been changed (we can't deepcopy the config)
+        size_before_config = repr(self._camera_config["main"]["size"])
+        self._cam.configure(self._camera_config)  # type: ignore
+        if size_before_config != repr(self._camera_config["main"]["size"]):
+            raise ValueError("Config check fail")
+
 
         self._cam.start()  # type: ignore
         # Controls need to be set *after* the camera starts,
@@ -157,7 +162,7 @@ class RealCamera(Camera):
             controls=controls,
         )
 
-    def _check_config(self, config: Config):
+    def _check_config(self, config: Config): # TODO: Re-implement entirely
         """Verify the requested config matches the camera config."""
         print(f"[{datetime.now()}] " + "*** CONFIG CHECK")
         pprint(self._camera_config)

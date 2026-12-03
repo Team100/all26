@@ -17,6 +17,8 @@ class CameraFactory:
             from app.camera.real_camera import RealCamera
 
             devices = RealCamera.global_camera_info()
+            print(devices)
+            
 
             for device in devices:
                 print(f"[{datetime.now()}] " + "*** Found camera: ", f"{identity.value}-{device.number}")

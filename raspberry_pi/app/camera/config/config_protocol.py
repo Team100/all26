@@ -63,6 +63,6 @@ class Config(Protocol):
         for each camera type."""
         ...
 
-    def ok(self, conf: dict[str, Any], cam: dict[str, Any]) -> bool:
+    def ok(self, conf: dict[str, Any], cam: dict[str, Any]) -> bool: # TODO: Re-implement entirely
         """Check the camera config against the desired."""
         return True
