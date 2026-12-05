@@ -1,6 +1,6 @@
 {
     "java.jdt.ls.vmargs": "-XX:+UseParallelGC -XX:GCTimeRatio=4 -XX:AdaptiveSizePolicyWeight=90 -Dsun.zip.disableMemoryMapping=true -Xmx16G -Xms100m -Xlog:disable",
-    "workbench.colorTheme": "Solarized Light",
+    "workbench.colorTheme": "Dark Modern",
     "java.configuration.updateBuildConfiguration": "interactive",
     "files.exclude": {
         "**/.ai": true,
