@@ -48,7 +48,7 @@ class SemiRealTest(unittest.TestCase):
         decoder = Yuv420Decoder(
             Size(sensor_width=540, sensor_height=960, width=540, height=960)
         )
-        camera: Camera = V4L2Camera(identity, decoder)
+        camera: Camera = V4L2Camera(identity, 0, decoder)
         # Don't use the display at all.
         # display1: Display = FakeDisplay()
         # display2: Display = FakeDisplay()

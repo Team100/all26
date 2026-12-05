@@ -10,7 +10,7 @@ class MonoAnalysis(Protocol):
 
     def analyze_mono(
         self,
-        img: MatLike,
+        img: MatLike,  # type: ignore
         img_display: MatLike,  # type: ignore
         servertime: int,
     ) -> None:

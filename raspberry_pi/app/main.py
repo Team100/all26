@@ -40,7 +40,7 @@ def main() -> None:
     
         cameras: list[Camera] = CameraFactory.get(identity)
 
-        threads = []
+        threads: list[Thread] = []
 
         network: Network = RealNetwork(identity, done)
         timestamps = Timestamps(network)

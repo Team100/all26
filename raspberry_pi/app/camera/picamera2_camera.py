@@ -4,10 +4,9 @@ import time
 from collections.abc import Buffer
 from contextlib import AbstractContextManager
 from datetime import datetime
-from copy import deepcopy
 from pprint import pprint
-from typing import Any, override
 from types import SimpleNamespace
+from typing import Any, override
 
 import numpy as np
 from numpy.typing import NDArray
@@ -54,14 +53,14 @@ class Picamera2Camera(Camera):
 
         Picamera2.set_logging(Picamera2.INFO)  # type: ignore
         # debug logs with every frame (!)
-        #Picamera2.set_logging(Picamera2.DEBUG)  # type: ignore
+        # Picamera2.set_logging(Picamera2.DEBUG)  # type: ignore
 
         self._capture_error: bool = False
 
         self._cam: Picamera2 = Picamera2(num)  # type: ignore
 
         self.identity = identity
-        self.num = num
+        self._num = num
 
         print(f"[{datetime.now()}] " + "*** SENSOR MODES AVAILABLE")
         pprint(self._cam.sensor_modes)  # type: ignore
@@ -109,13 +108,16 @@ class Picamera2Camera(Camera):
         if size_before_config != repr(self._camera_config["main"]["size"]):
             raise ValueError("Config check fail")
 
-
         self._cam.start()  # type: ignore
         # Controls need to be set *after* the camera starts,
         # or AeEnable doesn't do anything!
         self._cam.set_controls(config.controls())  # type: ignore
         self._frame_time = Timer.time_ns()
         print(f"[{datetime.now()}] " + "*** Camera setup complete")
+
+    @override
+    def num(self) -> int:
+        return self._num
 
     @override
     def capture_request(self) -> Request:
@@ -190,7 +192,7 @@ class Picamera2Camera(Camera):
         else:
             return libcamera.Transform()  # type: ignore
 
-    def _check_config(self, config: Config): # TODO: Re-implement entirely
+    def _check_config(self, config: Config):  # TODO: Re-implement entirely
         """Verify the requested config matches the camera config."""
         print(f"[{datetime.now()}] " + "*** CONFIG CHECK")
         pprint(self._camera_config)
@@ -221,19 +223,16 @@ class Picamera2Camera(Camera):
                     check=False,
                 )
         except (OSError, subprocess.SubprocessError) as e:
-              print(f"[{datetime.now()}] *** USB power cycle failed: {e!r}")
+            print(f"[{datetime.now()}] *** USB power cycle failed: {e!r}")
 
     @staticmethod
     def global_camera_info() -> list[SimpleNamespace]:
-        devices: list[dict[str, str | int]] = Picamera2.global_camera_info()
+        devices: list[dict[str, str | int]] = Picamera2.global_camera_info() # type: ignore
         return [
             SimpleNamespace(
-                id = i['Id'],
-                location = i ['Location'],
-                model = i['Model'],
-                number = i['Num']
+                id=i["Id"], location=i["Location"], model=i["Model"], number=i["Num"]
             )
-            for i in devices
+            for i in devices # type: ignore
         ]
 
 
@@ -309,5 +308,3 @@ class Picamera2Request(Request):
         # Note that the _MappedBuffer has already done the ioctl work, so this
         # is redundant.
         self._req.release()  # type: ignore
-
-
