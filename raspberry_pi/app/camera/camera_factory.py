@@ -10,11 +10,18 @@ class CameraFactory:
     """Choose a camera implementation based on identity."""
 
     @staticmethod
-    def get(identity: Identity) -> Camera:
+    def get(identity: Identity) -> list[Camera]:
         print(f"[{datetime.now()}] " + "*** CameraFactory for identity:", identity)
         try:
             # ImportError if we're not running on a Raspberry Pi.
             from app.camera.picamera2_camera import Picamera2Camera
+
+            devices = Picamera2Camera.global_camera_info()
+            print(devices)
+            
+
+            for device in devices:
+                print(f"[{datetime.now()}] *** Found camera: {identity.value}-{device.number}")
 
             # IndexError if no camera is attached.
             print(
@@ -22,7 +29,7 @@ class CameraFactory:
                 file=stderr,
                 flush=True,
             )
-            return Picamera2Camera(identity)
+            return [Picamera2Camera(identity, i.number) for i in devices]
 
         except ImportError:
             from app.camera.fake_camera import FakeCamera
@@ -36,7 +43,7 @@ class CameraFactory:
             # return FakeCamera("images/tag_and_board.jpg", (1100, 620), -5)
             # full-size (huge)
             # return FakeCamera("images/tag_and_board.jpg", (5504, 3096), -0.1)
-            return FakeCamera("images/tag_and_board.jpg", (5504, 3096), 0)
+            return [ FakeCamera("images/tag_and_board.jpg", (5504, 3096), 0) ]
             # return FakeCamera("images/blob.jpg")
 
         except IndexError:

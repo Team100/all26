@@ -40,9 +40,12 @@ class V4L2Camera(Camera):
     sudo modprobe -r v4l2loopback
     """
 
-    def __init__(self, identity: Identity, decoder: Decoder) -> None:
+    def __init__(self, identity: Identity, num: int, decoder: Decoder) -> None:
         self._mtx: Intrinsic = Intrinsic(identity)
         self._dist: Distortion = Distortion(identity)
+        
+        # TODO: actually use camera number
+        self._num = num
         self._cam: Device = Device("/dev/video10")
         self._cam.open()
 
@@ -94,6 +97,10 @@ class V4L2Camera(Camera):
         print(f"[{datetime.now()}] *** BUS INFO")
         print(self._cam.info.bus_info)
 
+    @override
+    def num(self) -> int:
+        return self._num
+    
     @override
     def capture_request(self) -> Request:
         capture_start: int = Timer.time_ns()

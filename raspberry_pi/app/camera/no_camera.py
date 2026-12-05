@@ -32,6 +32,10 @@ class NoCamera(Camera):
         self.frame_time = Timer.time_ns()
 
     @override
+    def num(self) -> int:
+        return 0
+
+    @override
     def capture_request(self) -> FakeRequest:
         capture_start: int = Timer.time_ns()
         total_time_ms = (capture_start - self.frame_time) / 1000000
