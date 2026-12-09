@@ -1,6 +1,7 @@
 # pylint: disable=C0114,C0115,C0116,E0401,E1101,R0903,R0911,R0913,R0917,W2301
 from datetime import datetime
 
+from app.analysis.fake_analysis import FakeColorAnalysis
 from app.analysis.napa import Napa
 from app.camera.camera_protocol import Camera
 from app.config.identity import Identity
@@ -104,7 +105,7 @@ class InterpreterFactory:
                     network,
                     timestamps,
                     Napa(network),
-                    None,
+                    FakeColorAnalysis(),
                 )
             case Identity.CAMERA_2A:
                 return DualInterpreter(

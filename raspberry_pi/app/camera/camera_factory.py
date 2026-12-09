@@ -3,7 +3,10 @@ from datetime import datetime
 from sys import stderr
 
 from app.camera.camera_protocol import Camera
+from app.camera.size import Size
+from app.camera.v4l2_camera import V4L2Camera
 from app.config.identity import Identity
+from app.decoder.uyvy_decoder import UyvyDecoder
 
 
 class CameraFactory:
@@ -13,23 +16,28 @@ class CameraFactory:
     def get(identity: Identity) -> list[Camera]:
         print(f"[{datetime.now()}] " + "*** CameraFactory for identity:", identity)
         try:
-            # ImportError if we're not running on a Raspberry Pi.
-            from app.camera.picamera2_camera import Picamera2Camera
+            # # ImportError if we're not running on a Raspberry Pi.
+            # from app.camera.picamera2_camera import Picamera2Camera
 
-            devices = Picamera2Camera.global_camera_info()
-            print(devices)
+            # devices = Picamera2Camera.global_camera_info()
+            # print(devices)
             
 
-            for device in devices:
-                print(f"[{datetime.now()}] *** Found camera: {identity.value}-{device.number}")
+            # for device in devices:
+            #     print(f"[{datetime.now()}] *** Found camera: {identity.value}-{device.number}")
 
-            # IndexError if no camera is attached.
-            print(
-                f"[{datetime.now()}] " + "***real camera started",
-                file=stderr,
-                flush=True,
+            # # IndexError if no camera is attached.
+            # print(
+            #     f"[{datetime.now()}] " + "***real camera started",
+            #     file=stderr,
+            #     flush=True,
+            # )
+            # return [Picamera2Camera(identity, i.number) for i in devices]
+
+            decoder = UyvyDecoder(
+                Size(sensor_width=1920, sensor_height=1080, width=1920, height=1080)
             )
-            return [Picamera2Camera(identity, i.number) for i in devices]
+            return [V4L2Camera(identity, 0, decoder)]
 
         except ImportError:
             from app.camera.fake_camera import FakeCamera

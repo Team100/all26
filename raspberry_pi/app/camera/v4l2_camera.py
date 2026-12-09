@@ -46,7 +46,7 @@ class V4L2Camera(Camera):
         
         # TODO: actually use camera number
         self._num = num
-        self._cam: Device = Device("/dev/video10")
+        self._cam: Device = Device("/dev/video0")
         self._cam.open()
 
         self._print_info()
@@ -57,20 +57,31 @@ class V4L2Camera(Camera):
         print(f"width: {format.width}, height: {format.height}")  # type: ignore
 
         self._size = Size(
-            sensor_width=format.width,  # type: ignore
-            sensor_height=format.height,  # type: ignore
-            width=format.width,  # type: ignore
-            height=format.height,  # type: ignore
+            sensor_width=1920,  
+            sensor_height=1080,  
+            width=1920, 
+            height=1080,
         )
 
         # optional size argument breaks ioctl, it needs to be 2
         self._capture: VideoCapture = VideoCapture(self._cam)
 
+        print("VIDEO CAPTURE FORMATS")
+        print(self._capture.formats())
+
+
+        print("VIDEO CAPTURE GET FORMAT")
+        print(self._capture.get_format())
+
+        # print("VIDEO CAPTURE FPS")
+        # print(self._capture.get_fps())
+
         # for a list of v4l2_fourcc codes, see
         # https://github.com/tiagocoutinho/linuxpy/blob/master/linuxpy/video/raw.py
         # in the loopback case there's just one format, so this isn't actually necessary
         # TODO: a real camera that supports more than one
-        self._capture.set_format(format.width, format.height, format.pixel_format)  # type: ignore
+        # self._capture.set_format(format.width, format.height, format.pixel_format)  # type: ignore
+        self._capture.set_format(1920, 1080, "UYVY")  # type: ignore
 
         # initializes the buffers
         self._capture.open()

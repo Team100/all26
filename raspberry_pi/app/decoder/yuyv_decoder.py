@@ -23,7 +23,7 @@ class YuyvDecoder(Decoder):
     def mono(self, buffer: Buffer) -> MatLike | None:
         img: NDArray[np.uint8] = np.frombuffer(buffer, dtype=np.uint8)
         img = img.reshape((self._size.height, self._size.width * 2))  # type: ignore
-        img = img[:, ::2]
+        img = img[0::2]
         # the stride above is just a noncontiguous view, so:
         return np.ascontiguousarray(img)
 
