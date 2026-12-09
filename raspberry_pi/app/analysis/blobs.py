@@ -15,6 +15,25 @@ from app.dashboard.display_util import DisplayUtil
 from app.network.network_protocol import Network
 from app.network.structs import Target
 
+# GREEN TARGET VALUES
+# object_lower = np.array((40, 50, 100))
+# object_higher = np.array((70, 255, 255))
+# get these values from changing the range till the object is highlighted
+
+# WHITE TARGET VALUES
+# object_lower: NDArray[np.int32] = np.array((0, 0, 200))
+# object_higher: NDArray[np.int32] = np.array((255, 150, 255))
+
+# YELLOW TARGET VALUES (outside)
+#  object_lower: NDArray[np.int32] = np.array((15, 100, 133))
+# object_higher: NDArray[np.int32] = np.array((35, 255, 255))
+
+# YELLOW TARGET VALUES (inside)
+# object_lower: NDArray[np.int32] = np.array((15, 45, 45))
+# object_higher: NDArray[np.int32] = np.array((35, 265, 260))
+
+# https://medium.com/@pkusolruangchai/find-hsv-range-interactive-sliders-in-opencv-1571c4c64433
+
 
 class Blobs(ColorAnalysis):
     """A wrapper for OpenCV target finding."""

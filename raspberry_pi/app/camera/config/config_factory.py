@@ -6,10 +6,9 @@ from app.camera.config.config_gs_color import ConfigGsColor
 from app.camera.config.config_gs_mono import ConfigGsMono
 from app.camera.config.config_protocol import Config
 from app.camera.config.config_thrifty_mjpeg import ConfigThriftyMjpeg
-from app.camera.size import Size
 from app.camera.model import Model
+from app.camera.size import Size
 from app.config.identity import Identity
-
 
 
 class ConfigFactory:

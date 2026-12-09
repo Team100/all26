@@ -26,29 +26,10 @@ class InterpreterFactory:
         network: Network,
         timestamps: Timestamps,
     ) -> Interpreter:
-        print(f"[{datetime.now()}] " + "*** InterpreterFactory for identity:", identity)
+        print(f"[{datetime.now()}] *** InterpreterFactory for identity: {identity}")
         if USE_NULL:
             # For testing.
             return Viewfinder(display1, display2, network)
-
-        # GREEN TARGET VALUES
-        # object_lower = np.array((40, 50, 100))
-        # object_higher = np.array((70, 255, 255))
-        # get these values from changing the range till the object is highlighted
-
-        # WHITE TARGET VALUES
-        # object_lower: NDArray[np.int32] = np.array((0, 0, 200))
-        # object_higher: NDArray[np.int32] = np.array((255, 150, 255))
-
-        # YELLOW TARGET VALUES (outside)
-        #  object_lower: NDArray[np.int32] = np.array((15, 100, 133))
-        # object_higher: NDArray[np.int32] = np.array((35, 255, 255))
-
-        # YELLOW TARGET VALUES (inside)
-        # object_lower: NDArray[np.int32] = np.array((15, 45, 45))
-        # object_higher: NDArray[np.int32] = np.array((35, 265, 260))
-
-        # https://medium.com/@pkusolruangchai/find-hsv-range-interactive-sliders-in-opencv-1571c4c64433
 
         match identity:
             case Identity.FUNNEL:
@@ -116,7 +97,7 @@ class InterpreterFactory:
                     display2,
                     network,
                     timestamps,
-                    Napa(network),
+                    AprilTags(identity, cam, network),
                     None,
                 )
             case Identity.COLOR_DETECT_1:

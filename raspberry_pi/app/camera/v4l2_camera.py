@@ -1,8 +1,6 @@
-import subprocess
 from collections.abc import Buffer, Iterator
 from contextlib import AbstractContextManager
 from datetime import datetime
-from subprocess import CompletedProcess
 from typing import override
 
 import numpy as np
@@ -26,52 +24,16 @@ from app.util.timer import Timer
 
 
 class V4L2Camera(Camera):
-    """This is a wrapper for linuxpy.
-
-    https://tiagocoutinho.github.io/linuxpy/user_guide/video/
-
-    For testing, use a loopback interface:
-
-    set up a loopback on video10:
-    sudo modprobe v4l2loopback video_nr=10 card_label="Test"
-
-    publish to it:
-    ffmpeg -loop 1 -re -i fuel.png -f v4l2 -pix_fmt yuv420p /dev/video10
-
-    remove it:
-    sudo modprobe -r v4l2loopback
-    """
+    """This is a wrapper for linuxpy."""
 
     def __init__(self, identity: Identity, num: int, decoder: Decoder) -> None:
-
-        # first run the Waveshare setup script
-
-        result: CompletedProcess[str] = subprocess.run(
-            [
-                "/usr/bin/ws_camera_ctrl.sh",
-                "csi1",
-                "1ch",
-                "1920",
-                "1080",
-                "UYVY8_1X16",
-                "/dev/video0",
-            ],
-            capture_output=True,
-            text=True,
-            check=True,
-        )
-
-        print("WS_CAMERA_CTL STDOUT")
-        print(result.stdout)
-        print("WS_CAMERA_CTL STDERR")
-        print(result.stderr)
+        print(f"[{datetime.now()}] " + "*** Camera: V4L2Camera")
 
         self._mtx: Intrinsic = Intrinsic(identity)
         self._dist: Distortion = Distortion(identity)
 
-        # TODO: actually use camera number
         self._num = num
-        self._cam: Device = Device("/dev/video0")
+        self._cam: Device = Device(f"/dev/video{num}")
         self._cam.open()
 
         self._print_info()
@@ -97,14 +59,10 @@ class V4L2Camera(Camera):
         print("VIDEO CAPTURE GET FORMAT")
         print(self._capture.get_format())
 
-        # print("VIDEO CAPTURE FPS")
-        # print(self._capture.get_fps())
-
         # for a list of v4l2_fourcc codes, see
         # https://github.com/tiagocoutinho/linuxpy/blob/master/linuxpy/video/raw.py
-        # in the loopback case there's just one format, so this isn't actually necessary
-        # TODO: a real camera that supports more than one
-        # self._capture.set_format(format.width, format.height, format.pixel_format)  # type: ignore
+
+        # The GMSL camera is always 1920x1080, UYVY.
         self._capture.set_format(1920, 1080, "UYVY")  # type: ignore
 
         # initializes the buffers
@@ -188,8 +146,9 @@ class V4L2Request(Request):
     def timestamp_boottime_us(self) -> int:
         timestamp_sec: float = self._frame.timestamp
         sensor_timestamp_us = int(timestamp_sec * 1e6)
-        # TODO: exposure time from the config (it's not in the frame)
-        half_exposure_us = 500
+        # TODO: better guess at exposure time?
+        # is there any way to measure this?
+        half_exposure_us = 2000
         return self._timestamp.timestamp_boottime_us2(
             sensor_timestamp_us, half_exposure_us
         )  # type: ignore
