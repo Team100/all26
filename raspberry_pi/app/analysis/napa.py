@@ -73,10 +73,10 @@ class Napa(MonoAnalysis):
             "family": "tag36h11",  # default is 'tag36h11'. only one family supported at a time; for multiple at once, make another detector
             "min_tag_px": 16,  # default is 32. lowering this allows detection of more distant tags, but uses more performance (cost grows 1/x^2)
             "max_hamming": None,  # default is None
-            "min_contrast": 40,  # default is 20. higher threshold = less noise passing filter = less to process = less cpu usage | TODO: test this in the field to see if we need to change this
+            "min_contrast": 10,  # default is 20. blur tends to produce low contrast, so a lower value is good for blur
             "min_border_cells": 21,  # default is 22
             "sharpening": 0.25,  # default is 0.25. ranges 0 to 1
-            "max_detections": 16,  # default is 64. it's unlikely we ever need to detect 64 tags, so 16 should be sufficient.
+            "max_detections": 128,  # default is 64. for calibration we use 100.
             "split_touching": False,  # bool or 'auto'
             "recover_shadows": False,  # turn this off for higher speed
             "shadow_min_tag_px": None,  # only affects the resampling for the above configuration, since we disable it, we can pass None here

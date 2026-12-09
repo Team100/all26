@@ -241,3 +241,160 @@ this should work, but doesn't.
 gst-launch-1.0 v4l2src device=/dev/video0 ! fpsdisplaysink^C
 ```
 
+
+I power cycled the pi and it didn't come back up in the right state.
+
+I looked through `ws_camera_ctrl.sh`.  what's it do?
+
+it appears to be a wrapper around `media-ctl` and `v4l2-ctl`
+
+the "media format" is used for media-ctl fmt argument, not the
+v4l2-ctl pixelformat argument, which is always UYVY.
+
+it seems to want us to use "media format" of `UYVY8_1X16`
+
+to find the "media number" it looks through
+
+/sys/devices/platform/axi/1000120000.pcie/1f00110000.csi/
+
+and
+
+/sys/devices/platform/axi/1000120000.pcie/1f00128000.csi/
+
+to find the directory called "media0" or "media1" or whatever,
+and takes the number out of that -- it's "0" for us, which
+corresponds to /dev/video0
+
+then it runs media-ctl -d 0 -p
+
+which produces the pipeline topology
+
+it extracts the sensor entity, which for us appears
+to be `gmsl-2mp-camera-a 11-001a`
+
+it also extracts the video node, by looking for what is
+associated with `rp1-cfe-csi2_ch0` which for us is
+`/dev/video0`
+
+then it does some actions:
+
+
+// reset everything
+
+media-ctl -r -d 0
+
+// set up a link (flag 1 means 'active')
+
+media-ctl -d 0 -l 'csi2':4 -> 'rp1-cfe-csi2_ch0':0 [1]
+
+// set up pad csi2:0
+
+media-ctl -d 0 -V 'csi2':0 [fmt:UYVY8_1X16/1920x1080 field:none colorspace:smpte170m]
+
+// set up pad csi2:1
+
+media-ctl -d 0 -V 'csi2':1 [fmt:UYVY8_1X16/1920x1080 field:none colorspace:smpte170m]
+
+// set up pad csi2:2
+
+media-ctl -d 0 -V 'csi2':2 [fmt:UYVY8_1X16/1920x1080 field:none colorspace:smpte170m]
+
+// set up pad gmsl..
+
+media-ctl -d 0 -V 'gmsl-2mp-camera-a 11-001a':0 [fmt:UYVY8_1X16/1920x1080 field:none colorspace:smpte170m]
+
+// ??
+
+v4l2-ctl --device=/dev/video0 --set-fmt-video=width="1920",height="1080",pixelformat=UYVY
+
+at the moment, all three pads in the camera are enabled with sizes that look fine,
+and it seems wired correctly, e.g.:
+
+```
+- entity 16: gmsl-2mp-camera-a 11-001a (3 pads, 3 links, 0 routes)
+             type V4L2 subdev subtype Sensor flags 0
+             device node name /dev/v4l-subdev2
+        pad0: SOURCE
+                [stream:0 fmt:UYVY8_1X16/1920x1080 field:none]
+                -> "csi2":0 [ENABLED,IMMUTABLE]
+```
+
+but the csi2 pad0 doesn't have the right format.
+
+```
+- entity 1: csi2 (8 pads, 10 links, 0 routes)
+            type V4L2 subdev subtype Unknown flags 0
+            device node name /dev/v4l-subdev0
+        pad0: SINK
+                [stream:0 fmt:SRGGB10_1X10/640x480 field:none colorspace:raw xfer:none ycbcr:601 quantization:full-range]
+                <- "gmsl-2mp-camera-a 11-001a":0 [ENABLED,IMMUTABLE]
+```
+
+hm
+
+so try running it
+
+```
+pi@camera31:~$  ws_camera_ctrl.sh csi1 1ch 1920 1080 UYVY8_1X16 /dev/video0
+[INFO] csi1 media0 sensor='gmsl-2mp-camera-a 11-001a'
+[INFO] csi1 format=UYVY8_1X16/1920x1080 channels=1ch
+[INFO] csi1 video ch0=/dev/video0 ch2=/dev/video2
+```
+
+this appears to set the formats in csi2 to the correct formats:
+
+```
+- entity 1: csi2 (8 pads, 10 links, 0 routes)
+            type V4L2 subdev subtype Unknown flags 0
+            device node name /dev/v4l-subdev0
+        pad0: SINK
+                [stream:0 fmt:UYVY8_1X16/1920x1080 field:none colorspace:smpte170m]
+                <- "gmsl-2mp-camera-a 11-001a":0 [ENABLED,IMMUTABLE]
+```
+
+after that, the camera appears to work.
+
+sooo, try running that in the camera initializer.
+
+power cycle to see if it recovers correctly ... and it does!
+
+so now we have a minimal working setup. it seems *very* motion-sensitive,
+compared to the previous testing with global-shutter cameras.
+
+I think the issue is simple blur, not rolling shutter effects.
+
+reducing the `min_contrast` napa parameter seems to help a lot,
+but at higher speed the rolling shutter effect becomes very obvious,
+and it would have a severe effect on localization geometry if not 
+corrected.
+-----
+
+exposure/blur setting...
+
+there appear to be none.
+```
+pi@camera31:~$ v4l2-ctl -d /dev/video0 --list-ctrls
+pi@camera31:~$ v4l2-ctl -d /dev/v4l-subdev0 --list-ctrls
+
+```
+
+can we twiddle i2c directly to control it?  i2c control isn't
+enabled on the pi.  I could enable it, and then twiddle the 
+appropriate register using `i2cset` (for one-byte payload)
+or `i2ctransfer` (for two-byte payload), but i don't know the
+registers.
+
+the waveshare page for the camera
+
+waveshare.com/gmsl-2mp-camera-a.htm
+
+lists the i2c addr as 0x80 (8bit) and the serializer as Maxim MAX96717F.
+
+I tried decompiling the overlay.
+
+```
+pi@camera31:~$ dtc -I dtb -O dts -o gmsl-2mp-camera-a.dts /boot/firmware/overlays/gmsl-2mp-camera-a.dtbo 
+```
+
+but didn't really learn anything.
+

@@ -112,6 +112,7 @@ class Picamera2Camera(Camera):
         # Controls need to be set *after* the camera starts,
         # or AeEnable doesn't do anything!
         self._cam.set_controls(config.controls())  # type: ignore
+        # nanoseconds just before the previous frame capture
         self._frame_time = Timer.time_ns()
         print(f"[{datetime.now()}] " + "*** Camera setup complete")
 

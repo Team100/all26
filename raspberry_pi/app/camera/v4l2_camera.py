@@ -1,6 +1,8 @@
+import subprocess
 from collections.abc import Buffer, Iterator
 from contextlib import AbstractContextManager
 from datetime import datetime
+from subprocess import CompletedProcess
 from typing import override
 
 import numpy as np
@@ -32,18 +34,41 @@ class V4L2Camera(Camera):
 
     set up a loopback on video10:
     sudo modprobe v4l2loopback video_nr=10 card_label="Test"
-    
+
     publish to it:
     ffmpeg -loop 1 -re -i fuel.png -f v4l2 -pix_fmt yuv420p /dev/video10
-    
+
     remove it:
     sudo modprobe -r v4l2loopback
     """
 
     def __init__(self, identity: Identity, num: int, decoder: Decoder) -> None:
+
+        # first run the Waveshare setup script
+
+        result: CompletedProcess[str] = subprocess.run(
+            [
+                "/usr/bin/ws_camera_ctrl.sh",
+                "csi1",
+                "1ch",
+                "1920",
+                "1080",
+                "UYVY8_1X16",
+                "/dev/video0",
+            ],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+
+        print("WS_CAMERA_CTL STDOUT")
+        print(result.stdout)
+        print("WS_CAMERA_CTL STDERR")
+        print(result.stderr)
+
         self._mtx: Intrinsic = Intrinsic(identity)
         self._dist: Distortion = Distortion(identity)
-        
+
         # TODO: actually use camera number
         self._num = num
         self._cam: Device = Device("/dev/video0")
@@ -57,9 +82,9 @@ class V4L2Camera(Camera):
         print(f"width: {format.width}, height: {format.height}")  # type: ignore
 
         self._size = Size(
-            sensor_width=1920,  
-            sensor_height=1080,  
-            width=1920, 
+            sensor_width=1920,
+            sensor_height=1080,
+            width=1920,
             height=1080,
         )
 
@@ -67,8 +92,7 @@ class V4L2Camera(Camera):
         self._capture: VideoCapture = VideoCapture(self._cam)
 
         print("VIDEO CAPTURE FORMATS")
-        print(self._capture.formats())
-
+        print(self._capture.formats())  # type: ignore
 
         print("VIDEO CAPTURE GET FORMAT")
         print(self._capture.get_format())
@@ -92,6 +116,7 @@ class V4L2Camera(Camera):
 
         self._timestamp: CaptureTimestamp = CaptureTimestamp(2.0, False, 1000)
 
+        # nanoseconds just before the previous frame capture
         self._frame_time = Timer.time_ns()
         print(f"[{datetime.now()}] *** Camera setup complete")
 
@@ -111,12 +136,13 @@ class V4L2Camera(Camera):
     @override
     def num(self) -> int:
         return self._num
-    
+
     @override
     def capture_request(self) -> Request:
         capture_start: int = Timer.time_ns()
         frame: Frame = next(self._frames)
         total_time_ms = (capture_start - self._frame_time) / 1000000
+        self._frame_time = capture_start
         fps = 1000 / total_time_ms
         return V4L2Request(frame, fps, self._decoder, self._timestamp)
 
