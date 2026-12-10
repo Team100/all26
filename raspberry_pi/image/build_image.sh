@@ -275,6 +275,8 @@ MTOOLS_SKIP_CHECK=1 mtype -i "$fat" ::network-config | grep -q -- "- $ip/24" \
    || die "failed to write network-config into $img"
 MTOOLS_SKIP_CHECK=1 mtype -i "$fat" ::config.txt | grep -q '^dtoverlay=disable-wifi-pi5' \
    || die "config.txt in $img doesn't disable the radios"
+MTOOLS_SKIP_CHECK=1 mtype -i "$fat" ::config.txt | grep -q '^dtoverlay=gmsl-2mp-camera-a' \
+   || die "config.txt in $img doesn't load the GMSL camera overlay"
 
 
 ###############################################################################
