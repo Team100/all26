@@ -49,9 +49,9 @@ class Distortion:
                     [-0.0322, 0.0173, 0.0010, 0.0028]
                 )
             case Identity.BALL_DETECT:
-                # Calibrated never.
+                # Calibrated 12/9.
                 self._dist = np.array(
-                    [-0.2961790762, 0.09865662084, -0.0001707410996, 0.0002482554604]
+                    [-0.2131152655, 0.03758153879, -0.00323625843, 0.002365789937]
                 )
             case Identity.COLOR_DETECT_1:
                 # Calibrated 10/12/26.

@@ -66,13 +66,14 @@ class Intrinsic:
                     ]
                 )
             case Identity.BALL_DETECT:
-                # Calibrated never.
+                # Calibrated 12/9.
                 # TODO: do it
                 self._mtx = np.array(
                     [
-                        [874.8730398, 0.0, 875.8991441],
-                        [0.0, 954.7454588, 609.6603374],
+                        [772.2554654, 0.0, 936.0663432],
+                        [0.0, 774.4490452, 620.5803715],
                         [0, 0, 1],
+
                     ]
                 )
             case Identity.COLOR_DETECT_1:

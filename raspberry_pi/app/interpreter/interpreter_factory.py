@@ -86,8 +86,8 @@ class InterpreterFactory:
                     display2,
                     network,
                     timestamps,
-                    Napa(network),
-                    # AprilTags(identity, cam, network),
+                    #Napa(network),
+                    AprilTags(identity, cam, network),
                     FakeColorAnalysis(),
                 )
             case Identity.CAMERA_2A:
