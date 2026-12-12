@@ -1,11 +1,17 @@
-
 from typing import override
 
+from app.camera.size import Size
 from app.camera.v4l2_camera import V4L2Camera
+from app.decoder.decoder_protocol import Decoder
+from app.decoder.mjpeg_decoder import MjpegDecoder
 
 
 class ArducamOv9782Camera(V4L2Camera):
-    """Arducam OV9782 board camera."""
+    """Arducam OV9782 board camera.
+
+    Calls itself "Arducam OV9782 USB Camera: Ardu".
+    """
+
     @override
     def _extra_delay_ms(self) -> float:
         return 2.5
@@ -25,3 +31,16 @@ class ArducamOv9782Camera(V4L2Camera):
     @override
     def _format(self) -> str:
         return "MJPEG"
+
+    @override
+    def get_size(self) -> Size:
+        return Size(
+            sensor_width=1280,
+            sensor_height=800,
+            width=1280,
+            height=800,
+        )
+
+    @override
+    def decoder(self) -> Decoder:
+        return MjpegDecoder(self.get_size())

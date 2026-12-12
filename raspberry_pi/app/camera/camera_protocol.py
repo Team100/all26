@@ -6,6 +6,7 @@ from numpy.typing import NDArray
 
 from app.camera.request_protocol import Request
 from app.camera.size import Size
+from app.decoder.decoder_protocol import Decoder
 
 
 class Camera(Protocol):
@@ -40,4 +41,7 @@ class Camera(Protocol):
 
     def _format(self) -> str:
         """Format, e.g. MJPEG YUYV, UYVY, etc"""
+        ...
+
+    def decoder(self) -> Decoder:
         ...

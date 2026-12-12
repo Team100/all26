@@ -1,6 +1,9 @@
 from typing import override
 
 from app.camera.gmsl_camera import GMSLCamera
+from app.camera.size import Size
+from app.decoder.decoder_protocol import Decoder
+from app.decoder.uyvy_decoder import UyvyDecoder
 
 
 class Waveshare2MpGmslCamera(GMSLCamera):
@@ -25,3 +28,16 @@ class Waveshare2MpGmslCamera(GMSLCamera):
     @override
     def _format(self) -> str:
         return "UYVY"
+
+    @override
+    def get_size(self) -> Size:
+        return Size(
+            sensor_width=1920,
+            sensor_height=1080,
+            width=1920,
+            height=1080,
+        )
+
+    @override
+    def decoder(self) -> Decoder:
+        return UyvyDecoder(self.get_size())

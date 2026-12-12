@@ -1,10 +1,16 @@
 from typing import override
 
+from app.camera.size import Size
 from app.camera.v4l2_camera import V4L2Camera
+from app.decoder.decoder_protocol import Decoder
+from app.decoder.mjpeg_decoder import MjpegDecoder
 
 
 class ThriftyCamera(V4L2Camera):
-    """Thriftybot Thrifty Cam."""
+    """Thriftybot Thrifty Cam.
+
+    Calls itself "SPCA2630 PC Camera: PC Camera".
+    """
 
     @override
     def _extra_delay_ms(self) -> float:
@@ -25,3 +31,16 @@ class ThriftyCamera(V4L2Camera):
     @override
     def _format(self) -> str:
         return "MJPEG"
+
+    @override
+    def get_size(self) -> Size:
+        return Size(
+            sensor_width=1600,
+            sensor_height=1304,
+            width=1600,
+            height=1304,
+        )
+
+    @override
+    def decoder(self) -> Decoder:
+        return MjpegDecoder(self.get_size())

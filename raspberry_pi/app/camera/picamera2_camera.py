@@ -22,9 +22,7 @@ from app.camera.camera_protocol import Camera
 from app.camera.capture_timestamp import CaptureTimestamp
 from app.camera.distortion import Distortion
 from app.camera.intrinsic import Intrinsic
-from app.camera.model import Model
 from app.camera.request_protocol import Request
-from app.camera.size import Size
 from app.config.identity import Identity
 from app.util.timer import Timer
 
@@ -77,9 +75,6 @@ class Picamera2Camera(Camera):
 
         self._mtx: Intrinsic = Intrinsic(identity)
         self._dist: Distortion = Distortion(identity)
-
-        self._model: Model = Model.get(self._cam.camera_properties)  # type: ignore
-        self._size: Size = Size.from_model(self._model)
 
         self._camera_config: dict[str, Any] = self._get_config(  # type: ignore
             self._cam,  # type: ignore
@@ -142,10 +137,6 @@ class Picamera2Camera(Camera):
         print(f"[{datetime.now()}] " + "*** Camera stop")
 
     @override
-    def get_size(self) -> Size:
-        return self._size
-
-    @override
     def get_intrinsic(self) -> NDArray[np.float32]:
         return self._mtx.get()
 
@@ -178,7 +169,7 @@ class Picamera2Camera(Camera):
             sensor=self.sensor(),
             main={
                 "format": self._format(),
-                "size": (self._size.width, self._size.height),
+                "size": (self.get_size().width, self.get_size().height),
             },
             # We never use raw output
             raw=None,

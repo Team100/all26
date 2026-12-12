@@ -17,7 +17,6 @@ from app.camera.capture_timestamp import CaptureTimestamp
 from app.camera.distortion import Distortion
 from app.camera.intrinsic import Intrinsic
 from app.camera.request_protocol import Request
-from app.camera.size import Size
 from app.config.identity import Identity
 from app.util.timer import Timer
 
@@ -47,13 +46,6 @@ class V4L2Camera(Camera):
         print(format)
         print(f"width: {format.width}, height: {format.height}")  # type: ignore
 
-        self._size = Size(
-            sensor_width=1920,
-            sensor_height=1080,
-            width=1920,
-            height=1080,
-        )
-
         # optional size argument breaks ioctl, it needs to be 2
         self._capture: VideoCapture = VideoCapture(self._cam)
 
@@ -68,8 +60,8 @@ class V4L2Camera(Camera):
 
         # The GMSL camera is always 1920x1080, UYVY.
         self._capture.set_format(  # type: ignore
-            self._size.sensor_width,
-            self._size.sensor_height,
+            self.get_size().sensor_width,
+            self.get_size().sensor_height,
             self._format(),
         )
 
@@ -115,10 +107,6 @@ class V4L2Camera(Camera):
         self._cam.close()
 
     @override
-    def get_size(self) -> Size:
-        return self._size
-
-    @override
     def get_intrinsic(self) -> NDArray[np.float32]:
         return self._mtx.get()
 
@@ -160,3 +148,5 @@ class V4L2Request(Request):
     @override
     def release(self) -> None:
         pass
+
+

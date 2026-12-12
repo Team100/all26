@@ -10,6 +10,8 @@ from numpy.typing import NDArray
 from app.camera.camera_protocol import Camera
 from app.camera.fake_request import FakeRequest
 from app.camera.size import Size
+from app.decoder.decoder_protocol import Decoder
+from app.decoder.mat_decoder import MatDecoder
 from app.util.timer import Timer
 
 
@@ -79,7 +81,6 @@ class NoCamera(Camera):
     def _extra_delay_ms(self) -> float:
         return 0.0
 
-
     @override
     def _ae_enable(self) -> bool:
         return False
@@ -95,3 +96,7 @@ class NoCamera(Camera):
     @override
     def _format(self) -> str:
         return ""
+
+    @override
+    def decoder(self) -> Decoder:
+        return MatDecoder()

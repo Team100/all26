@@ -1,6 +1,9 @@
 from typing import override
 
+from app.camera.size import Size
 from app.camera.v4l2_camera import V4L2Camera
+from app.decoder.decoder_protocol import Decoder
+from app.decoder.mjpeg_decoder import MjpegDecoder
 
 
 class ThriftiestCamera(V4L2Camera):
@@ -25,3 +28,16 @@ class ThriftiestCamera(V4L2Camera):
     @override
     def _format(self) -> str:
         return "MJPEG"
+
+    @override
+    def get_size(self) -> Size:
+        return Size(
+            sensor_width=1280,
+            sensor_height=800,
+            width=1280,
+            height=800,
+        )
+
+    @override
+    def decoder(self) -> Decoder:
+        return MjpegDecoder(self.get_size())
