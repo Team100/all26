@@ -11,7 +11,7 @@ from app.camera.camera_loop import CameraLoop
 from app.camera.camera_protocol import Camera
 from app.camera.fake_camera import FakeCamera
 from app.camera.size import Size
-from app.camera.v4l2_camera import V4L2Camera
+from app.camera.thriftiest_camera import ThriftiestCamera
 from app.config.identity import Identity
 from app.decoder.mat_decoder import MatDecoder
 from app.decoder.yuv420_decoder import Yuv420Decoder
@@ -47,7 +47,7 @@ class SemiRealTest(unittest.TestCase):
         decoder = Yuv420Decoder(
             Size(sensor_width=540, sensor_height=960, width=540, height=960)
         )
-        camera: Camera = V4L2Camera(identity, 0)
+        camera: Camera = ThriftiestCamera(identity, 0)
         network: Network = RealNetwork(identity, done)
         timestamps = Timestamps(network)
         interpreter: Interpreter = DualInterpreter(

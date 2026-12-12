@@ -4,19 +4,23 @@ from threading import Event
 from app.analysis.apriltags import AprilTags
 from app.analysis.fake_analysis import FakeColorAnalysis
 from app.analysis.napa import Napa
+from app.camera.arducam_ov9782_camera import ArducamOv9782Camera
 from app.camera.camera_loop import CameraLoop
 from app.camera.camera_protocol import Camera
 from app.camera.fake_camera import FakeCamera
-from app.camera.gmsl_camera import GMSLCamera
 from app.camera.no_camera import NoCamera
-from app.camera.pi_camera import PiCamera
+from app.camera.pi_gs_mjpeg_camera import PiGsMjpegCamera
+from app.camera.pi_gs_yuv420_camera import PiGsYuv420Camera
 from app.camera.size import Size
-from app.camera.v4l2_camera import V4L2Camera
+from app.camera.thriftiest_camera import ThriftiestCamera
+from app.camera.thrifty_camera import ThriftyCamera
+from app.camera.waveshare_2mp_gmsl_camera import Waveshare2MpGmslCamera
 from app.config.identity import Identity
 from app.decoder.decoder_protocol import Decoder
 from app.decoder.mat_decoder import MatDecoder
 from app.decoder.mjpeg_decoder import MjpegDecoder
 from app.decoder.uyvy_decoder import UyvyDecoder
+from app.decoder.yuv420_decoder import Yuv420Decoder
 from app.framework.looper import Looper
 from app.interpreter.dual_interpreter import DualInterpreter
 from app.interpreter.viewfinder import Viewfinder
@@ -47,7 +51,7 @@ class LooperFactory:
                         height=1080,
                     )
                 )
-                camera = GMSLCamera(identity, 0)
+                camera = Waveshare2MpGmslCamera(identity, 0)
                 return [
                     CameraLoop(
                         camera,
@@ -73,7 +77,7 @@ class LooperFactory:
                         height=1080,
                     )
                 )
-                camera = V4L2Camera(identity, 0)
+                camera = ThriftiestCamera(identity, 0)
                 return [
                     CameraLoop(
                         camera,
@@ -89,6 +93,76 @@ class LooperFactory:
                     )
                 ]
 
+            case Identity.CLIMB_LEFT:
+                decoder = MjpegDecoder(
+                    Size(
+                        sensor_width=1456,
+                        sensor_height=1088,
+                        width=1408,
+                        height=1088,
+                    )
+                )
+                camera = PiGsMjpegCamera(identity, 0)
+                return [
+                    CameraLoop(
+                        camera,
+                        Viewfinder(identity, network, decoder),
+                        done,
+                    )
+                ]
+            case Identity.SHOOTER:
+                decoder = Yuv420Decoder(
+                    Size(
+                        sensor_width=1456,
+                        sensor_height=1088,
+                        width=1408,
+                        height=1088,
+                    )
+                )
+                camera = PiGsYuv420Camera(identity, 0)
+                return [
+                    CameraLoop(
+                        camera,
+                        Viewfinder(identity, network, decoder),
+                        done,
+                    )
+                ]
+
+            case Identity.CLIMB_RIGHT:
+                decoder = MjpegDecoder(
+                    Size(
+                        sensor_width=1600,
+                        sensor_height=1304,
+                        width=1600,
+                        height=1304,
+                    )
+                )
+                camera = ThriftyCamera(identity, 0)
+                return [
+                    CameraLoop(
+                        camera,
+                        Viewfinder(identity, network, decoder),
+                        done,
+                    )
+                ]
+
+            case Identity.COLOR_DETECT_1:
+                decoder = MjpegDecoder(
+                    Size(
+                        sensor_width=1280,
+                        sensor_height=800,
+                        width=1280,
+                        height=800,
+                    )
+                )
+                camera = ArducamOv9782Camera(identity, 0)
+                return [
+                    CameraLoop(
+                        camera,
+                        Viewfinder(identity, network, decoder),
+                        done,
+                    )
+                ]
             case Identity.DESKTOP:
                 decoder = MatDecoder()
                 return [
@@ -127,7 +201,7 @@ class LooperFactory:
                 decoder = MatDecoder()
                 return [
                     CameraLoop(
-                        PiCamera.get(identity, 0),
+                        PiGsMjpegCamera(identity, 0),
                         DualInterpreter(
                             identity, network, timestamps, decoder, Napa(network), None
                         ),

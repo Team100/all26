@@ -35,6 +35,11 @@ class V4L2Camera(Camera):
         self._cam: Device = Device(f"/dev/video{num}")
         self._cam.open()
 
+        # TODO: implement controls
+        # self._cam.controls.auto_exposure.value = self.ae_enable()
+        # self._cam.controls.analogue_gain.value = self.analogue_gain()
+        # self._cam.controls.exposure_time.value = self.exposure_time()
+
         self._print_info()
 
         print(f"[{datetime.now()}] *** CAPTURE FORMAT")
@@ -62,7 +67,11 @@ class V4L2Camera(Camera):
         # https://github.com/tiagocoutinho/linuxpy/blob/master/linuxpy/video/raw.py
 
         # The GMSL camera is always 1920x1080, UYVY.
-        self._capture.set_format(1920, 1080, "UYVY")  # type: ignore
+        self._capture.set_format(  # type: ignore
+            self._size.sensor_width,
+            self._size.sensor_height,
+            self._format(),
+        )
 
         # initializes the buffers
         self._capture.open()

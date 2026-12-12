@@ -17,3 +17,27 @@ class Camera(Protocol):
     def get_size(self) -> Size: ...
     def get_intrinsic(self) -> NDArray[np.float32]: ...
     def get_dist(self) -> NDArray[np.float32]: ...
+
+    # these are private aspects of configuration.
+    def _extra_delay_ms(self) -> float:
+        """Delay found using the camera delay tester, in milliseconds."""
+        ...
+
+    def _ae_enable(self) -> bool:
+        """Enable Automatic Exposure.
+        Must be true for outside or in bright sun."""
+        ...
+
+    def _analogue_gain(self) -> float:
+        """Analog gain, range varies by camera, >= 1.0
+        To minimize blur, set this as high as possible."""
+        ...
+
+    def _exposure_time(self) -> int:
+        """Exposure time in microseconds.
+        Value varies by sensor.  Typically 500 to 2000"""
+        ...
+
+    def _format(self) -> str:
+        """Format, e.g. MJPEG YUYV, UYVY, etc"""
+        ...

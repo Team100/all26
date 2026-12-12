@@ -3,7 +3,7 @@ import unittest
 from cv2.typing import MatLike
 
 from app.camera.size import Size
-from app.camera.v4l2_camera import V4L2Camera
+from app.camera.thriftiest_camera import ThriftiestCamera
 from app.config.identity import Identity
 from app.decoder.yuv420_decoder import Yuv420Decoder
 
@@ -26,7 +26,7 @@ class V4L2CameraTest(unittest.TestCase):
         decoder = Yuv420Decoder(
             Size(sensor_width=540, sensor_height=960, width=540, height=960)
         )
-        camera = V4L2Camera(identity, 0)
+        camera = ThriftiestCamera(identity, 0)
         request = camera.capture_request()
         with request.buffer() as buffer:
             img: MatLike = decoder.color(buffer)  # type: ignore

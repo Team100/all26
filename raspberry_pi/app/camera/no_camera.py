@@ -74,3 +74,24 @@ class NoCamera(Camera):
         p1 = 0  # tangential
         p2 = 0  # tangential
         return np.array([k1, k2, p1, p2])
+
+    @override
+    def _extra_delay_ms(self) -> float:
+        return 0.0
+
+
+    @override
+    def _ae_enable(self) -> bool:
+        return False
+
+    @override
+    def _analogue_gain(self) -> float:
+        return 1.0
+
+    @override
+    def _exposure_time(self) -> int:
+        return 1000
+
+    @override
+    def _format(self) -> str:
+        return ""

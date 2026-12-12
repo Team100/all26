@@ -1,6 +1,7 @@
 # pylint: disable=C0114,C0115,C0116,E0401,R0902,R0913,R0917
 import subprocess
 import time
+from abc import abstractmethod
 from collections.abc import Buffer
 from contextlib import AbstractContextManager
 from datetime import datetime
@@ -19,8 +20,6 @@ from picamera2.request import _MappedBuffer  # type: ignore
 
 from app.camera.camera_protocol import Camera
 from app.camera.capture_timestamp import CaptureTimestamp
-from app.camera.config.config_factory import ConfigFactory
-from app.camera.config.config_protocol import Config
 from app.camera.distortion import Distortion
 from app.camera.intrinsic import Intrinsic
 from app.camera.model import Model
@@ -28,9 +27,6 @@ from app.camera.request_protocol import Request
 from app.camera.size import Size
 from app.config.identity import Identity
 from app.util.timer import Timer
-
-# Extra constant delay.
-EXTRA_DELAY_MS: float = 2.5
 
 
 class Picamera2Camera(Camera):
@@ -49,10 +45,14 @@ class Picamera2Camera(Camera):
     This can be used for USB cameras, but V4L2Camera is a better choice.
     """
 
-    def __init__(self, identity: Identity, num: int) -> None:
+    def __init__(
+        self,
+        identity: Identity,
+        num: int,
+    ) -> None:
         print(f"[{datetime.now()}] " + "*** Camera: RealCamera")
 
-        if not Picamera2.global_camera_info(): # type: ignore
+        if not Picamera2.global_camera_info():  # type: ignore
             raise RuntimeError("no camera attached")
 
         Picamera2.set_logging(Picamera2.INFO)  # type: ignore
@@ -81,19 +81,14 @@ class Picamera2Camera(Camera):
         self._model: Model = Model.get(self._cam.camera_properties)  # type: ignore
         self._size: Size = Size.from_model(self._model)
 
-        config: Config = ConfigFactory.get(identity, self._model)
-        print(f"[{datetime.now()}] " + "*** CONFIG")
-        pprint(config)
         self._camera_config: dict[str, Any] = self._get_config(  # type: ignore
-            config,
-            identity,
             self._cam,  # type: ignore
         )
 
         self._timestamp: CaptureTimestamp = CaptureTimestamp(
-            config.extra_delay_ms(),
-            config.controls().get("AeEnable", True),
-            config.controls().get("ExposureTime", 1000),
+            self._extra_delay_ms(),
+            self._ae_enable(),
+            self._exposure_time(),
         )
 
         print(f"[{datetime.now()}] " + "*** REQUESTED CONFIG")
@@ -114,7 +109,7 @@ class Picamera2Camera(Camera):
         self._cam.start()  # type: ignore
         # Controls need to be set *after* the camera starts,
         # or AeEnable doesn't do anything!
-        self._cam.set_controls(config.controls())  # type: ignore
+        self._cam.set_controls(self._controls())  # type: ignore
         # nanoseconds just before the previous frame capture
         self._frame_time = Timer.time_ns()
         print(f"[{datetime.now()}] " + "*** Camera setup complete")
@@ -160,8 +155,6 @@ class Picamera2Camera(Camera):
 
     def _get_config(
         self,
-        conf: Config,
-        identity: Identity,
         cam: Picamera2,  # type: ignore
     ) -> dict[str, Any]:
         """Produce a camera configuration dict for a single
@@ -171,16 +164,24 @@ class Picamera2Camera(Camera):
         never really needed that, and it's not supported for
         UVC cameras, so it's gone.  There's just one "main"
         stream."""
-        controls = conf.controls()
+        controls = self._controls()
         print(f"[{datetime.now()}] " + "*** REQUESTED CONTROLS:")
         pprint(controls)
         return cam.create_still_configuration(  # type: ignore
-            buffer_count=conf.buffer_count(),
-            queue=conf.queue(),
-            sensor=conf.sensor(),
-            main=conf.main(),
-            raw=conf.raw(),
-            transform=self._transform(conf.flip(identity)),  # type: ignore
+            # we experimented with fewer buffers; jitter is a little
+            # lower with a few more.
+            buffer_count=5,
+            # queueing is absolutely required: we don't want to wait for
+            # the current frame to complete, we want one that is already
+            # complete.
+            queue=True,
+            sensor=self.sensor(),
+            main={
+                "format": self._format(),
+                "size": (self._size.width, self._size.height),
+            },
+            # We never use raw output
+            raw=None,
             controls=controls,
         )
 
@@ -195,15 +196,6 @@ class Picamera2Camera(Camera):
             )
         else:
             return libcamera.Transform()  # type: ignore
-
-    def _check_config(self, config: Config):  # TODO: Re-implement entirely
-        """Verify the requested config matches the camera config."""
-        print(f"[{datetime.now()}] " + "*** CONFIG CHECK")
-        pprint(self._camera_config)
-        pprint(self._cam.camera_configuration())  # type: ignore
-        if not config.ok(self._camera_config, self._cam.camera_configuration()):  # type: ignore
-            raise ValueError("Config check fail")
-        print(f"[{datetime.now()}] " + "CONFIG CHECK GOOD")
 
     def _power_cycle_usb(self) -> None:
         """Cut power to all USB ports. On the Pi 5 the ports share one power
@@ -231,13 +223,25 @@ class Picamera2Camera(Camera):
 
     @staticmethod
     def global_camera_info() -> list[SimpleNamespace]:
-        devices: list[dict[str, str | int]] = Picamera2.global_camera_info() # type: ignore
+        devices: list[dict[str, str | int]] = Picamera2.global_camera_info()  # type: ignore
         return [
             SimpleNamespace(
                 id=i["Id"], location=i["Location"], model=i["Model"], number=i["Num"]
             )
-            for i in devices # type: ignore
+            for i in devices  # type: ignore
         ]
+
+    @abstractmethod
+    def sensor(self) -> dict[str, Any]:
+        """RPI cameras only, size and bit depth."""
+
+    def _controls(self) -> dict[str, Any]:
+        """Gain, exposure, etc."""
+        return {
+            "AnalogueGain": self._analogue_gain(),
+            "AeEnable": self._ae_enable(),
+            "ExposureTime": self._exposure_time(),
+        }
 
 
 class Picamera2Request(Request):
