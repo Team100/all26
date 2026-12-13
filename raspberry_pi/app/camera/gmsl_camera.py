@@ -6,6 +6,7 @@ from subprocess import CompletedProcess
 from typing import override
 
 import numpy as np
+from cv2.typing import MatLike
 from linuxpy.video.device import (  # type: ignore
     BufferType,
     Device,
@@ -21,6 +22,52 @@ from app.camera.intrinsic import Intrinsic
 from app.config.identity import Identity
 from app.util.timer import Timer
 
+
+class V4L2Request(Request):
+    def __init__(
+        self,
+        frame: Frame,
+        fps: float,
+        timestamp: CaptureTimestamp,
+    ):
+        self._frame = frame
+        self._fps = fps
+        self._timestamp = timestamp
+
+    @override
+    def fps(self) -> float:
+        return self._fps
+
+    @override
+    def timestamp_boottime_us(self) -> int:
+        timestamp_sec: float = self._frame.timestamp
+        sensor_timestamp_us = int(timestamp_sec * 1e6)
+        # TODO: better guess at exposure time?
+        # is there any way to measure this?
+        half_exposure_us = 2000
+        return self._timestamp.timestamp_boottime_us2(
+            sensor_timestamp_us, half_exposure_us
+        )  # type: ignore
+
+    @override
+    def buffer(self) -> AbstractContextManager[Buffer]:
+        return memoryview(self._frame.data)  # type: ignore
+
+    @override
+    def release(self) -> None:
+        pass
+
+    @override
+    def mono(self, buffer: Buffer) -> MatLike | None:
+        """Monochrome, one byte per pixel, OpenCV CV_8UC1,
+        or None if decoding fails."""
+        ...
+
+    @override
+    def color(self, buffer: Buffer) -> MatLike | None:
+        """Color, 3 bytes per pixel, BGR OpenCV CV_8UC3,
+        or None if decoding fails."""
+        ...
 
 class GMSLCamera(Camera):
     """Similar to V4L2Camera but specifically for the GMSL camera."""
@@ -128,37 +175,3 @@ class GMSLCamera(Camera):
     def get_dist(self) -> NDArray[np.float32]:
         return self._dist.get()
 
-
-class V4L2Request(Request):
-    def __init__(
-        self,
-        frame: Frame,
-        fps: float,
-        timestamp: CaptureTimestamp,
-    ):
-        self._frame = frame
-        self._fps = fps
-        self._timestamp = timestamp
-
-    @override
-    def fps(self) -> float:
-        return self._fps
-
-    @override
-    def timestamp_boottime_us(self) -> int:
-        timestamp_sec: float = self._frame.timestamp
-        sensor_timestamp_us = int(timestamp_sec * 1e6)
-        # TODO: better guess at exposure time?
-        # is there any way to measure this?
-        half_exposure_us = 2000
-        return self._timestamp.timestamp_boottime_us2(
-            sensor_timestamp_us, half_exposure_us
-        )  # type: ignore
-
-    @override
-    def buffer(self) -> AbstractContextManager[Buffer]:
-        return memoryview(self._frame.data)  # type: ignore
-
-    @override
-    def release(self) -> None:
-        pass

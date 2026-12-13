@@ -40,7 +40,18 @@ class FakeRequest(Request):
     @override
     def release(self) -> None:
         pass
+    
+    @override
+    def mono(self, buffer: Buffer) -> MatLike | None:
+        """Monochrome, one byte per pixel, OpenCV CV_8UC1,
+        or None if decoding fails."""
+        ...
 
+    @override
+    def color(self, buffer: Buffer) -> MatLike | None:
+        """Color, 3 bytes per pixel, BGR OpenCV CV_8UC3,
+        or None if decoding fails."""
+        ...
 
 class FakeCamera(Camera):
     """A camera for desktop testing.

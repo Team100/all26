@@ -4,6 +4,7 @@ from contextlib import AbstractContextManager
 from typing import Protocol
 
 import numpy as np
+from cv2.typing import MatLike
 from numpy.typing import NDArray
 
 from app.camera.size import Size
@@ -36,6 +37,15 @@ class Request(Protocol):
         """Release the buffer back to the pool."""
         ...
 
+    def mono(self, buffer: Buffer) -> MatLike | None:
+        """Monochrome, one byte per pixel, OpenCV CV_8UC1,
+        or None if decoding fails."""
+        ...
+
+    def color(self, buffer: Buffer) -> MatLike | None:
+        """Color, 3 bytes per pixel, BGR OpenCV CV_8UC3,
+        or None if decoding fails."""
+        ...
 
 class Camera(Protocol):
     """Interface spec for camera types."""
