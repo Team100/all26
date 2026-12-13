@@ -6,7 +6,6 @@ from subprocess import CompletedProcess
 from typing import override
 
 import numpy as np
-from cv2.typing import MatLike
 from linuxpy.video.device import (  # type: ignore
     BufferType,
     Device,
@@ -15,28 +14,27 @@ from linuxpy.video.device import (  # type: ignore
 )
 from numpy.typing import NDArray
 
+from app.camera.camera_base import RequestBase
 from app.camera.camera_protocol import Camera, Request
 from app.camera.capture_timestamp import CaptureTimestamp
 from app.camera.distortion import Distortion
 from app.camera.intrinsic import Intrinsic
 from app.config.identity import Identity
+from app.decoder.decoder_protocol import Decoder
 from app.util.timer import Timer
 
 
-class V4L2Request(Request):
+class V4L2Request(RequestBase):
     def __init__(
         self,
         frame: Frame,
         fps: float,
         timestamp: CaptureTimestamp,
+        decoder: Decoder,
     ):
+        super().__init__(fps, decoder)
         self._frame = frame
-        self._fps = fps
         self._timestamp = timestamp
-
-    @override
-    def fps(self) -> float:
-        return self._fps
 
     @override
     def timestamp_boottime_us(self) -> int:
@@ -50,24 +48,13 @@ class V4L2Request(Request):
         )  # type: ignore
 
     @override
-    def buffer(self) -> AbstractContextManager[Buffer]:
+    def _buffer(self) -> AbstractContextManager[Buffer]:
         return memoryview(self._frame.data)  # type: ignore
 
     @override
     def release(self) -> None:
         pass
 
-    @override
-    def mono(self, buffer: Buffer) -> MatLike | None:
-        """Monochrome, one byte per pixel, OpenCV CV_8UC1,
-        or None if decoding fails."""
-        ...
-
-    @override
-    def color(self, buffer: Buffer) -> MatLike | None:
-        """Color, 3 bytes per pixel, BGR OpenCV CV_8UC3,
-        or None if decoding fails."""
-        ...
 
 class GMSLCamera(Camera):
     """Similar to V4L2Camera but specifically for the GMSL camera."""
@@ -135,6 +122,7 @@ class GMSLCamera(Camera):
 
         # nanoseconds just before the previous frame capture
         self._frame_time = Timer.time_ns()
+
         print(f"[{datetime.now()}] *** Camera setup complete")
 
     def _print_info(self) -> None:
@@ -161,7 +149,7 @@ class GMSLCamera(Camera):
         total_time_ms = (capture_start - self._frame_time) / 1000000
         self._frame_time = capture_start
         fps = 1000 / total_time_ms
-        return V4L2Request(frame, fps, self._timestamp)
+        return V4L2Request(frame, fps, self._timestamp, self._decoder())
 
     @override
     def stop(self) -> None:
@@ -174,4 +162,3 @@ class GMSLCamera(Camera):
     @override
     def get_dist(self) -> NDArray[np.float32]:
         return self._dist.get()
-

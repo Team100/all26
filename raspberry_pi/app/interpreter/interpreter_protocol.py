@@ -9,3 +9,6 @@ class Interpreter(Protocol):
     """Interface for request interpreters."""
 
     def interpret(self, req: Request) -> None: ...
+
+class DropFrame(Exception):
+    """If the buffer can't be decoded."""

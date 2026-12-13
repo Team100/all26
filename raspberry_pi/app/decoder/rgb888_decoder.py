@@ -6,7 +6,6 @@ from typing import override
 import cv2
 import numpy as np
 from cv2.typing import MatLike
-from numpy.typing import NDArray
 
 from app.camera.size import Size
 from app.decoder.decoder_protocol import Decoder
@@ -20,15 +19,13 @@ class Rgb888Decoder(Decoder):
         self._size = size
 
     @override
-    def mono(self, buffer: Buffer) -> MatLike | None:
-        img: NDArray[np.uint8] = np.frombuffer(buffer, dtype=np.uint8)
-        img_bgr: NDArray[np.uint8] = img.reshape(
-            (self._size.height, self._size.width, 3)
-        )
+    def mono(self, buffer: Buffer) -> MatLike:
+        img = np.frombuffer(buffer, dtype=np.uint8)
+        img_bgr = img.reshape((self._size.height, self._size.width, 3))
         img_gray: MatLike = cv2.cvtColor(img_bgr, cv2.COLOR_RGB2GRAY)
         return np.ascontiguousarray(img_gray)
 
     @override
-    def color(self, buffer: Buffer) -> MatLike | None:
-        img: NDArray[np.uint8] = np.frombuffer(buffer, dtype=np.uint8)
+    def color(self, buffer: Buffer) -> MatLike:
+        img = np.frombuffer(buffer, dtype=np.uint8)
         return img.reshape((self._size.height, self._size.width, 3))

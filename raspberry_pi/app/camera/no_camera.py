@@ -43,7 +43,7 @@ class NoCamera(Camera):
         total_time_ms = (capture_start - self.frame_time) / 1000000
         self.frame_time = capture_start
         fps = 1000 / total_time_ms
-        return FakeRequest(self._img, fps)
+        return FakeRequest(self._img, fps, self._decoder())
 
     @override
     def stop(self) -> None:
@@ -98,5 +98,5 @@ class NoCamera(Camera):
         return ""
 
     @override
-    def decoder(self) -> Decoder:
+    def _decoder(self) -> Decoder:
         return MatDecoder()

@@ -15,7 +15,6 @@ from app.camera.thriftiest_camera import ThriftiestCamera
 from app.camera.thrifty_camera import ThriftyCamera
 from app.camera.waveshare_2mp_gmsl_camera import Waveshare2MpGmslCamera
 from app.config.identity import Identity
-from app.decoder.decoder_protocol import Decoder
 from app.framework.looper import Looper
 from app.interpreter.dual_interpreter import DualInterpreter
 from app.interpreter.viewfinder import Viewfinder
@@ -34,11 +33,9 @@ class LooperFactory:
         network: Network = RealNetwork(identity, done)
         timestamps = Timestamps(network)
         camera: Camera
-        decoder: Decoder
         match identity:
             case Identity.BALL_DETECT:
                 camera = Waveshare2MpGmslCamera(identity, 0)
-                decoder = camera.decoder()
                 return [
                     CameraLoop(
                         camera,
@@ -46,7 +43,6 @@ class LooperFactory:
                             identity,
                             network,
                             timestamps,
-                            decoder,
                             AprilTags(identity, camera, network),
                             FakeColorAnalysis(),
                         ),
@@ -56,7 +52,6 @@ class LooperFactory:
 
             case Identity.CAMERA_FRONT:
                 camera = ThriftiestCamera(identity, 0)
-                decoder = camera.decoder()
                 return [
                     CameraLoop(
                         camera,
@@ -64,7 +59,6 @@ class LooperFactory:
                             identity,
                             network,
                             timestamps,
-                            decoder,
                             AprilTags(identity, camera, network),
                             FakeColorAnalysis(),
                         ),
@@ -74,54 +68,49 @@ class LooperFactory:
 
             case Identity.CLIMB_LEFT:
                 camera = PiGsMjpegCamera(identity, 0)
-                decoder = camera.decoder()
                 return [
                     CameraLoop(
                         camera,
-                        Viewfinder(identity, network, decoder),
+                        Viewfinder(identity, network),
                         done,
                     )
                 ]
             case Identity.SHOOTER:
                 camera = PiGsYuv420Camera(identity, 0)
-                decoder = camera.decoder()
                 return [
                     CameraLoop(
                         camera,
-                        Viewfinder(identity, network, decoder),
+                        Viewfinder(identity, network),
                         done,
                     )
                 ]
 
             case Identity.CLIMB_RIGHT:
                 camera = ThriftyCamera(identity, 0)
-                decoder = camera.decoder()
                 return [
                     CameraLoop(
                         camera,
-                        Viewfinder(identity, network, decoder),
+                        Viewfinder(identity, network),
                         done,
                     )
                 ]
 
             case Identity.COLOR_DETECT_1:
                 camera = ArducamOv9782Camera(identity, 0)
-                decoder = camera.decoder()
                 return [
                     CameraLoop(
                         camera,
-                        Viewfinder(identity, network, decoder),
+                        Viewfinder(identity, network),
                         done,
                     )
                 ]
             case Identity.DESKTOP:
                 camera = FakeCamera("images/tag_and_board.jpg", (5504, 3096), 0)
-                decoder = camera.decoder()
                 return [
                     CameraLoop(
                         camera,
                         DualInterpreter(
-                            identity, network, timestamps, decoder, Napa(network), None
+                            identity, network, timestamps, Napa(network), None
                         ),
                         done,
                     )
@@ -129,12 +118,11 @@ class LooperFactory:
 
             case Identity.SIM0:
                 camera = NoCamera()
-                decoder = camera.decoder()
                 return [
                     CameraLoop(
                         camera,
                         DualInterpreter(
-                            identity, network, timestamps, decoder, Napa(network), None
+                            identity, network, timestamps, Napa(network), None
                         ),
                         done,
                     )
@@ -142,23 +130,21 @@ class LooperFactory:
 
             case Identity.FUNNEL:
                 camera = FakeCamera("images/tag_and_board.jpg", (5504, 3096), 0)
-                decoder = camera.decoder()
                 return [
                     CameraLoop(
                         camera,
-                        Viewfinder(identity, network, decoder),
+                        Viewfinder(identity, network),
                         done,
                     )
                 ]
 
             case _:
                 camera = PiGsMjpegCamera(identity, 0)
-                decoder = camera.decoder()
                 return [
                     CameraLoop(
                         camera,
                         DualInterpreter(
-                            identity, network, timestamps, decoder, Napa(network), None
+                            identity, network, timestamps, Napa(network), None
                         ),
                         done,
                     )

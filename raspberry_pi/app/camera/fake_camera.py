@@ -10,48 +10,40 @@ import numpy as np
 from cv2.typing import MatLike
 from numpy.typing import NDArray
 
-from app.camera.camera_protocol import Camera, Request
+from app.camera.camera_base import RequestBase
+from app.camera.camera_protocol import Camera
 from app.camera.size import Size
 from app.decoder.decoder_protocol import Decoder
 from app.decoder.mat_decoder import MatDecoder
 from app.util.timer import Timer
 
 
-class FakeRequest(Request):
-    def __init__(self, img: MatLike, fps: float) -> None:
+class FakeRequest(RequestBase):
+    def __init__(
+        self,
+        img: MatLike,
+        fps: float,
+        decoder: Decoder,
+    ) -> None:
         """
         img: must be 3-channel cv2 BGR.
         """
+        super().__init__(fps, decoder)
         self.img = img
-        self._fps = fps
 
-    @override
-    def fps(self) -> float:
-        return self._fps
 
     @override
     def timestamp_boottime_us(self) -> int:
         return (Timer.time_ns() // 1000) - 500
 
     @override
-    def buffer(self) -> AbstractContextManager[Buffer]:
+    def _buffer(self) -> AbstractContextManager[Buffer]:
         return nullcontext(self.img.copy().data)
 
     @override
     def release(self) -> None:
         pass
-    
-    @override
-    def mono(self, buffer: Buffer) -> MatLike | None:
-        """Monochrome, one byte per pixel, OpenCV CV_8UC1,
-        or None if decoding fails."""
-        ...
 
-    @override
-    def color(self, buffer: Buffer) -> MatLike | None:
-        """Color, 3 bytes per pixel, BGR OpenCV CV_8UC3,
-        or None if decoding fails."""
-        ...
 
 class FakeCamera(Camera):
     """A camera for desktop testing.
@@ -151,7 +143,7 @@ class FakeCamera(Camera):
         total_time_ms = (capture_start - self.frame_time) / 1000000
         self.frame_time = capture_start
         fps = 1000 / total_time_ms
-        return FakeRequest(self._img, fps)
+        return FakeRequest(self._img, fps, self._decoder())
 
     @override
     def stop(self) -> None:
@@ -206,5 +198,5 @@ class FakeCamera(Camera):
         return ""
 
     @override
-    def decoder(self) -> Decoder:
+    def _decoder(self) -> Decoder:
         return MatDecoder()

@@ -13,13 +13,13 @@ class MatDecoder(Decoder):
     """Decoder for buffers encoded as CV2 MatLike."""
 
     @override
-    def mono(self, buffer: Buffer) -> MatLike | None:
+    def mono(self, buffer: Buffer) -> MatLike:
         # buffer is color, MatLike
         img_bgr = np.asarray(buffer)
         mono = cv2.cvtColor(img_bgr, cv2.COLOR_RGB2GRAY)
         return np.ascontiguousarray(mono)
 
     @override
-    def color(self, buffer: Buffer) -> MatLike | None:
+    def color(self, buffer: Buffer) -> MatLike:
         # buffer is color, MatLike
         return np.asarray(buffer)

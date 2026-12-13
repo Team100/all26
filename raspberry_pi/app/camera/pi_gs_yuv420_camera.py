@@ -55,5 +55,5 @@ class PiGsYuv420Camera(Picamera2Camera):
         )
 
     @override
-    def decoder(self) -> Decoder:
+    def _decoder(self) -> Decoder:
         return Yuv420Decoder(self.get_size())

@@ -5,7 +5,7 @@ from typing import override
 
 from app.camera.camera_protocol import Camera
 from app.framework.looper import Looper
-from app.interpreter.interpreter_protocol import Interpreter
+from app.interpreter.interpreter_protocol import DropFrame, Interpreter
 
 
 class CameraLoop(Looper):
@@ -27,6 +27,8 @@ class CameraLoop(Looper):
         req = self._camera.capture_request()
         try:
             self._interpreter.interpret(req)
+        except DropFrame:
+            print("dropped frame")
         finally:
             req.release()
 

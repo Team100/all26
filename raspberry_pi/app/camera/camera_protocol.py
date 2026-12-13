@@ -27,7 +27,7 @@ class Request(Protocol):
         """Timestamp of the capture instant, relative to "boot time", in microseconds."""
         ...
 
-    def buffer(self) -> AbstractContextManager[Buffer]:
+    def _buffer(self) -> AbstractContextManager[Buffer]:
         """Context-managed Buffer containing a single frame.
         The encoding of this frame depends on the configuration
         of the camera."""
@@ -37,15 +37,14 @@ class Request(Protocol):
         """Release the buffer back to the pool."""
         ...
 
-    def mono(self, buffer: Buffer) -> MatLike | None:
-        """Monochrome, one byte per pixel, OpenCV CV_8UC1,
-        or None if decoding fails."""
+    def color(self) -> MatLike:
+        """Color, 3 bytes per pixel, BGR OpenCV CV_8UC3."""
         ...
 
-    def color(self, buffer: Buffer) -> MatLike | None:
-        """Color, 3 bytes per pixel, BGR OpenCV CV_8UC3,
-        or None if decoding fails."""
+    def mono(self) -> MatLike:
+        """Monochrome, one byte per pixel, OpenCV CV_8UC1."""
         ...
+
 
 class Camera(Protocol):
     """Interface spec for camera types."""
@@ -81,5 +80,4 @@ class Camera(Protocol):
         """Format, e.g. MJPEG YUYV, UYVY, etc"""
         ...
 
-    def decoder(self) -> Decoder:
-        ...
+    def _decoder(self) -> Decoder: ...

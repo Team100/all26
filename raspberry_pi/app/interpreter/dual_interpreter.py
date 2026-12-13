@@ -2,16 +2,11 @@
 from datetime import datetime
 from typing import override
 
-import cv2
-import numpy as np
-from cv2.typing import MatLike
-
 from app.analysis.analysis_protocol import ColorAnalysis, MonoAnalysis
 from app.camera.camera_protocol import Request
 from app.config.identity import Identity
 from app.dashboard.display_factory import DisplayFactory
 from app.dashboard.display_util import DisplayUtil
-from app.decoder.decoder_protocol import Decoder
 from app.interpreter.interpreter_base import InterpreterBase
 from app.network.network_protocol import Network
 from app.util.timestamps import Timestamps
@@ -25,7 +20,6 @@ class DualInterpreter(InterpreterBase):
         identity: Identity,
         network: Network,
         timestamps: Timestamps,
-        decoder: Decoder,
         analyzer_mono: MonoAnalysis | None,
         analyzer_color: ColorAnalysis | None,
     ) -> None:
@@ -43,7 +37,6 @@ class DualInterpreter(InterpreterBase):
 
         self._network = network
         self._timestamps = timestamps
-        self._decoder = decoder
         self._analyzer_mono = analyzer_mono
         self._analyzer_color = analyzer_color
 
@@ -67,7 +60,8 @@ class DualInterpreter(InterpreterBase):
             timestamp_boottime_us
         )
 
-        img_bgr, img_mono = self._images(req)
+        img_bgr = req.color() if self._analyzer_color else None
+        img_mono = req.mono() if self._analyzer_mono else None
 
         # Image for display, ok to modify.
         # Prefer the color one.
@@ -88,9 +82,7 @@ class DualInterpreter(InterpreterBase):
             self._analyzer_mono.analyze_mono(img_mono, img_display, servertime)
 
         if img_bgr is not None and self._analyzer_color:
-            self._analyzer_color.analyze_color(
-                img_bgr, img_display, servertime, 800
-            )
+            self._analyzer_color.analyze_color(img_bgr, img_display, servertime, 800)
 
         # Send camera FPS to network.
         fps: float = req.fps()
@@ -103,29 +95,5 @@ class DualInterpreter(InterpreterBase):
         # Do the drawing after the NT payload is written to minimize latency.
         # This is not particularly fast or important for prod.
         DisplayUtil.text(img_display, f"FPS {fps:2.0f}", (5, 5), 0)
-        DisplayUtil.text(
-            img_display, f"delay (ms) {delay_us / 1000:2.0f}", (5, 5), 1
-        )
+        DisplayUtil.text(img_display, f"delay (ms) {delay_us / 1000:2.0f}", (5, 5), 1)
         self._display.put(img_display)
-
-    def _images(
-        self, req: Request
-    ) -> tuple[MatLike | None, MatLike | None]:
-        """Create images for analysis and display."""
-        with req.buffer() as buffer:
-            # Images for analysis, do not modify (because one may be a view of the other)
-            img_bgr = None
-            img_mono = None
-
-            if self._analyzer_color:
-                img_bgr = self._decoder.color(buffer)
-            if self._analyzer_mono:
-                if img_bgr is not None:
-                    # Convert BGR to grayscale.
-                    img_mono = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2GRAY)
-                    img_mono = np.ascontiguousarray(img_mono)
-                else:
-                    # Decode to mono.
-                    img_mono = self._decoder.mono(buffer)
-
-            return (img_bgr, img_mono)  # type: ignore

@@ -42,5 +42,5 @@ class ArducamOv9782Camera(V4L2Camera):
         )
 
     @override
-    def decoder(self) -> Decoder:
+    def _decoder(self) -> Decoder:
         return MjpegDecoder(self.get_size())

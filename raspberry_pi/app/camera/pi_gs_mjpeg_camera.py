@@ -57,5 +57,5 @@ class PiGsMjpegCamera(Picamera2Camera):
         )
 
     @override
-    def decoder(self) -> Decoder:
+    def _decoder(self) -> Decoder:
         return MjpegDecoder(self.get_size())

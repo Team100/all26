@@ -10,8 +10,10 @@ from types import SimpleNamespace
 from typing import Any, override
 
 import numpy as np
-from cv2.typing import MatLike
 from numpy.typing import NDArray
+
+from app.camera.camera_base import RequestBase
+from app.decoder.decoder_protocol import Decoder
 
 try:
     from picamera2 import (  # type:ignore
@@ -31,25 +33,22 @@ from app.config.identity import Identity
 from app.util.timer import Timer
 
 
-class Picamera2Request(Request):
+class Picamera2Request(RequestBase):
     def __init__(
         self,
         req: CompletedRequest,  # type: ignore
         fps: float,
         timestamp: CaptureTimestamp,
+        decoder: Decoder,
     ):
+        super().__init__(fps, decoder)
         # Before we get a CompletedRequest, its constructor has used the
         # camera allocator sync property to:
         # * instantiate a DMA allocator sync for each buffer
         # * tell the camera allocator to mark the buffers as 'in use'
         # * __enter__() each buffer's DmaSync, which calls ioctl DMA_BUF_SYNC_START
         self._req: CompletedRequest = req
-        self._fps = fps
         self._timestamp = timestamp
-
-    @override
-    def fps(self) -> float:
-        return self._fps
 
     @override
     def timestamp_boottime_us(self) -> int:
@@ -57,7 +56,7 @@ class Picamera2Request(Request):
         return self._timestamp.timestamp_boottime_us(metadata)  # type: ignore
 
     @override
-    def buffer(self) -> AbstractContextManager[Buffer]:
+    def _buffer(self) -> AbstractContextManager[Buffer]:
         # Returns AbstractContextManager[Buffer] because the flow is:
         #
         # During picamera2.configure(), the DmaAllocator allocates
@@ -98,17 +97,6 @@ class Picamera2Request(Request):
         # is redundant.
         self._req.release()  # type: ignore
 
-    @override
-    def mono(self, buffer: Buffer) -> MatLike | None:
-        """Monochrome, one byte per pixel, OpenCV CV_8UC1,
-        or None if decoding fails."""
-        ...
-
-    @override
-    def color(self, buffer: Buffer) -> MatLike | None:
-        """Color, 3 bytes per pixel, BGR OpenCV CV_8UC3,
-        or None if decoding fails."""
-        ...
 
 class Picamera2Camera(Camera):
     """This is a wrapper for Picamera2.
