@@ -12,13 +12,49 @@ from linuxpy.video.device import (  # type: ignore
 )
 from numpy.typing import NDArray
 
-from app.camera.camera_protocol import Camera
+from app.camera.camera_protocol import Camera, Request
 from app.camera.capture_timestamp import CaptureTimestamp
 from app.camera.distortion import Distortion
 from app.camera.intrinsic import Intrinsic
-from app.camera.request_protocol import Request
 from app.config.identity import Identity
 from app.util.timer import Timer
+
+
+class V4L2Request(Request):
+    def __init__(
+        self,
+        frame: Frame,
+        fps: float,
+        timestamp: CaptureTimestamp,
+    ):
+        self._frame = frame
+        self._fps = fps
+        self._timestamp = timestamp
+
+    @override
+    def fps(self) -> float:
+        return self._fps
+
+    @override
+    def timestamp_boottime_us(self) -> int:
+        timestamp_sec: float = self._frame.timestamp
+        sensor_timestamp_us = int(timestamp_sec * 1e6)
+        # TODO: better guess at exposure time?
+        # is there any way to measure this?
+        half_exposure_us = 2000
+        return self._timestamp.timestamp_boottime_us2(
+            sensor_timestamp_us, half_exposure_us
+        )  # type: ignore
+
+    @override
+    def buffer(self) -> AbstractContextManager[Buffer]:
+        return memoryview(self._frame.data)  # type: ignore
+
+    @override
+    def release(self) -> None:
+        pass
+
+
 
 
 class V4L2Camera(Camera):
@@ -113,40 +149,4 @@ class V4L2Camera(Camera):
     @override
     def get_dist(self) -> NDArray[np.float32]:
         return self._dist.get()
-
-
-class V4L2Request(Request):
-    def __init__(
-        self,
-        frame: Frame,
-        fps: float,
-        timestamp: CaptureTimestamp,
-    ):
-        self._frame = frame
-        self._fps = fps
-        self._timestamp = timestamp
-
-    @override
-    def fps(self) -> float:
-        return self._fps
-
-    @override
-    def timestamp_boottime_us(self) -> int:
-        timestamp_sec: float = self._frame.timestamp
-        sensor_timestamp_us = int(timestamp_sec * 1e6)
-        # TODO: better guess at exposure time?
-        # is there any way to measure this?
-        half_exposure_us = 2000
-        return self._timestamp.timestamp_boottime_us2(
-            sensor_timestamp_us, half_exposure_us
-        )  # type: ignore
-
-    @override
-    def buffer(self) -> AbstractContextManager[Buffer]:
-        return memoryview(self._frame.data)  # type: ignore
-
-    @override
-    def release(self) -> None:
-        pass
-
 

@@ -14,11 +14,10 @@ from linuxpy.video.device import (  # type: ignore
 )
 from numpy.typing import NDArray
 
-from app.camera.camera_protocol import Camera
+from app.camera.camera_protocol import Camera, Request
 from app.camera.capture_timestamp import CaptureTimestamp
 from app.camera.distortion import Distortion
 from app.camera.intrinsic import Intrinsic
-from app.camera.request_protocol import Request
 from app.config.identity import Identity
 from app.util.timer import Timer
 

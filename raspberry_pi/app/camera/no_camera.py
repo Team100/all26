@@ -8,7 +8,7 @@ from cv2.typing import MatLike
 from numpy.typing import NDArray
 
 from app.camera.camera_protocol import Camera
-from app.camera.fake_request import FakeRequest
+from app.camera.fake_camera import FakeRequest
 from app.camera.size import Size
 from app.decoder.decoder_protocol import Decoder
 from app.decoder.mat_decoder import MatDecoder
