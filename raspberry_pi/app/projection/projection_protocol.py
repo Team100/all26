@@ -38,3 +38,14 @@ class Projection(Protocol):
         so the uncertainty is no longer constant. This local scaling is exactly
         described by the Jacobian of the transform."""
         ...
+
+
+class ProjectionFactory(Protocol):
+    """Allow the camera to instantiate the projector since its resolution needs
+    to match the camera sensor resolution."""
+
+    def get(
+        self,
+        width: int,
+        height: int,
+    ) -> Projection: ...

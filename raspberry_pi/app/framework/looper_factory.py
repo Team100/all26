@@ -1,8 +1,6 @@
 from datetime import datetime
 from threading import Event
 
-import numpy as np
-
 from app.analysis.apriltags import AprilTags
 from app.analysis.fake_analysis import FakeColorAnalysis
 from app.analysis.napa import Napa
@@ -24,7 +22,7 @@ from app.interpreter.dual_interpreter import DualInterpreter
 from app.interpreter.viewfinder import Viewfinder
 from app.network.network_protocol import Network
 from app.network.real_network import RealNetwork
-from app.projection.brown_conrady import BrownConrady
+from app.projection.brown_conrady import BrownConradyFactory
 from app.projection.no_projection import NoProjection
 from app.util.timestamps import Timestamps
 
@@ -41,15 +39,12 @@ class LooperFactory:
         camera: Camera
         match identity:
             case Identity.BALL_DETECT:
-                projection = BrownConrady(
-                    # TODO: remove the extra indirection here
+                projection_factory = BrownConradyFactory(
                     Intrinsic(identity).get(),
                     Distortion(identity).get(),
-                    1920, # TODO: remove this size
-                    1080,
                     0.5,
                 )
-                camera = Waveshare2MpGmslCamera(identity, 0, projection)
+                camera = Waveshare2MpGmslCamera(identity, 0, projection_factory)
                 return [
                     CameraLoop(
                         camera,

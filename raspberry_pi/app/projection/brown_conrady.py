@@ -5,12 +5,12 @@ import numpy as np
 from cv2.typing import MatLike
 from numpy.typing import NDArray
 
-from app.projection.projection_protocol import Projection
+from app.projection.projection_protocol import Projection, ProjectionFactory
 
 
 class BrownConrady(Projection):
     """Brown-Conrady four-parameter model implemented using OpenCV.
-    
+
     TODO: the projection and camera both have resolution.
     """
 
@@ -133,3 +133,29 @@ class BrownConrady(Projection):
 
         covprime = np.einsum("...ij,...jk,...lk->...il", J, cov, J)
         return covprime
+
+
+class BrownConradyFactory(ProjectionFactory):
+    def __init__(
+        self,
+        K: MatLike,
+        dist: MatLike,
+        alpha: float,
+    ) -> None:
+        self._K = K
+        self._dist = dist
+        self._alpha = alpha
+
+    @override
+    def get(
+        self,
+        width: int,
+        height: int,
+    ) -> BrownConrady:
+        return BrownConrady(
+            self._K,
+            self._dist,
+            width,
+            height,
+            self._alpha,
+        )

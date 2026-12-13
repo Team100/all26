@@ -21,7 +21,7 @@ from app.camera.distortion import Distortion
 from app.camera.intrinsic import Intrinsic
 from app.config.identity import Identity
 from app.decoder.decoder_protocol import Decoder
-from app.projection.projection_protocol import Projection
+from app.projection.projection_protocol import Projection, ProjectionFactory
 from app.util.timer import Timer
 
 
@@ -65,7 +65,7 @@ class GMSLCamera(Camera):
         self,
         identity: Identity,
         num: int,
-        projection: Projection,
+        projection_factory: ProjectionFactory,
     ) -> None:
         print(f"[{datetime.now()}] " + "*** Camera: V4L2Camera")
 
@@ -130,7 +130,7 @@ class GMSLCamera(Camera):
         # nanoseconds just before the previous frame capture
         self._frame_time = Timer.time_ns()
 
-        self._projection = projection
+        self._projection = projection_factory.get(1920, 1080)
 
         print(f"[{datetime.now()}] *** Camera setup complete")
 
