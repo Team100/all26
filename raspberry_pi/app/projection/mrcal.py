@@ -20,6 +20,19 @@ class Mrcal(Projection):
         kscale = mrcal.scale_focal__best_pinhole_fit(self._model, "corners")
         print(f"scale: {kscale}")
         scale = 1.0 / kscale
+        intrinsics = self._model.intrinsics()[1]
+        fx = intrinsics[0]
+        fy = intrinsics[1]
+        cx = intrinsics[2]
+        cy = intrinsics[3]
+        # new K has same f, but bigger c
+        self._big_K = np.array(
+            [
+                [fx, 0, cx*scale],
+                [0, fy, cy*scale],
+                [0, 0, 1],
+            ]
+        )
         self._pinhole = mrcal.pinhole_model_for_reprojection(
             self._model, scale_focal=1.0, scale_image=scale
         )
@@ -51,6 +64,10 @@ class Mrcal(Projection):
     @override
     def undistort(self, img: MatLike) -> MatLike:
         return mrcal.transform_image(img, self._transform_map)
+
+    @override
+    def K(self) -> MatLike:
+        return self._big_K
 
     # def undistortPoints(self, pairs: MatLike) -> MatLike:
     #     v = mrcal.unproject(pairs, *self._model.intrinsics())

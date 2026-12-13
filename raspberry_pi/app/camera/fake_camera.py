@@ -15,6 +15,8 @@ from app.camera.camera_protocol import Camera
 from app.camera.size import Size
 from app.decoder.decoder_protocol import Decoder
 from app.decoder.mat_decoder import MatDecoder
+from app.projection.no_projection import NoProjection
+from app.projection.projection_protocol import Projection
 from app.util.timer import Timer
 
 
@@ -24,11 +26,12 @@ class FakeRequest(RequestBase):
         img: MatLike,
         fps: float,
         decoder: Decoder,
+        projection: Projection
     ) -> None:
         """
         img: must be 3-channel cv2 BGR.
         """
-        super().__init__(fps, decoder)
+        super().__init__(fps, decoder, projection)
         self.img = img
 
 
@@ -143,7 +146,7 @@ class FakeCamera(Camera):
         total_time_ms = (capture_start - self.frame_time) / 1000000
         self.frame_time = capture_start
         fps = 1000 / total_time_ms
-        return FakeRequest(self._img, fps, self._decoder())
+        return FakeRequest(self._img, fps, self._decoder(), NoProjection())
 
     @override
     def stop(self) -> None:

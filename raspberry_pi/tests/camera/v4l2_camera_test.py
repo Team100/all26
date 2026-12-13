@@ -4,6 +4,7 @@ from cv2.typing import MatLike
 
 from app.camera.thriftiest_camera import ThriftiestCamera
 from app.config.identity import Identity
+from app.projection.no_projection import NoProjection
 
 
 class V4L2CameraTest(unittest.TestCase):
@@ -22,7 +23,7 @@ class V4L2CameraTest(unittest.TestCase):
         """
         identity = Identity.DEV
 
-        camera = ThriftiestCamera(identity, 0)
+        camera = ThriftiestCamera(identity, 0, NoProjection())
         request = camera.capture_request()
         img: MatLike = request.color()  # type: ignore
         print(img.shape)

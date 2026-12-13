@@ -12,6 +12,12 @@ class Projection(Protocol):
         """Apply the reverse distortion map to the image."""
         ...
 
+    def K(self) -> MatLike:
+        """The intrinsic matrix for the undistorted image.
+        This should have the same focal length as the original,
+        but the center will be different."""
+        ...
+
     # def undistortPoints(self, pairs: MatLike) -> MatLike:
     #     """Apply the reverse distortion map to the points."""
     #     ...

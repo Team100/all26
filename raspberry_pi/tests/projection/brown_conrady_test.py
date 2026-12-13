@@ -55,7 +55,7 @@ class BrownConradyTest(unittest.TestCase):
             [-0.291773408, 0.09223526926, 0.0001767030772, -8.758271042e-05]
         )
         proj = BrownConrady(mtx, dist, 1456, 1088, 0.5)
-        print(f"TEST: bigK\n{proj.big_K()}")
+        print(f"TEST: bigK\n{proj.K()}")
 
         cov = np.array([[1.0, 0.0], [0.0, 1.0]])
         # undistorted pixels, (u', v')

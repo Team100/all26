@@ -9,7 +9,10 @@ from app.projection.projection_protocol import Projection
 
 
 class BrownConrady(Projection):
-    """Brown-Conrady four-parameter model implemented using OpenCV."""
+    """Brown-Conrady four-parameter model implemented using OpenCV.
+    
+    TODO: the projection and camera both have resolution.
+    """
 
     def __init__(
         self,
@@ -91,12 +94,6 @@ class BrownConrady(Projection):
         self._J = np.linalg.inv(J_inv)
         print(f"J shape: {self._J.shape}")
 
-    def big_K(self) -> MatLike:
-        """The intrinsic matrix for the undistorted image.
-        This should have the same focal length as the original,
-        but the center will be different."""
-        return self._big_K
-
     @override
     def undistort(self, img: MatLike) -> MatLike:
         """Returns a *larger* undistorted frame.
@@ -107,6 +104,13 @@ class BrownConrady(Projection):
         center requires adding pixels at the edge."""
         # https://docs.opencv.org/4.13.0/da/d54/group__imgproc__transform.html#gab75ef31ce5cdfb5c44b6da5f3b908ea4
         return cv2.remap(img, self._map1, self._map2, cv2.INTER_LINEAR)
+
+    @override
+    def K(self) -> MatLike:
+        """The intrinsic matrix for the undistorted image.
+        This should have the same focal length as the original,
+        but the center will be different."""
+        return self._big_K
 
     # def undistortPoints(self, pairs: MatLike) -> MatLike:
     #     # no "P" here so normalized coordinates

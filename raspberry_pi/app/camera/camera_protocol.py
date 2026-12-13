@@ -38,11 +38,11 @@ class Request(Protocol):
         ...
 
     def color(self) -> MatLike:
-        """Color, 3 bytes per pixel, BGR OpenCV CV_8UC3."""
+        """Color, 3 bytes per pixel, BGR OpenCV CV_8UC3, undistorted."""
         ...
 
     def mono(self) -> MatLike:
-        """Monochrome, one byte per pixel, OpenCV CV_8UC1."""
+        """Monochrome, one byte per pixel, OpenCV CV_8UC1, undistorted."""
         ...
 
 

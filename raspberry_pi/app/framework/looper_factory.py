@@ -1,13 +1,17 @@
 from datetime import datetime
 from threading import Event
 
+import numpy as np
+
 from app.analysis.apriltags import AprilTags
 from app.analysis.fake_analysis import FakeColorAnalysis
 from app.analysis.napa import Napa
 from app.camera.arducam_ov9782_camera import ArducamOv9782Camera
 from app.camera.camera_loop import CameraLoop
 from app.camera.camera_protocol import Camera
+from app.camera.distortion import Distortion
 from app.camera.fake_camera import FakeCamera
+from app.camera.intrinsic import Intrinsic
 from app.camera.no_camera import NoCamera
 from app.camera.pi_gs_mjpeg_camera import PiGsMjpegCamera
 from app.camera.pi_gs_yuv420_camera import PiGsYuv420Camera
@@ -20,6 +24,8 @@ from app.interpreter.dual_interpreter import DualInterpreter
 from app.interpreter.viewfinder import Viewfinder
 from app.network.network_protocol import Network
 from app.network.real_network import RealNetwork
+from app.projection.brown_conrady import BrownConrady
+from app.projection.no_projection import NoProjection
 from app.util.timestamps import Timestamps
 
 
@@ -35,7 +41,15 @@ class LooperFactory:
         camera: Camera
         match identity:
             case Identity.BALL_DETECT:
-                camera = Waveshare2MpGmslCamera(identity, 0)
+                projection = BrownConrady(
+                    # TODO: remove the extra indirection here
+                    Intrinsic(identity).get(),
+                    Distortion(identity).get(),
+                    1920, # TODO: remove this size
+                    1080,
+                    0.5,
+                )
+                camera = Waveshare2MpGmslCamera(identity, 0, projection)
                 return [
                     CameraLoop(
                         camera,
@@ -51,7 +65,7 @@ class LooperFactory:
                 ]
 
             case Identity.CAMERA_FRONT:
-                camera = ThriftiestCamera(identity, 0)
+                camera = ThriftiestCamera(identity, 0, NoProjection())
                 return [
                     CameraLoop(
                         camera,
@@ -67,7 +81,7 @@ class LooperFactory:
                 ]
 
             case Identity.CLIMB_LEFT:
-                camera = PiGsMjpegCamera(identity, 0)
+                camera = PiGsMjpegCamera(identity, 0, NoProjection())
                 return [
                     CameraLoop(
                         camera,
@@ -76,7 +90,7 @@ class LooperFactory:
                     )
                 ]
             case Identity.SHOOTER:
-                camera = PiGsYuv420Camera(identity, 0)
+                camera = PiGsYuv420Camera(identity, 0, NoProjection())
                 return [
                     CameraLoop(
                         camera,
@@ -86,7 +100,7 @@ class LooperFactory:
                 ]
 
             case Identity.CLIMB_RIGHT:
-                camera = ThriftyCamera(identity, 0)
+                camera = ThriftyCamera(identity, 0, NoProjection())
                 return [
                     CameraLoop(
                         camera,
@@ -96,7 +110,7 @@ class LooperFactory:
                 ]
 
             case Identity.COLOR_DETECT_1:
-                camera = ArducamOv9782Camera(identity, 0)
+                camera = ArducamOv9782Camera(identity, 0, NoProjection())
                 return [
                     CameraLoop(
                         camera,
@@ -139,7 +153,7 @@ class LooperFactory:
                 ]
 
             case _:
-                camera = PiGsMjpegCamera(identity, 0)
+                camera = PiGsMjpegCamera(identity, 0, NoProjection())
                 return [
                     CameraLoop(
                         camera,

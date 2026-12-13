@@ -12,6 +12,7 @@ from app.camera.fake_camera import FakeRequest
 from app.camera.size import Size
 from app.decoder.decoder_protocol import Decoder
 from app.decoder.mat_decoder import MatDecoder
+from app.projection.no_projection import NoProjection
 from app.util.timer import Timer
 
 
@@ -43,7 +44,7 @@ class NoCamera(Camera):
         total_time_ms = (capture_start - self.frame_time) / 1000000
         self.frame_time = capture_start
         fps = 1000 / total_time_ms
-        return FakeRequest(self._img, fps, self._decoder())
+        return FakeRequest(self._img, fps, self._decoder(), NoProjection())
 
     @override
     def stop(self) -> None:

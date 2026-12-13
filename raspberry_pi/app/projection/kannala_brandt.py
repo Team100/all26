@@ -94,12 +94,6 @@ class KannalaBrandt(Projection):
         self._J = np.linalg.inv(J_inv)
         print(f"J shape: {self._J.shape}")
 
-    def big_K(self) -> MatLike:
-        """The intrinsic matrix for the undistorted image.
-        This should have the same focal length as the original,
-        but the center will be different."""
-        return self._big_K
-
     @override
     def undistort(self, img: MatLike) -> MatLike:
         # return cv2.fisheye.undistortImage(img)
@@ -110,6 +104,13 @@ class KannalaBrandt(Projection):
             interpolation=cv2.INTER_LINEAR,
             borderMode=cv2.BORDER_CONSTANT,
         )
+
+    @override
+    def K(self) -> MatLike:
+        """The intrinsic matrix for the undistorted image.
+        This should have the same focal length as the original,
+        but the center will be different."""
+        return self._big_K
 
     # def undistortPoints(self, pairs: MatLike) -> MatLike:
     #     # no "P" here so normalized coordinates

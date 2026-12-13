@@ -16,6 +16,7 @@ from app.interpreter.dual_interpreter import DualInterpreter
 from app.interpreter.interpreter_protocol import Interpreter
 from app.network.network_protocol import Network
 from app.network.real_network import RealNetwork
+from app.projection.no_projection import NoProjection
 from app.util.timestamps import Timestamps
 
 
@@ -41,7 +42,7 @@ class SemiRealTest(unittest.TestCase):
         # unknown uses localhost for the server
         identity: Identity = Identity.SIM0
 
-        camera: Camera = ThriftiestCamera(identity, 0)
+        camera: Camera = ThriftiestCamera(identity, 0, NoProjection())
         network: Network = RealNetwork(identity, done)
         timestamps = Timestamps(network)
         interpreter: Interpreter = DualInterpreter(

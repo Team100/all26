@@ -14,6 +14,7 @@ from numpy.typing import NDArray
 
 from app.camera.camera_base import RequestBase
 from app.decoder.decoder_protocol import Decoder
+from app.projection.projection_protocol import Projection
 
 try:
     from picamera2 import (  # type:ignore
@@ -40,8 +41,9 @@ class Picamera2Request(RequestBase):
         fps: float,
         timestamp: CaptureTimestamp,
         decoder: Decoder,
+        projection: Projection,
     ):
-        super().__init__(fps, decoder)
+        super().__init__(fps, decoder, projection)
         # Before we get a CompletedRequest, its constructor has used the
         # camera allocator sync property to:
         # * instantiate a DMA allocator sync for each buffer
@@ -114,11 +116,7 @@ class Picamera2Camera(Camera):
     This can be used for USB cameras, but V4L2Camera is a better choice.
     """
 
-    def __init__(
-        self,
-        identity: Identity,
-        num: int,
-    ) -> None:
+    def __init__(self, identity: Identity, num: int, projection: Projection) -> None:
         print(f"[{datetime.now()}] " + "*** Camera: RealCamera")
 
         if not Picamera2.global_camera_info():  # type: ignore
@@ -176,6 +174,8 @@ class Picamera2Camera(Camera):
         # Controls need to be set *after* the camera starts,
         # or AeEnable doesn't do anything!
         self._cam.set_controls(self._controls())  # type: ignore
+        self._projection = projection
+
         # nanoseconds just before the previous frame capture
         self._frame_time = Timer.time_ns()
         print(f"[{datetime.now()}] " + "*** Camera setup complete")
@@ -192,7 +192,13 @@ class Picamera2Camera(Camera):
             total_time_ms = (capture_start - self._frame_time) / 1000000
             self._frame_time = capture_start
             fps = 1000 / total_time_ms
-            return Picamera2Request(req, fps, self._timestamp)  # type: ignore
+            return Picamera2Request(
+                req, # type: ignore
+                fps,
+                self._timestamp,
+                self._decoder(),
+                self._projection,
+            )
         except Exception as e:
             print(f"[{datetime.now()}] " + f"*** Camera capture request error: {e!r}")
             self._capture_error = True
@@ -304,4 +310,3 @@ class Picamera2Camera(Camera):
             "AeEnable": self._ae_enable(),
             "ExposureTime": self._exposure_time(),
         }
-
