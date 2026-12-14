@@ -18,10 +18,6 @@ class Projection(Protocol):
         but the center will be different."""
         ...
 
-    # def undistortPoints(self, pairs: MatLike) -> MatLike:
-    #     """Apply the reverse distortion map to the points."""
-    #     ...
-
     def cov(self, cov: NDArray[np.float32], pairs: MatLike) -> NDArray[np.float32]:
         """The covariance of each pixel.
 

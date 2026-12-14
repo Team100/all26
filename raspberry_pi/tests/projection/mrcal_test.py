@@ -14,12 +14,6 @@ class MrcalTest(unittest.TestCase):
         img = proj.undistort(camera._img) # pyright: ignore[reportPrivateUsage]
         print(img.shape) # type: ignore
 
-    # def test_undistort_points(self) -> None:
-    #     proj = Mrcal("projection/mrcal/photonvision.cameramodel")
-    #     distorted = np.array([[[0,0]],[[1,1]]], dtype=np.float64)
-    #     undistorted = proj.undistortPoints(distorted)
-    #     print(undistorted)
-
     def test_cov(self) -> None:
         proj = Mrcal("projection/mrcal/photonvision.cameramodel")
         # imager is 1600x896

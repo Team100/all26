@@ -115,11 +115,6 @@ class BrownConrady(Projection):
         but the center will be different."""
         return self._big_K
 
-    # def undistortPoints(self, pairs: MatLike) -> MatLike:
-    #     # no "P" here so normalized coordinates
-    #     criteria = (cv2.TermCriteria_COUNT | cv2.TermCriteria_EPS, 40, 0.01)
-    #     return cv2.undistortPoints(pairs, self._mtx, self._dist, criteria=criteria)
-
     @override
     def cov(self, cov: NDArray[np.float32], pairs: MatLike) -> NDArray[np.float32]:
         # pairs are undistorted, i.e. they lie in (u',v')

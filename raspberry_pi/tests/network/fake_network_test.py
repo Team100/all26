@@ -1,7 +1,5 @@
 import unittest
 
-from wpimath.geometry import Transform3d
-
 from app.network.blip import Blip
 from app.network.fake_network import FakeNetwork
 
@@ -45,7 +43,6 @@ class FakeNetworkTest(unittest.TestCase):
                     0,
                     0,
                     0,
-                    Transform3d(),
                 )
             ]
         )

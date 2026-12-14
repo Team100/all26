@@ -1,8 +1,5 @@
-# pylint: disable=C0114,E1101,R0903
-
 import cv2
 from cv2.typing import MatLike
-from wpimath.geometry import Transform3d
 
 from app.apriltag.tag_detection_protocol import TagDetection
 
@@ -43,12 +40,12 @@ class DisplayUtil:
         cv2.putText(image, msg, (x, y), FONT, SCALE, WHITE, THICKNESS)
 
     @staticmethod
-    def tag(image: MatLike, tag: TagDetection, pose: Transform3d) -> None: # type: ignore
-        """Draw the tag outline, and annotate its pose.
+    def tag(image: MatLike, tag: TagDetection) -> None: # type: ignore
+        """Draw the tag outline.
 
         :image: to draw on
         :tag: to draw
-        :pose: of the tag, to print, transformed to x-forward (!)"""
+        """
         for i in range(4):
             j = (i + 1) % 4
             pt1 = pt(tag.corner(i))
@@ -56,11 +53,6 @@ class DisplayUtil:
             cv2.line(image, pt1, pt2, WHITE, 2)
         center = pt(tag.center())
         cv2.circle(image, center, 10, WHITE, -1)
-        t = pose.translation()
-        DisplayUtil.text(image, f"X: {t.z:5.2f}", center, 0)
-        DisplayUtil.text(image, f"Y: {-t.x:5.2f}", center, 1)
-        DisplayUtil.text(image, f"Z: {-t.y:5.2f}", center, 2)
-        DisplayUtil.text(image, f"ID: {tag.id()}", center, 3)
 
     @staticmethod
     def rectangle(

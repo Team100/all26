@@ -5,15 +5,12 @@ from typing import override
 from cv2.typing import MatLike
 from napa_vision import NapaDetector
 from napa_vision.types import FiducialDetector, FiducialImageObservation
-from wpimath.geometry._geometry import Pose3d, Transform3d
 
 from app.analysis.analysis_protocol import MonoAnalysis
 from app.apriltag.napa_detections import NapaTagDetection
 from app.dashboard.display_util import DisplayUtil
 from app.network.blip import Blip
 from app.network.network_protocol import Network
-
-ZERO_POSE = Transform3d(Pose3d(), Pose3d())
 
 
 class Napa(MonoAnalysis):
@@ -52,10 +49,7 @@ class Napa(MonoAnalysis):
             if tag.hamming() > 0:
                 continue
 
-            # Extract raw (x,y) corners from the tag.
             corners = tag.corners()
-
-            # Send dummy pose data
             blips.append(
                 Blip(
                     int(servertime),
@@ -84,11 +78,10 @@ class Napa(MonoAnalysis):
                     0,
                     0,
                     0,
-                    ZERO_POSE,
                 )
             )
             if img_display is not None:
-                DisplayUtil.tag(img_display, tag, ZERO_POSE)
+                DisplayUtil.tag(img_display, tag)
 
         self._blip_sender.send(blips)
 

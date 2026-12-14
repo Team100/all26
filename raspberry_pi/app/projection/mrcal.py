@@ -71,10 +71,6 @@ class Mrcal(Projection):
     def K(self) -> MatLike:
         return self._big_K
 
-    # def undistortPoints(self, pairs: MatLike) -> MatLike:
-    #     v = mrcal.unproject(pairs, *self._model.intrinsics())
-    #     return mrcal.project(v, *self._pinhole.intrinsics())
-
     @override
     def cov(self, cov: NDArray[np.float32], pairs: MatLike) -> NDArray[np.float32]:
         # this function models only detection noise, not projection error.
@@ -107,10 +103,7 @@ class Mrcal(Projection):
 
 
 class MrcalFactory(ProjectionFactory):
-    def __init__(
-        self,
-        filename: str
-    ) -> None:
+    def __init__(self, filename: str) -> None:
         self._filename = filename
 
     @override
@@ -120,7 +113,7 @@ class MrcalFactory(ProjectionFactory):
         height: int,
     ) -> Mrcal:
         proj = Mrcal(self._filename)
-        (model_width,model_height) = proj._model.imagersize()
+        (model_width, model_height) = proj._model.imagersize()
         if model_width != width:
             raise ValueError(f"width {model_width} != width {width}")
         if model_height != height:

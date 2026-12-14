@@ -100,7 +100,9 @@ class KannalaBrandt(Projection):
     @override
     def undistort(self, img: MatLike) -> MatLike:
         if img.shape[1::-1] != self._sensor_dim:
-            raise ValueError(f"img dim {img.shape[1::-1]} != sensor dim {self._sensor_dim}")
+            raise ValueError(
+                f"img dim {img.shape[1::-1]} != sensor dim {self._sensor_dim}"
+            )
         # return cv2.fisheye.undistortImage(img)
         return cv2.remap(
             img,
@@ -116,13 +118,6 @@ class KannalaBrandt(Projection):
         This should have the same focal length as the original,
         but the center will be different."""
         return self._big_K
-
-    # def undistortPoints(self, pairs: MatLike) -> MatLike:
-    #     # no "P" here so normalized coordinates
-    #     criteria = (cv2.TermCriteria_COUNT | cv2.TermCriteria_EPS, 40, 0.01)
-    #     return cv2.fisheye.undistortPoints(
-    #         pairs, self._mtx, self._dist, criteria=criteria
-    #     )
 
     @override
     def cov(self, cov: NDArray[np.float32], pairs: MatLike) -> NDArray[np.float32]:

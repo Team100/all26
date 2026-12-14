@@ -2,7 +2,6 @@ import unittest
 from threading import Event
 
 import ntcore
-from wpimath.geometry import Transform3d
 
 from app.config.identity import Identity
 from app.network.blip import Blip
@@ -59,7 +58,6 @@ class RealNetworkTest(unittest.TestCase):
                     0,
                     0,
                     0,
-                    Transform3d(),
                 )
             ]
         )

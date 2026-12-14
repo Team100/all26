@@ -27,21 +27,6 @@ class BrownConradyTest(unittest.TestCase):
 
         print(img.shape) # type: ignore
 
-    # def test_undistort_points(self) -> None:
-    #     mtx = np.array(
-    #         [
-    #             [943.2920845, 0.0, 681.6154074],
-    #             [0.0, 943.3584029, 529.4306382],
-    #             [0, 0, 1],
-    #         ]
-    #     )
-    #     dist = np.array(
-    #         [-0.291773408, 0.09223526926, 0.0001767030772, -8.758271042e-05]
-    #     )
-    #     proj = BrownConrady(mtx, dist, 1456, 1088, 0.5)
-    #     distorted = np.array([[[943, 943]], [[100, 100]]], dtype=np.float64)
-    # undistorted = proj.undistortPoints(distorted)
-    # print(undistorted)
 
     def test_cov(self) -> None:
         mtx = np.array(

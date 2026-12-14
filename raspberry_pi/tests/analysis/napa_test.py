@@ -1,9 +1,4 @@
-# pylint: disable=E1101,W0212
-
 import unittest
-
-import cv2
-import numpy as np
 
 from app.analysis.napa import Napa
 from app.camera.fake_camera import FakeCamera
@@ -117,7 +112,9 @@ class NapaTest(unittest.TestCase):
 
     def test_one_tag_found(self) -> None:
         network = FakeNetwork()
-        camera = FakeCamera("images/tag_and_board.jpg", NoProjectionFactory(), (1100, 620))
+        camera = FakeCamera(
+            "images/tag_and_board.jpg", NoProjectionFactory(), (1100, 620)
+        )
         apriltags = Napa(network)
         apriltags.analyze_mono(camera._mono, None, 0)  # type:ignore
 
@@ -134,31 +131,3 @@ class NapaTest(unittest.TestCase):
         apriltags.analyze_mono(camera._mono, None, 0)  # type:ignore
 
         self.assertEqual(0, len(network.blips))
-
-    def test_redistort(self) -> None:
-        """This is just to see what it's doing."""
-        height = 3
-        width = 5
-        grid_y, grid_x = np.indices((height, width), dtype=np.float32)
-        print("grid_y", grid_y)
-        print("grid_x", grid_x)
-        flat_grid = np.stack([grid_x.ravel(), grid_y.ravel()], axis=-1).reshape(
-            -1, 1, 2
-        )
-        print("flat_grid", flat_grid)
-        intrinsic = np.array(
-            [
-                [6, 0, 3],
-                [0, 6, 3],
-                [0, 0, 1],
-            ]
-        )
-        dist = np.array([-0.1, 0, 0, 0])
-        distort_map = cv2.undistortPoints(flat_grid, intrinsic, dist, P=intrinsic)
-        print("distort_map 1", distort_map)
-        distort_map = distort_map.reshape(height, width, 2)
-        print("distort_map 2", distort_map)
-        map_x = distort_map[:, :, 0]
-        print("map_x", map_x)
-        map_y = distort_map[:, :, 1]
-        print("map_y", map_y)

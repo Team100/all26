@@ -1,6 +1,5 @@
 import dataclasses
 
-from wpimath.geometry import Transform3d
 from wpiutil import wpistruct
 
 
@@ -18,8 +17,6 @@ class Blip:
     receiver doesn't need to know the sender's intrinsics.
 
     Covariances are also expressed in normalized terms.
-
-    The pose is not to be relied on, it's just for debugging.
     """
 
     timestamp: wpistruct.int64
@@ -78,6 +75,3 @@ class Blip:
     """Upper-left covariance matrix 21"""
     c322: float
     """Upper-left covariance matrix 22"""
-
-    pose: Transform3d
-    """Camera-relative pose, for debugging, using unit tag size and unit focal length."""
