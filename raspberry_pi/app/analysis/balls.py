@@ -6,13 +6,13 @@ from typing import override
 import numpy as np
 from cv2.typing import MatLike
 from ultralytics import YOLO
-from wpimath.geometry import Rotation3d
+from wpimath.geometry import Translation3d
 
 from app.analysis.analysis_protocol import ColorAnalysis
 from app.camera.camera_protocol import Camera, Size
 from app.dashboard.display_util import DisplayUtil
 from app.network.network_protocol import Network
-from app.network.structs import Target
+from app.network.target import Target
 
 
 class Balls(ColorAnalysis):
@@ -78,15 +78,20 @@ class Balls(ColorAnalysis):
         )[0]
 
         for cx, cy, w, h in result.boxes.xywh.tolist():  # type: ignore
-            initial = np.array([0, 0, 1], dtype=np.float64)
             fx = self._mtx[0, 0]
             fy = self._mtx[1, 1]
 
-            xprime: float = (cx - self._width / 2 ) / fx  # type: ignore
-            yprime: float = (cy - self._height / 2 ) / fy  # type: ignore
+            xprime: float = (cx - self._width / 2) / fx  # type: ignore
+            yprime: float = (cy - self._height / 2) / fy  # type: ignore
 
             final = np.array([xprime, yprime, 1], dtype=np.float64)
-            bearing = Rotation3d(initial=initial, final=final)
+            norm = np.linalg.norm(final)
+            if norm < 1e-9:
+                final = np.array([0,0,0])
+            else:
+                final = final / norm
+            bearing = Translation3d(final)
+
 
             # fuel size in meters
             fuel = 0.15
@@ -97,7 +102,7 @@ class Balls(ColorAnalysis):
             # range in meters
             range = f * fuel / px  # type: ignore
 
-            targets.append(Target(int(servertime), bearing, range)) # type: ignore
+            targets.append(Target(int(servertime), bearing, range))  # type: ignore
             if img_display is not None:
                 DisplayUtil.rectangle(
                     img_display,

@@ -43,7 +43,7 @@ class DisplayUtil:
         cv2.putText(image, msg, (x, y), FONT, SCALE, WHITE, THICKNESS)
 
     @staticmethod
-    def tag(image: MatLike, tag: TagDetection, pose: Transform3d) -> None:
+    def tag(image: MatLike, tag: TagDetection, pose: Transform3d) -> None: # type: ignore
         """Draw the tag outline, and annotate its pose.
 
         :image: to draw on

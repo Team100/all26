@@ -7,7 +7,7 @@ import numpy as np
 from app.analysis.blobs import Blobs
 from app.camera.fake_camera import FakeCamera
 from app.network.fake_network import FakeNetwork
-from app.network.structs import Target
+from app.network.target import Target
 from app.projection.no_projection import NoProjectionFactory
 
 
@@ -36,11 +36,10 @@ class BlobTest(unittest.TestCase):
 
         rots: list[Target] = network.targets
         self.assertEqual(1, len(rots))
-        rot = rots[0].sight
-        self.assertAlmostEqual(-0.121, rot.x, delta=0.001)
-        self.assertAlmostEqual(0.104, rot.y, delta=0.001)
-        self.assertAlmostEqual(-0.006, rot.z, delta=0.001)
-
+        rot = rots[0].bearing
+        self.assertAlmostEqual(0.104, rot.x, delta=0.001)
+        self.assertAlmostEqual(0.121, rot.y, delta=0.001)
+        self.assertAlmostEqual(0.987, rot.z, delta=0.001)
 
     def test_target_undistort(self) -> None:
         # "barrel" to keep the blob in the frame
@@ -51,14 +50,14 @@ class BlobTest(unittest.TestCase):
         object_higher = np.array((70, 255, 255))
 
         blobs = Blobs(camera, network, object_lower, object_higher)
-        blobs.analyze_color(camera._img, None, 0, 100)   # type: ignore
+        blobs.analyze_color(camera._img, None, 0, 100)  # type: ignore
 
         rots: list[Target] = network.targets
         self.assertEqual(1, len(rots))
-        rot = rots[0].sight
-        self.assertAlmostEqual(-0.121, rot.x, delta=0.001)
-        self.assertAlmostEqual(0.102, rot.y, delta=0.001)
-        self.assertAlmostEqual(-0.006, rot.z, delta=0.001)
+        rot = rots[0].bearing
+        self.assertAlmostEqual(0.102, rot.x, delta=0.001)
+        self.assertAlmostEqual(0.121, rot.y, delta=0.001)
+        self.assertAlmostEqual(0.987, rot.z, delta=0.001)
 
     def test_zero_notes_found(self) -> None:
         network = FakeNetwork()

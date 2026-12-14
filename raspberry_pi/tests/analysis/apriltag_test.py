@@ -25,7 +25,8 @@ class AprilTagTest(unittest.TestCase):
         apriltags.analyze_mono(camera._mono, None, 0)  # type: ignore
 
         self.assertEqual(1, len(network.blips))
-        pose = network.blips[0].pose
+        b = network.blips[0]
+        pose = b.pose
         t = pose.translation()
         self.assertAlmostEqual(0.000, t.x, delta=0.001)
         self.assertAlmostEqual(-0.006, t.y, delta=0.001)
@@ -34,9 +35,6 @@ class AprilTagTest(unittest.TestCase):
         self.assertAlmostEqual(0, r.x, delta=0.001)
         self.assertAlmostEqual(0, r.y, delta=0.002)
         self.assertAlmostEqual(0, r.z, delta=0.001)
-
-        self.assertEqual(1, len(network.blips_with_corners))
-        b = network.blips_with_corners[0]
         self.assertAlmostEqual(410, b.x0, delta=1)
         self.assertAlmostEqual(814, b.y0, delta=1)
 
@@ -49,7 +47,8 @@ class AprilTagTest(unittest.TestCase):
         apriltags.analyze_mono(camera._mono, None, 0)  # type:ignore
 
         self.assertEqual(1, len(network.blips))
-        pose = network.blips[0].pose
+        b = network.blips[0]
+        pose = b.pose
         t = pose.translation()
         self.assertAlmostEqual(0.000, t.x, delta=0.001)
         self.assertAlmostEqual(-0.006, t.y, delta=0.001)
@@ -60,9 +59,6 @@ class AprilTagTest(unittest.TestCase):
         # tag is rotated 90 degrees clockwise.
         # z axis is down the barrel so the rotation appears here.
         self.assertAlmostEqual(1.571, r.z, delta=0.001)
-
-        self.assertEqual(1, len(network.blips_with_corners))
-        b = network.blips_with_corners[0]
         self.assertAlmostEqual(409, b.x0, delta=1)
         self.assertAlmostEqual(229, b.y0, delta=1)
 
@@ -75,7 +71,8 @@ class AprilTagTest(unittest.TestCase):
         apriltags.analyze_mono(camera._mono, None, 0)  # type:ignore
 
         self.assertEqual(1, len(network.blips))
-        pose = network.blips[0].pose
+        b = network.blips[0]
+        pose = b.pose
         t = pose.translation()
         self.assertAlmostEqual(0.011, t.x, delta=0.001)
         self.assertAlmostEqual(-0.006, t.y, delta=0.001)
@@ -86,9 +83,6 @@ class AprilTagTest(unittest.TestCase):
         # y axis is dowm so the rotation appears here.
         self.assertAlmostEqual(-0.658, r.y, delta=0.001)
         self.assertAlmostEqual(-0.012, r.z, delta=0.001)
-
-        self.assertEqual(1, len(network.blips_with_corners))
-        b = network.blips_with_corners[0]
         self.assertAlmostEqual(512, b.x0, delta=1)
         self.assertAlmostEqual(815, b.y0, delta=1)
 
@@ -100,7 +94,8 @@ class AprilTagTest(unittest.TestCase):
         apriltags.analyze_mono(camera._mono, None, 0)  # type:ignore
 
         self.assertEqual(1, len(network.blips))
-        pose = network.blips[0].pose
+        b = network.blips[0]
+        pose = b.pose
         t = pose.translation()
         self.assertAlmostEqual(0.000, t.x, delta=0.001)
         self.assertAlmostEqual(-0.007, t.y, delta=0.001)
@@ -109,8 +104,6 @@ class AprilTagTest(unittest.TestCase):
         self.assertAlmostEqual(0, r.x, delta=0.004)
         self.assertAlmostEqual(0, r.y, delta=0.004)
         self.assertAlmostEqual(0, r.z, delta=0.001)
-        self.assertEqual(1, len(network.blips_with_corners))
-        b = network.blips_with_corners[0]
         self.assertAlmostEqual(557, b.x0, delta=1)
         self.assertAlmostEqual(679, b.y0, delta=1)
 
@@ -122,7 +115,8 @@ class AprilTagTest(unittest.TestCase):
         apriltags.analyze_mono(camera._mono, None, 0)  # type:ignore
 
         self.assertEqual(1, len(network.blips))
-        pose = network.blips[0].pose
+        b = network.blips[0]
+        pose = b.pose
         t = pose.translation()
         self.assertAlmostEqual(-0.001, t.x, delta=0.001)
         self.assertAlmostEqual(-0.008, t.y, delta=0.001)
@@ -131,9 +125,6 @@ class AprilTagTest(unittest.TestCase):
         self.assertAlmostEqual(0, r.x, delta=0.003)
         self.assertAlmostEqual(0, r.y, delta=0.007)
         self.assertAlmostEqual(0, r.z, delta=0.001)
-
-        self.assertEqual(1, len(network.blips_with_corners))
-        b = network.blips_with_corners[0]
         self.assertAlmostEqual(630, b.x0, delta=1)
         self.assertAlmostEqual(610, b.y0, delta=1)
 
@@ -145,7 +136,8 @@ class AprilTagTest(unittest.TestCase):
         apriltags.analyze_mono(camera._mono, None, 0)  # type:ignore
 
         self.assertEqual(1, len(network.blips))
-        pose = network.blips[0].pose
+        b = network.blips[0]
+        pose = b.pose
         t = pose.translation()
         self.assertAlmostEqual(-0.003, t.x, delta=0.001)
         self.assertAlmostEqual(-0.007, t.y, delta=0.001)
@@ -155,8 +147,6 @@ class AprilTagTest(unittest.TestCase):
         self.assertAlmostEqual(0, r.y, delta=0.1)
         self.assertAlmostEqual(0, r.z, delta=0.001)
 
-        self.assertEqual(1, len(network.blips_with_corners))
-        b = network.blips_with_corners[0]
         self.assertAlmostEqual(666, b.x0, delta=1)
         self.assertAlmostEqual(578, b.y0, delta=1)
 
@@ -168,7 +158,8 @@ class AprilTagTest(unittest.TestCase):
         apriltags.analyze_mono(camera._mono, None, 0)  # type:ignore
 
         self.assertEqual(1, len(network.blips))
-        pose = network.blips[0].pose
+        b = network.blips[0]
+        pose = b.pose
         t = pose.translation()
         self.assertAlmostEqual(-0.005, t.x, 2)
         self.assertAlmostEqual(-0.007, t.y, 2)
@@ -177,9 +168,6 @@ class AprilTagTest(unittest.TestCase):
         self.assertAlmostEqual(0, r.x, delta=0.02)
         self.assertAlmostEqual(0, r.y, delta=0.001)
         self.assertAlmostEqual(0, r.z, delta=0.001)
-
-        self.assertEqual(1, len(network.blips_with_corners))
-        b = network.blips_with_corners[0]
         self.assertAlmostEqual(685, b.x0, delta=1)
         self.assertAlmostEqual(561, b.y0, delta=1)
 
@@ -193,7 +181,8 @@ class AprilTagTest(unittest.TestCase):
         apriltags.analyze_mono(camera._mono, None, 0)  # type:ignore
 
         self.assertEqual(1, len(network.blips))
-        pose = network.blips[0].pose
+        b = network.blips[0]
+        pose = b.pose
         t = pose.translation()
         self.assertAlmostEqual(0, t.x, 1)
         self.assertAlmostEqual(0, t.y, 1)
@@ -202,9 +191,6 @@ class AprilTagTest(unittest.TestCase):
         self.assertAlmostEqual(0, r.x, delta=0.2)
         self.assertAlmostEqual(0, r.y, delta=0.004)
         self.assertAlmostEqual(0, r.z, delta=0.001)
-
-        self.assertEqual(1, len(network.blips_with_corners))
-        b = network.blips_with_corners[0]
         self.assertAlmostEqual(694, b.x0, delta=1)
         self.assertAlmostEqual(552, b.y0, delta=1)
 
@@ -216,7 +202,6 @@ class AprilTagTest(unittest.TestCase):
         apriltags = AprilTags(identity, camera, network)
         apriltags.analyze_mono(camera._mono, None, 0)  # type:ignore
         self.assertEqual(0, len(network.blips))
-        self.assertEqual(0, len(network.blips_with_corners))
 
     def test_one_tag_found(self) -> None:
         identity = Identity.UNKNOWN
@@ -226,7 +211,8 @@ class AprilTagTest(unittest.TestCase):
         apriltags.analyze_mono(camera._mono, None, 0)  # type:ignore
 
         self.assertEqual(1, len(network.blips))
-        pose = network.blips[0].pose
+        b = network.blips[0]
+        pose = b.pose
         t = pose.translation()
         self.assertAlmostEqual(-0.186, t.x, 3)
         self.assertAlmostEqual(0.027, t.y, 3)
@@ -236,9 +222,6 @@ class AprilTagTest(unittest.TestCase):
         self.assertAlmostEqual(0.786, r.x, delta=0.001)
         self.assertAlmostEqual(-0.607, r.y, delta=0.001)
         self.assertAlmostEqual(-0.492, r.z, delta=0.001)
-
-        self.assertEqual(1, len(network.blips_with_corners))
-        b = network.blips_with_corners[0]
         self.assertAlmostEqual(191, b.x0, delta=1)
         self.assertAlmostEqual(496, b.y0, delta=1)
 
@@ -251,7 +234,6 @@ class AprilTagTest(unittest.TestCase):
         apriltags.analyze_mono(camera._mono, None, 0)  # type:ignore
 
         self.assertEqual(0, len(network.blips))
-        self.assertEqual(0, len(network.blips_with_corners))
 
     def verify_pose(self, pose: Transform3d, delta: float) -> None:
         print(f"[{datetime.now()}] " + "*** pose: ", pose)

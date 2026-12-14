@@ -13,8 +13,8 @@ from app.apriltag.robotpy_detections import RobotPyTagDetection
 from app.camera.camera_protocol import Camera
 from app.config.identity import Identity
 from app.dashboard.display_util import DisplayUtil
+from app.network.blip import Blip
 from app.network.network_protocol import Network
-from app.network.structs import Blip, BlipWithCorners
 
 # Tag corners for computing homography.
 SRC_POINTS = np.array([[-1, 1], [1, 1], [1, -1], [-1, -1]])
@@ -38,9 +38,8 @@ class AprilTags(MonoAnalysis):
         print(f"[{datetime.now()}] " + "*** MonoAnalysis: AprilTags")
         self._mtx: NDArray[np.float32] = cam.get_intrinsic()
         self._dist: NDArray[np.float32] = cam.get_dist()
-        self._blips = network.get_blip_sender()
-        self._blips_with_corners = network.get_blip_with_corners_sender()
-        self._at_detector = AprilTags._get_detector()
+        self._blip_sender = network.get_blip_sender()
+        self._detector = AprilTags._get_detector()
         if identity == Identity.DIST_TEST:
             # the distortion rig uses a 33 mm, 20% scale, tag.
             tag_size = 0.033
@@ -67,10 +66,9 @@ class AprilTags(MonoAnalysis):
         :img_display: distorted, for display, annotated with tag positions
         :servertime: drift-corrected server-time microsecond image timestamp"""
 
-        result: list[AprilTagDetection] = self._at_detector.detect(img.data)
+        result: list[AprilTagDetection] = self._detector.detect(img.data)
 
         blips: list[Blip] = []
-        blips_with_corners: list[BlipWithCorners] = []
         for tag in (RobotPyTagDetection(x) for x in result):
             if tag.hamming() > 0:
                 continue
@@ -88,15 +86,41 @@ class AprilTags(MonoAnalysis):
 
             # Estimate the pose.
             pose = self._estimator.estimate(homography, undistorted_corners)
-            blips.append(Blip(int(servertime), tag.id(), pose))
-            blips_with_corners.append(
-                BlipWithCorners(int(servertime), tag.id(), *corners, pose)
+            blips.append(
+                Blip(
+                    int(servertime),
+                    tag.id(),
+                    corners[0],
+                    corners[1],
+                    0,
+                    0,
+                    0,
+                    0,
+                    corners[2],
+                    corners[3],
+                    0,
+                    0,
+                    0,
+                    0,
+                    corners[4],
+                    corners[5],
+                    0,
+                    0,
+                    0,
+                    0,
+                    corners[6],
+                    corners[7],
+                    0,
+                    0,
+                    0,
+                    0,
+                    pose,
+                )
             )
             if img_display is not None:
                 DisplayUtil.tag(img_display, tag, pose)
 
-        self._blips.send(blips)
-        self._blips_with_corners.send(blips_with_corners)
+        self._blip_sender.send(blips)
 
     @staticmethod
     def _get_detector() -> AprilTagDetector:

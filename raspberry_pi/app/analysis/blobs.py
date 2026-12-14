@@ -7,13 +7,13 @@ import cv2
 import numpy as np
 from cv2.typing import MatLike, Moments
 from numpy.typing import NDArray
-from wpimath.geometry import Rotation3d
+from wpimath.geometry import Translation3d
 
 from app.analysis.analysis_protocol import ColorAnalysis
 from app.camera.camera_protocol import Camera, Size
 from app.dashboard.display_util import DisplayUtil
 from app.network.network_protocol import Network
-from app.network.structs import Target
+from app.network.target import Target
 
 # GREEN TARGET VALUES
 # object_lower = np.array((40, 50, 100))
@@ -169,11 +169,14 @@ class Blobs(ColorAnalysis):
                 xprime: float = (undist_cX - self._width / 2) / self._mtx[0, 0]
                 yprime: float = (undist_cY - self._height / 2) / self._mtx[1, 1]
 
-                initial = np.array([0, 0, 1], dtype=np.float64)
                 final = np.array([xprime, yprime, 1], dtype=np.float64)
-                rotation = Rotation3d(initial=initial, final=final)
-
-                targets.append(Target(int(servertime), rotation, range1))
+                norm = np.linalg.norm(final)
+                if norm < 1e-9:
+                    final = np.array([0,0,0])
+                else:
+                    final = final / norm
+                bearing = Translation3d(final)
+                targets.append(Target(int(servertime), bearing, range1))
 
                 if img_display is not None:
                     DisplayUtil.note(img_display, c, orig_cX, orig_cY)

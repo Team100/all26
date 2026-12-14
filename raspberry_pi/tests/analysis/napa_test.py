@@ -21,8 +21,8 @@ class NapaTest(unittest.TestCase):
         apriltags = Napa(network)
         apriltags.analyze_mono(camera._mono, None, 0)  # type: ignore
 
-        self.assertEqual(1, len(network.blips_with_corners))
-        b = network.blips_with_corners[0]
+        self.assertEqual(1, len(network.blips))
+        b = network.blips[0]
         self.assertAlmostEqual(410, b.x0, delta=1)
         self.assertAlmostEqual(814, b.y0, delta=1)
 
@@ -33,8 +33,8 @@ class NapaTest(unittest.TestCase):
         apriltags = Napa(network)
         apriltags.analyze_mono(camera._mono, None, 0)  # type:ignore
 
-        self.assertEqual(1, len(network.blips_with_corners))
-        b = network.blips_with_corners[0]
+        self.assertEqual(1, len(network.blips))
+        b = network.blips[0]
         self.assertAlmostEqual(409, b.x0, delta=1)
         self.assertAlmostEqual(229, b.y0, delta=1)
 
@@ -45,8 +45,8 @@ class NapaTest(unittest.TestCase):
         apriltags = Napa(network)
         apriltags.analyze_mono(camera._mono, None, 0)  # type:ignore
 
-        self.assertEqual(1, len(network.blips_with_corners))
-        b = network.blips_with_corners[0]
+        self.assertEqual(1, len(network.blips))
+        b = network.blips[0]
         self.assertAlmostEqual(512, b.x0, delta=1)
         self.assertAlmostEqual(815, b.y0, delta=1)
 
@@ -56,8 +56,8 @@ class NapaTest(unittest.TestCase):
         apriltags = Napa(network)
         apriltags.analyze_mono(camera._mono, None, 0)  # type:ignore
 
-        self.assertEqual(1, len(network.blips_with_corners))
-        b = network.blips_with_corners[0]
+        self.assertEqual(1, len(network.blips))
+        b = network.blips[0]
         self.assertAlmostEqual(557, b.x0, delta=1)
         self.assertAlmostEqual(679, b.y0, delta=1)
 
@@ -67,8 +67,8 @@ class NapaTest(unittest.TestCase):
         apriltags = Napa(network)
         apriltags.analyze_mono(camera._mono, None, 0)  # type:ignore
 
-        self.assertEqual(1, len(network.blips_with_corners))
-        b = network.blips_with_corners[0]
+        self.assertEqual(1, len(network.blips))
+        b = network.blips[0]
         self.assertAlmostEqual(630, b.x0, delta=1)
         self.assertAlmostEqual(610, b.y0, delta=1)
 
@@ -78,8 +78,8 @@ class NapaTest(unittest.TestCase):
         apriltags = Napa(network)
         apriltags.analyze_mono(camera._mono, None, 0)  # type:ignore
 
-        self.assertEqual(1, len(network.blips_with_corners))
-        b = network.blips_with_corners[0]
+        self.assertEqual(1, len(network.blips))
+        b = network.blips[0]
         self.assertAlmostEqual(666, b.x0, delta=1)
         self.assertAlmostEqual(578, b.y0, delta=1)
 
@@ -89,8 +89,8 @@ class NapaTest(unittest.TestCase):
         apriltags = Napa(network)
         apriltags.analyze_mono(camera._mono, None, 0)  # type:ignore
 
-        self.assertEqual(1, len(network.blips_with_corners))
-        b = network.blips_with_corners[0]
+        self.assertEqual(1, len(network.blips))
+        b = network.blips[0]
         self.assertAlmostEqual(685, b.x0, delta=1)
         self.assertAlmostEqual(561, b.y0, delta=1)
 
@@ -102,8 +102,8 @@ class NapaTest(unittest.TestCase):
         apriltags = Napa(network)
         apriltags.analyze_mono(camera._mono, None, 0)  # type:ignore
 
-        self.assertEqual(1, len(network.blips_with_corners))
-        b = network.blips_with_corners[0]
+        self.assertEqual(1, len(network.blips))
+        b = network.blips[0]
         self.assertAlmostEqual(694, b.x0, delta=1)
         self.assertAlmostEqual(552, b.y0, delta=1)
 
@@ -113,7 +113,7 @@ class NapaTest(unittest.TestCase):
         camera = FakeCamera("images/scale6.pnm", NoProjectionFactory())
         apriltags = Napa(network)
         apriltags.analyze_mono(camera._mono, None, 0)  # type:ignore
-        self.assertEqual(0, len(network.blips_with_corners))
+        self.assertEqual(0, len(network.blips))
 
     def test_one_tag_found(self) -> None:
         network = FakeNetwork()
@@ -121,8 +121,8 @@ class NapaTest(unittest.TestCase):
         apriltags = Napa(network)
         apriltags.analyze_mono(camera._mono, None, 0)  # type:ignore
 
-        self.assertEqual(1, len(network.blips_with_corners))
-        b = network.blips_with_corners[0]
+        self.assertEqual(1, len(network.blips))
+        b = network.blips[0]
         self.assertAlmostEqual(191, b.x0, delta=1)
         self.assertAlmostEqual(496, b.y0, delta=1)
 
@@ -133,7 +133,7 @@ class NapaTest(unittest.TestCase):
         apriltags = Napa(network)
         apriltags.analyze_mono(camera._mono, None, 0)  # type:ignore
 
-        self.assertEqual(0, len(network.blips_with_corners))
+        self.assertEqual(0, len(network.blips))
 
     def test_redistort(self) -> None:
         """This is just to see what it's doing."""
