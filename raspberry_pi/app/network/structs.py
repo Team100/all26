@@ -1,8 +1,6 @@
 # pylint: disable=C0114,C0115,C0116,E0401,E1101,R0902,R0903,R0913,R0917,W2301
 import dataclasses
 
-import numpy as np
-from numpy.typing import NDArray
 from wpimath.geometry import Rotation3d, Transform3d
 from wpiutil import wpistruct
 
@@ -50,17 +48,6 @@ class BlipWithCorners:
     pose: Transform3d
     """Camera-relative pose."""
 
-    @classmethod
-    def make(
-        cls,
-        m_timestamp: wpistruct.int64,
-        m_id: wpistruct.int32,
-        corners: tuple[float, float, float, float, float, float, float, float],
-        m_pose: Transform3d,
-    ) -> "BlipWithCorners":
-        """Make a BlipWithCorners using the corners tuple."""
-        return cls(m_timestamp, m_id, *corners, m_pose)
-
 
 @wpistruct.make_wpistruct  # type: ignore
 @dataclasses.dataclass
@@ -80,42 +67,61 @@ class NormalizedBlipWithCorners:
     """Server time of the entire frame, in microseconds."""
     id: wpistruct.int32
     """Apriltag id number."""
+
     x0: float
     """Lower-left x"""
     y0: float
     """Lower-left y."""
+    c011: float
+    """Lower-left covariance matrix 11"""
+    c012: float
+    """Lower-left covariance matrix 12"""
+    c021: float
+    """Lower-left covariance matrix 21"""
+    c022: float
+    """Lower-left covariance matrix 22"""
+
     x1: float
     """Lower-right x."""
     y1: float
     """Lower-right y."""
+    c111: float
+    """Lower-right covariance matrix 11"""
+    c112: float
+    """Lower-right covariance matrix 12"""
+    c121: float
+    """Lower-right covariance matrix 21"""
+    c122: float
+    """Lower-right covariance matrix 22"""
+
     x2: float
     """Upper-right x."""
     y2: float
     """Upper-right y."""
+    c211: float
+    """Upper-right covariance matrix 11"""
+    c212: float
+    """Upper-right covariance matrix 12"""
+    c221: float
+    """Upper-right covariance matrix 21"""
+    c222: float
+    """Upper-right covariance matrix 22"""
+
     x3: float
     """Upper-left x."""
     y3: float
     """Upper-left y."""
-    c11: float
-    """covariance matrix 11"""
-    c12: float
-    """covariance matrix 12"""
-    c21: float
-    """covariance matrix 21"""
-    c22: float
-    """covariance matrix 22"""
+    c311: float
+    """Upper-left covariance matrix 11"""
+    c312: float
+    """Upper-left covariance matrix 12"""
+    c321: float
+    """Upper-left covariance matrix 21"""
+    c322: float
+    """Upper-left covariance matrix 22"""
 
-    @classmethod
-    def make(
-        cls,
-        m_timestamp: wpistruct.int64,
-        m_id: wpistruct.int32,
-        corners: tuple[float, float, float, float, float, float, float, float],
-        cov: NDArray[np.float32],
-    ) -> "NormalizedBlipWithCorners":
-        """Make a NormalizedBlipWithCorners using the corners tuple."""
-        assert cov.shape == (2, 2)
-        return cls(m_timestamp, m_id, *corners, *cov.flatten())
+    pose: Transform3d
+    """Camera-relative pose, for debugging"""
 
 
 @wpistruct.make_wpistruct  # type: ignore

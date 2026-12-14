@@ -90,7 +90,7 @@ class AprilTags(MonoAnalysis):
             pose = self._estimator.estimate(homography, undistorted_corners)
             blips.append(Blip(int(servertime), tag.id(), pose))
             blips_with_corners.append(
-                BlipWithCorners.make(int(servertime), tag.id(), corners, pose)
+                BlipWithCorners(int(servertime), tag.id(), *corners, pose)
             )
             if img_display is not None:
                 DisplayUtil.tag(img_display, tag, pose)

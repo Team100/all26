@@ -57,8 +57,8 @@ class Napa(MonoAnalysis):
 
             # Send dummy pose data
             blips_with_corners.append(
-                BlipWithCorners.make(
-                    int(servertime), tag.id(), raw_corners, ZERO_POSE
+                BlipWithCorners(
+                    int(servertime), tag.id(), *raw_corners, ZERO_POSE
                 )
             )
             if img_display is not None:
