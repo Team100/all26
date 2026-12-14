@@ -4,6 +4,7 @@ from app.analysis.balls import Balls
 from app.camera.fake_camera import FakeCamera
 from app.network.fake_network import FakeNetwork
 from app.network.structs import Target
+from app.projection.no_projection import NoProjectionFactory
 
 
 class BallsTest(unittest.TestCase):
@@ -11,7 +12,7 @@ class BallsTest(unittest.TestCase):
 
     def test_0(self)->None:
         network = FakeNetwork()
-        camera = FakeCamera("images/fuel.png")
+        camera = FakeCamera("images/fuel.png", NoProjectionFactory())
         balls = Balls(camera, network)
         self.assertIsNotNone(balls._model) # type: ignore
         balls.analyze_color(camera._img, None, 0, 100)  # type: ignore

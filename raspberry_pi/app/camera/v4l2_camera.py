@@ -19,7 +19,7 @@ from app.camera.distortion import Distortion
 from app.camera.intrinsic import Intrinsic
 from app.config.identity import Identity
 from app.decoder.decoder_protocol import Decoder
-from app.projection.projection_protocol import Projection
+from app.projection.projection_protocol import Projection, ProjectionFactory
 from app.util.timer import Timer
 
 
@@ -60,7 +60,7 @@ class V4L2Request(RequestBase):
 class V4L2Camera(Camera):
     """This is a wrapper for linuxpy."""
 
-    def __init__(self, identity: Identity, num: int, projection: Projection) -> None:
+    def __init__(self, identity: Identity, num: int, projection_factory: ProjectionFactory) -> None:
         print(f"[{datetime.now()}] " + "*** Camera: V4L2Camera")
 
         self._mtx: Intrinsic = Intrinsic(identity)
@@ -95,9 +95,10 @@ class V4L2Camera(Camera):
         # https://github.com/tiagocoutinho/linuxpy/blob/master/linuxpy/video/raw.py
 
         # The GMSL camera is always 1920x1080, UYVY.
+        size = self.get_size()
         self._capture.set_format(  # type: ignore
-            self.get_size().sensor_width,
-            self.get_size().sensor_height,
+            size.sensor_width,
+            size.sensor_height,
             self._format(),
         )
 
@@ -108,7 +109,10 @@ class V4L2Camera(Camera):
 
         self._timestamp: CaptureTimestamp = CaptureTimestamp(2.0, False, 1000)
 
-        self._projection = projection
+        self._projection = projection_factory.get(
+            size.sensor_width,
+            size.sensor_height
+        )
 
         # nanoseconds just before the previous frame capture
         self._frame_time = Timer.time_ns()

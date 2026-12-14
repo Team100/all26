@@ -16,7 +16,7 @@ from app.interpreter.dual_interpreter import DualInterpreter
 from app.interpreter.interpreter_protocol import Interpreter
 from app.network.network_protocol import Network
 from app.network.real_network import RealNetwork
-from app.projection.no_projection import NoProjection
+from app.projection.no_projection import NoProjectionFactory
 from app.util.timestamps import Timestamps
 
 
@@ -42,7 +42,7 @@ class SemiRealTest(unittest.TestCase):
         # unknown uses localhost for the server
         identity: Identity = Identity.SIM0
 
-        camera: Camera = ThriftiestCamera(identity, 0, NoProjection())
+        camera: Camera = ThriftiestCamera(identity, 0, NoProjectionFactory())
         network: Network = RealNetwork(identity, done)
         timestamps = Timestamps(network)
         interpreter: Interpreter = DualInterpreter(
@@ -76,7 +76,9 @@ class SemiRealTest(unittest.TestCase):
 
         # unknown uses localhost for the server
         identity: Identity = Identity.SIM0
-        camera: Camera = FakeCamera("images/tag_and_board.jpg", (1100, 620), -0.2)
+        camera: Camera = FakeCamera(
+            "images/tag_and_board.jpg", NoProjectionFactory(), (1100, 620), -0.2
+        )
         network: Network = RealNetwork(identity, done)
         timestamps = Timestamps(network)
         interpreter: Interpreter = DualInterpreter(
@@ -109,7 +111,9 @@ class SemiRealTest(unittest.TestCase):
 
         # unknown uses localhost for the server
         identity: Identity = Identity.SIM0
-        camera: Camera = FakeCamera("images/blob.jpg", (1100, 620), -0.2)
+        camera: Camera = FakeCamera(
+            "images/blob.jpg", NoProjectionFactory(), (1100, 620), -0.2
+        )
         network: Network = RealNetwork(identity, done)
         timestamps = Timestamps(network)
 
@@ -145,7 +149,7 @@ class SemiRealTest(unittest.TestCase):
 
         # unknown uses localhost for the server
         identity: Identity = Identity.SIM0
-        camera: Camera = FakeCamera("images/blob.jpg", (1100, 620), -0.2)
+        camera: Camera = FakeCamera("images/blob.jpg", NoProjectionFactory(), (1100, 620), -0.2)
         network: Network = RealNetwork(identity, done)
         timestamps = Timestamps(network)
 

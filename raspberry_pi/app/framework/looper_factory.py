@@ -1,6 +1,8 @@
 from datetime import datetime
 from threading import Event
 
+import numpy as np
+
 from app.analysis.apriltags import AprilTags
 from app.analysis.fake_analysis import FakeColorAnalysis
 from app.analysis.napa import Napa
@@ -23,7 +25,6 @@ from app.interpreter.viewfinder import Viewfinder
 from app.network.network_protocol import Network
 from app.network.real_network import RealNetwork
 from app.projection.brown_conrady import BrownConradyFactory
-from app.projection.no_projection import NoProjection
 from app.util.timestamps import Timestamps
 
 
@@ -60,7 +61,12 @@ class LooperFactory:
                 ]
 
             case Identity.CAMERA_FRONT:
-                camera = ThriftiestCamera(identity, 0, NoProjection())
+                projection_factory = BrownConradyFactory(
+                    Intrinsic(identity).get(),
+                    Distortion(identity).get(),
+                    0.5,
+                )
+                camera = ThriftiestCamera(identity, 0, projection_factory)
                 return [
                     CameraLoop(
                         camera,
@@ -76,7 +82,12 @@ class LooperFactory:
                 ]
 
             case Identity.CLIMB_LEFT:
-                camera = PiGsMjpegCamera(identity, 0, NoProjection())
+                projection_factory = BrownConradyFactory(
+                    Intrinsic(identity).get(),
+                    Distortion(identity).get(),
+                    0.5,
+                )
+                camera = PiGsMjpegCamera(identity, 0, projection_factory)
                 return [
                     CameraLoop(
                         camera,
@@ -85,7 +96,12 @@ class LooperFactory:
                     )
                 ]
             case Identity.SHOOTER:
-                camera = PiGsYuv420Camera(identity, 0, NoProjection())
+                projection_factory = BrownConradyFactory(
+                    Intrinsic(identity).get(),
+                    Distortion(identity).get(),
+                    0.5,
+                )
+                camera = PiGsYuv420Camera(identity, 0, projection_factory)
                 return [
                     CameraLoop(
                         camera,
@@ -95,7 +111,12 @@ class LooperFactory:
                 ]
 
             case Identity.CLIMB_RIGHT:
-                camera = ThriftyCamera(identity, 0, NoProjection())
+                projection_factory = BrownConradyFactory(
+                    Intrinsic(identity).get(),
+                    Distortion(identity).get(),
+                    0.5,
+                )
+                camera = ThriftyCamera(identity, 0, projection_factory)
                 return [
                     CameraLoop(
                         camera,
@@ -105,7 +126,12 @@ class LooperFactory:
                 ]
 
             case Identity.COLOR_DETECT_1:
-                camera = ArducamOv9782Camera(identity, 0, NoProjection())
+                projection_factory = BrownConradyFactory(
+                    Intrinsic(identity).get(),
+                    Distortion(identity).get(),
+                    0.5,
+                )
+                camera = ArducamOv9782Camera(identity, 0, projection_factory)
                 return [
                     CameraLoop(
                         camera,
@@ -114,7 +140,21 @@ class LooperFactory:
                     )
                 ]
             case Identity.DESKTOP:
-                camera = FakeCamera("images/tag_and_board.jpg", (5504, 3096), 0)
+                projection_factory = BrownConradyFactory(
+                    np.array(
+                        [
+                            [1000, 0.0, 960],
+                            [0.0, 1000, 540],
+                            [0, 0, 1],
+                        ]
+                    ),
+                    np.array([-0.1, 0, 0, 0]),
+                    0.5,
+                )
+                # note matching distortion coefficients
+                camera = FakeCamera(
+                    "images/tag_and_board.jpg", projection_factory, (1920, 1080), -0.1
+                )
                 return [
                     CameraLoop(
                         camera,
@@ -138,7 +178,14 @@ class LooperFactory:
                 ]
 
             case Identity.FUNNEL:
-                camera = FakeCamera("images/tag_and_board.jpg", (5504, 3096), 0)
+                projection_factory = BrownConradyFactory(
+                    Intrinsic(identity).get(),
+                    Distortion(identity).get(),
+                    0.5,
+                )
+                camera = FakeCamera(
+                    "images/tag_and_board.jpg", projection_factory, (5504, 3096), 0
+                )
                 return [
                     CameraLoop(
                         camera,
@@ -148,7 +195,12 @@ class LooperFactory:
                 ]
 
             case _:
-                camera = PiGsMjpegCamera(identity, 0, NoProjection())
+                projection_factory = BrownConradyFactory(
+                    Intrinsic(identity).get(),
+                    Distortion(identity).get(),
+                    0.5,
+                )
+                camera = PiGsMjpegCamera(identity, 0, projection_factory)
                 return [
                     CameraLoop(
                         camera,

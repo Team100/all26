@@ -10,6 +10,7 @@ from app.analysis.apriltags import AprilTags
 from app.camera.fake_camera import FakeCamera
 from app.config.identity import Identity
 from app.network.fake_network import FakeNetwork
+from app.projection.no_projection import NoProjectionFactory
 
 
 class AprilTagTest(unittest.TestCase):
@@ -19,7 +20,7 @@ class AprilTagTest(unittest.TestCase):
     def test_big_sharp(self) -> None:
         identity = Identity.UNKNOWN
         network = FakeNetwork()
-        camera = FakeCamera("images/big_sharp.png")
+        camera = FakeCamera("images/big_sharp.png", NoProjectionFactory())
         apriltags = AprilTags(identity, camera, network)
         apriltags.analyze_mono(camera._mono, None, 0)  # type: ignore
 
@@ -43,7 +44,7 @@ class AprilTagTest(unittest.TestCase):
         """This image is rotated."""
         identity = Identity.UNKNOWN
         network = FakeNetwork()
-        camera = FakeCamera("images/big_sharp90.png")
+        camera = FakeCamera("images/big_sharp90.png", NoProjectionFactory())
         apriltags = AprilTags(identity, camera, network)
         apriltags.analyze_mono(camera._mono, None, 0)  # type:ignore
 
@@ -69,7 +70,7 @@ class AprilTagTest(unittest.TestCase):
         """This image uses the "perspective" transform in gimp."""
         identity = Identity.UNKNOWN
         network = FakeNetwork()
-        camera = FakeCamera("images/big_sharpY.png")
+        camera = FakeCamera("images/big_sharpY.png", NoProjectionFactory())
         apriltags = AprilTags(identity, camera, network)
         apriltags.analyze_mono(camera._mono, None, 0)  # type:ignore
 
@@ -94,7 +95,7 @@ class AprilTagTest(unittest.TestCase):
     def test_scale1(self) -> None:
         identity = Identity.UNKNOWN
         network = FakeNetwork()
-        camera = FakeCamera("images/scale1.png")
+        camera = FakeCamera("images/scale1.png", NoProjectionFactory())
         apriltags = AprilTags(identity, camera, network)
         apriltags.analyze_mono(camera._mono, None, 0)  # type:ignore
 
@@ -116,7 +117,7 @@ class AprilTagTest(unittest.TestCase):
     def test_scale2(self) -> None:
         identity = Identity.UNKNOWN
         network = FakeNetwork()
-        camera = FakeCamera("images/scale2.png")
+        camera = FakeCamera("images/scale2.png", NoProjectionFactory())
         apriltags = AprilTags(identity, camera, network)
         apriltags.analyze_mono(camera._mono, None, 0)  # type:ignore
 
@@ -139,7 +140,7 @@ class AprilTagTest(unittest.TestCase):
     def test_scale3(self) -> None:
         identity = Identity.UNKNOWN
         network = FakeNetwork()
-        camera = FakeCamera("images/scale3.pnm")
+        camera = FakeCamera("images/scale3.pnm", NoProjectionFactory())
         apriltags = AprilTags(identity, camera, network)
         apriltags.analyze_mono(camera._mono, None, 0)  # type:ignore
 
@@ -162,7 +163,7 @@ class AprilTagTest(unittest.TestCase):
     def test_scale4(self) -> None:
         identity = Identity.UNKNOWN
         network = FakeNetwork()
-        camera = FakeCamera("images/scale4.pnm")
+        camera = FakeCamera("images/scale4.pnm", NoProjectionFactory())
         apriltags = AprilTags(identity, camera, network)
         apriltags.analyze_mono(camera._mono, None, 0)  # type:ignore
 
@@ -187,7 +188,7 @@ class AprilTagTest(unittest.TestCase):
         This does not work when quadDecimate is set to 4."""
         identity = Identity.UNKNOWN
         network = FakeNetwork()
-        camera = FakeCamera("images/scale5.pnm")
+        camera = FakeCamera("images/scale5.pnm", NoProjectionFactory())
         apriltags = AprilTags(identity, camera, network)
         apriltags.analyze_mono(camera._mono, None, 0)  # type:ignore
 
@@ -211,7 +212,7 @@ class AprilTagTest(unittest.TestCase):
         """This is too small."""
         identity = Identity.UNKNOWN
         network = FakeNetwork()
-        camera = FakeCamera("images/scale6.pnm")
+        camera = FakeCamera("images/scale6.pnm", NoProjectionFactory())
         apriltags = AprilTags(identity, camera, network)
         apriltags.analyze_mono(camera._mono, None, 0)  # type:ignore
         self.assertEqual(0, len(network.blips))
@@ -220,7 +221,7 @@ class AprilTagTest(unittest.TestCase):
     def test_one_tag_found(self) -> None:
         identity = Identity.UNKNOWN
         network = FakeNetwork()
-        camera = FakeCamera("images/tag_and_board.jpg", (1100, 620))
+        camera = FakeCamera("images/tag_and_board.jpg", NoProjectionFactory(), (1100, 620))
         apriltags = AprilTags(identity, camera, network)
         apriltags.analyze_mono(camera._mono, None, 0)  # type:ignore
 
@@ -245,7 +246,7 @@ class AprilTagTest(unittest.TestCase):
         identity = Identity.UNKNOWN
         network = FakeNetwork()
         # nothing in this image
-        camera = FakeCamera("images/white_square.jpg")
+        camera = FakeCamera("images/white_square.jpg", NoProjectionFactory())
         apriltags = AprilTags(identity, camera, network)
         apriltags.analyze_mono(camera._mono, None, 0)  # type:ignore
 
@@ -269,7 +270,7 @@ class AprilTagTest(unittest.TestCase):
         network = FakeNetwork()
 
         # No distortion.
-        camera = FakeCamera("images/tag_and_board.jpg", (1100, 620), 0)
+        camera = FakeCamera("images/tag_and_board.jpg",NoProjectionFactory(), (1100, 620), 0)
         apriltags = AprilTags(identity, camera, network)
         apriltags.analyze_mono(camera._mono, None, 0)  # type:ignore
 
@@ -278,7 +279,7 @@ class AprilTagTest(unittest.TestCase):
 
         # A moderate amount of distortion
         network = FakeNetwork()
-        camera = FakeCamera("images/tag_and_board.jpg", (1100, 620), -0.1)
+        camera = FakeCamera("images/tag_and_board.jpg",NoProjectionFactory(), (1100, 620), -0.1)
         apriltags = AprilTags(identity, camera, network)
         apriltags.analyze_mono(camera._mono, None, 0)  # type:ignore
         self.assertEqual(1, len(network.blips))
@@ -287,7 +288,7 @@ class AprilTagTest(unittest.TestCase):
 
         # A realistic amount of distortion
         network = FakeNetwork()
-        camera = FakeCamera("images/tag_and_board.jpg", (1100, 620), -0.3)
+        camera = FakeCamera("images/tag_and_board.jpg", NoProjectionFactory(),(1100, 620), -0.3)
         apriltags = AprilTags(identity, camera, network)
         apriltags.analyze_mono(camera._mono, None, 0)  # type:ignore
         self.assertEqual(1, len(network.blips))
@@ -297,7 +298,7 @@ class AprilTagTest(unittest.TestCase):
         # This is too much distortion, so detection fails.
         # Note: this is a truly enormous amount of distortion.
         network = FakeNetwork()
-        camera = FakeCamera("images/tag_and_board.jpg", (1100, 620), -2)
+        camera = FakeCamera("images/tag_and_board.jpg",NoProjectionFactory(), (1100, 620), -2)
         apriltags = AprilTags(identity, camera, network)
         apriltags.analyze_mono(camera._mono, None, 0)  # type:ignore
 

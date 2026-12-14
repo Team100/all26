@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import override
 
 import cv2
@@ -5,7 +6,7 @@ import numpy as np
 from cv2.typing import MatLike
 from numpy.typing import NDArray
 
-from app.projection.projection_protocol import Projection
+from app.projection.projection_protocol import Projection, ProjectionFactory
 
 
 class KannalaBrandt(Projection):
@@ -17,8 +18,8 @@ class KannalaBrandt(Projection):
 
     def __init__(
         self,
-        K: NDArray[np.float32],
-        dist: NDArray[np.float32],
+        K: MatLike,
+        dist: MatLike,
         width: int,
         height: int,
         alpha: float,
@@ -30,17 +31,19 @@ class KannalaBrandt(Projection):
         :height: sensor height in pixels
         :alpha: fraction of image to keep.  0 = no black edges, 1 = all source px
         """
-        self._mtx = K
+        print(f"[{datetime.now()}] *** Projection: KannalaBrandt")
+
+        self._K = K
         self._dist = dist
         R = np.eye(3)  # Only used for stereo, we don't do that.
-        sensor_dim = (width, height)
-        print(f"sensor dim \n{sensor_dim}")
+        self._sensor_dim = (width, height)
+        print(f"sensor dim \n{self._sensor_dim}")
         print(f"K\n{K}")
 
         # first use the src dimensions as the dst to measure the scale effect
         # the principal point arg is false because it seems to freak out otherwise
         new_K = cv2.fisheye.estimateNewCameraMatrixForUndistortRectify(
-            K, dist, sensor_dim, R, None, alpha, sensor_dim
+            K, dist, self._sensor_dim, R, None, alpha, self._sensor_dim
         )
         print(f"new K\n{new_K}")
 
@@ -52,7 +55,7 @@ class KannalaBrandt(Projection):
         print(f"bigger dim\n{bigger_dim}")
         # this intrinsic matrix is for the larger size we use for undistort output
         self._big_K = cv2.fisheye.estimateNewCameraMatrixForUndistortRectify(
-            K, dist, sensor_dim, R, None, alpha, bigger_dim
+            K, dist, self._sensor_dim, R, None, alpha, bigger_dim
         )
         print(f"big K\n{self._big_K}")
 
@@ -96,6 +99,8 @@ class KannalaBrandt(Projection):
 
     @override
     def undistort(self, img: MatLike) -> MatLike:
+        if img.shape[1::-1] != self._sensor_dim:
+            raise ValueError(f"img dim {img.shape[1::-1]} != sensor dim {self._sensor_dim}")
         # return cv2.fisheye.undistortImage(img)
         return cv2.remap(
             img,
@@ -135,3 +140,29 @@ class KannalaBrandt(Projection):
 
         covprime = np.einsum("...ij,...jk,...lk->...il", J, cov, J)
         return covprime
+
+
+class KannalaBrandtFactory(ProjectionFactory):
+    def __init__(
+        self,
+        K: MatLike,
+        dist: MatLike,
+        alpha: float,
+    ) -> None:
+        self._K = K
+        self._dist = dist
+        self._alpha = alpha
+
+    @override
+    def get(
+        self,
+        width: int,
+        height: int,
+    ) -> KannalaBrandt:
+        return KannalaBrandt(
+            self._K,
+            self._dist,
+            width,
+            height,
+            self._alpha,
+        )

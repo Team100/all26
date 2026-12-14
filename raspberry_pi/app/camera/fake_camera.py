@@ -15,8 +15,7 @@ from app.camera.camera_protocol import Camera
 from app.camera.size import Size
 from app.decoder.decoder_protocol import Decoder
 from app.decoder.mat_decoder import MatDecoder
-from app.projection.no_projection import NoProjection
-from app.projection.projection_protocol import Projection
+from app.projection.projection_protocol import Projection, ProjectionFactory
 from app.util.timer import Timer
 
 
@@ -57,7 +56,8 @@ class FakeCamera(Camera):
     def __init__(
         self,
         filename: str,
-        size: tuple[int, int] | None = None,
+        projection_factory: ProjectionFactory,
+        size: tuple[int, int] | None = None, # (width, height)
         k1: float = 0.0,
     ) -> None:
         """
@@ -76,6 +76,7 @@ class FakeCamera(Camera):
         self._img: MatLike = file
         if size is not None:
             self._img = cv2.resize(self._img, size)
+        actualsize = self._img.shape[1::-1]
         self.h: int = self._img.shape[0]
         self.w: int = self._img.shape[1]
         self.c: int = self._img.shape[2]
@@ -89,6 +90,12 @@ class FakeCamera(Camera):
 
         # uncomment to see the distorted thing
         # cv2.imwrite("debug.jpg", self.img)
+        
+        self._projection = projection_factory.get(
+            actualsize[0],
+            actualsize[1],
+        )
+
 
     def redistort(self, undistorted_img: MatLike) -> MatLike:  # type: ignore
         """Use "remap" to invert the undistortion function.
@@ -146,7 +153,7 @@ class FakeCamera(Camera):
         total_time_ms = (capture_start - self.frame_time) / 1000000
         self.frame_time = capture_start
         fps = 1000 / total_time_ms
-        return FakeRequest(self._img, fps, self._decoder(), NoProjection())
+        return FakeRequest(self._img, fps, self._decoder(), self._projection)
 
     @override
     def stop(self) -> None:

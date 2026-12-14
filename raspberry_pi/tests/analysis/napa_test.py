@@ -8,6 +8,7 @@ import numpy as np
 from app.analysis.napa import Napa
 from app.camera.fake_camera import FakeCamera
 from app.network.fake_network import FakeNetwork
+from app.projection.no_projection import NoProjectionFactory
 
 
 class NapaTest(unittest.TestCase):
@@ -16,7 +17,7 @@ class NapaTest(unittest.TestCase):
 
     def test_big_sharp(self) -> None:
         network = FakeNetwork()
-        camera = FakeCamera("images/big_sharp.png")
+        camera = FakeCamera("images/big_sharp.png", NoProjectionFactory())
         apriltags = Napa(network)
         apriltags.analyze_mono(camera._mono, None, 0)  # type: ignore
 
@@ -28,7 +29,7 @@ class NapaTest(unittest.TestCase):
     def test_big_sharp90(self) -> None:
         """This image is rotated."""
         network = FakeNetwork()
-        camera = FakeCamera("images/big_sharp90.png")
+        camera = FakeCamera("images/big_sharp90.png", NoProjectionFactory())
         apriltags = Napa(network)
         apriltags.analyze_mono(camera._mono, None, 0)  # type:ignore
 
@@ -40,7 +41,7 @@ class NapaTest(unittest.TestCase):
     def test_big_sharp_y(self) -> None:
         """This image uses the "perspective" transform in gimp."""
         network = FakeNetwork()
-        camera = FakeCamera("images/big_sharpY.png")
+        camera = FakeCamera("images/big_sharpY.png", NoProjectionFactory())
         apriltags = Napa(network)
         apriltags.analyze_mono(camera._mono, None, 0)  # type:ignore
 
@@ -51,7 +52,7 @@ class NapaTest(unittest.TestCase):
 
     def test_scale1(self) -> None:
         network = FakeNetwork()
-        camera = FakeCamera("images/scale1.png")
+        camera = FakeCamera("images/scale1.png", NoProjectionFactory())
         apriltags = Napa(network)
         apriltags.analyze_mono(camera._mono, None, 0)  # type:ignore
 
@@ -62,7 +63,7 @@ class NapaTest(unittest.TestCase):
 
     def test_scale2(self) -> None:
         network = FakeNetwork()
-        camera = FakeCamera("images/scale2.png")
+        camera = FakeCamera("images/scale2.png", NoProjectionFactory())
         apriltags = Napa(network)
         apriltags.analyze_mono(camera._mono, None, 0)  # type:ignore
 
@@ -73,7 +74,7 @@ class NapaTest(unittest.TestCase):
 
     def test_scale3(self) -> None:
         network = FakeNetwork()
-        camera = FakeCamera("images/scale3.pnm")
+        camera = FakeCamera("images/scale3.pnm", NoProjectionFactory())
         apriltags = Napa(network)
         apriltags.analyze_mono(camera._mono, None, 0)  # type:ignore
 
@@ -84,7 +85,7 @@ class NapaTest(unittest.TestCase):
 
     def test_scale4(self) -> None:
         network = FakeNetwork()
-        camera = FakeCamera("images/scale4.pnm")
+        camera = FakeCamera("images/scale4.pnm", NoProjectionFactory())
         apriltags = Napa(network)
         apriltags.analyze_mono(camera._mono, None, 0)  # type:ignore
 
@@ -97,7 +98,7 @@ class NapaTest(unittest.TestCase):
         """It's kind of amazing that this one works.
         This does not work when quadDecimate is set to 4."""
         network = FakeNetwork()
-        camera = FakeCamera("images/scale5.pnm")
+        camera = FakeCamera("images/scale5.pnm", NoProjectionFactory())
         apriltags = Napa(network)
         apriltags.analyze_mono(camera._mono, None, 0)  # type:ignore
 
@@ -109,14 +110,14 @@ class NapaTest(unittest.TestCase):
     def test_scale6(self) -> None:
         """This is too small."""
         network = FakeNetwork()
-        camera = FakeCamera("images/scale6.pnm")
+        camera = FakeCamera("images/scale6.pnm", NoProjectionFactory())
         apriltags = Napa(network)
         apriltags.analyze_mono(camera._mono, None, 0)  # type:ignore
         self.assertEqual(0, len(network.blips_with_corners))
 
     def test_one_tag_found(self) -> None:
         network = FakeNetwork()
-        camera = FakeCamera("images/tag_and_board.jpg", (1100, 620))
+        camera = FakeCamera("images/tag_and_board.jpg", NoProjectionFactory(), (1100, 620))
         apriltags = Napa(network)
         apriltags.analyze_mono(camera._mono, None, 0)  # type:ignore
 
@@ -128,7 +129,7 @@ class NapaTest(unittest.TestCase):
     def test_zero_tags_found(self) -> None:
         network = FakeNetwork()
         # nothing in this image
-        camera = FakeCamera("images/white_square.jpg")
+        camera = FakeCamera("images/white_square.jpg", NoProjectionFactory())
         apriltags = Napa(network)
         apriltags.analyze_mono(camera._mono, None, 0)  # type:ignore
 

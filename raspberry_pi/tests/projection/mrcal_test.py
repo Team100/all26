@@ -3,15 +3,16 @@ import unittest
 import numpy as np
 
 from app.camera.fake_camera import FakeCamera
-from app.projection.mrcal import Mrcal  # type: ignore
+from app.projection.mrcal import Mrcal, MrcalFactory  # type: ignore
 
 
 class MrcalTest(unittest.TestCase):
     def test_undistort(self) -> None:
-        proj = Mrcal("projection/mrcal/photonvision.cameramodel")
-        camera = FakeCamera("images/big_sharp.png")
-        img = proj.undistort(camera._img)  # type: ignore
-        print(img)
+        proj_factory = MrcalFactory("projection/mrcal/photonvision.cameramodel")
+        camera = FakeCamera("images/big_sharp.png", proj_factory, (1600, 896))
+        proj = proj_factory.get(1600, 896)
+        img = proj.undistort(camera._img) # pyright: ignore[reportPrivateUsage]
+        print(img.shape) # type: ignore
 
     # def test_undistort_points(self) -> None:
     #     proj = Mrcal("projection/mrcal/photonvision.cameramodel")
@@ -36,3 +37,7 @@ class MrcalTest(unittest.TestCase):
         )
         covprime = proj.cov(cov, pairs)
         print(f"covprime:\n{covprime}")
+
+    def test_factory(self) -> None:
+        factory = MrcalFactory("projection/mrcal/photonvision.cameramodel")
+        factory.get(1600, 896)

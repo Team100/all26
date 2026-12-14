@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import override
 
 import cv2
@@ -29,6 +30,8 @@ class BrownConrady(Projection):
         :height: sensor height in pixels
         :alpha: fraction of image to keep.  0 = no black edges, 1 = all source px
         """
+        print(f"[{datetime.now()}] *** Projection: BrownConrady")
+
         self._mtx = K
         self._dist = dist
         R = np.eye(3)  # Only used for stereo, we don't do that.

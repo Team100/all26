@@ -8,6 +8,7 @@ from app.analysis.blobs import Blobs
 from app.camera.fake_camera import FakeCamera
 from app.network.fake_network import FakeNetwork
 from app.network.structs import Target
+from app.projection.no_projection import NoProjectionFactory
 
 
 class BlobTest(unittest.TestCase):
@@ -24,7 +25,7 @@ class BlobTest(unittest.TestCase):
         # camera = FakeCamera("images/blob.jpg")
         # GREEN PRACTICE TARGET
         # no distortion
-        camera = FakeCamera("images/green_blob.jpg")
+        camera = FakeCamera("images/green_blob.jpg", NoProjectionFactory())
 
         # GREEN TARGET VALUES
         object_lower = np.array((40, 50, 100))
@@ -43,7 +44,7 @@ class BlobTest(unittest.TestCase):
 
     def test_target_undistort(self) -> None:
         # "barrel" to keep the blob in the frame
-        camera = FakeCamera("images/green_blob.jpg", None, -0.1)
+        camera = FakeCamera("images/green_blob.jpg", NoProjectionFactory(), None, -0.1)
         network = FakeNetwork()
 
         object_lower = np.array((40, 50, 100))
@@ -63,7 +64,7 @@ class BlobTest(unittest.TestCase):
         network = FakeNetwork()
 
         # nothing in this image
-        camera = FakeCamera("images/white_square.jpg")
+        camera = FakeCamera("images/white_square.jpg", NoProjectionFactory())
 
         # GREEN TARGET VALUES
         object_lower = np.array((40, 50, 100))

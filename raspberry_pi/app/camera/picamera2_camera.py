@@ -14,7 +14,7 @@ from numpy.typing import NDArray
 
 from app.camera.camera_base import RequestBase
 from app.decoder.decoder_protocol import Decoder
-from app.projection.projection_protocol import Projection
+from app.projection.projection_protocol import Projection, ProjectionFactory
 
 try:
     from picamera2 import (  # type:ignore
@@ -116,7 +116,9 @@ class Picamera2Camera(Camera):
     This can be used for USB cameras, but V4L2Camera is a better choice.
     """
 
-    def __init__(self, identity: Identity, num: int, projection: Projection) -> None:
+    def __init__(
+        self, identity: Identity, num: int, projection_factory: ProjectionFactory
+    ) -> None:
         print(f"[{datetime.now()}] " + "*** Camera: RealCamera")
 
         if not Picamera2.global_camera_info():  # type: ignore
@@ -174,7 +176,9 @@ class Picamera2Camera(Camera):
         # Controls need to be set *after* the camera starts,
         # or AeEnable doesn't do anything!
         self._cam.set_controls(self._controls())  # type: ignore
-        self._projection = projection
+        size = self.get_size()
+        self._projection = projection_factory.get(
+            size.sensor_width, size.sensor_height)
 
         # nanoseconds just before the previous frame capture
         self._frame_time = Timer.time_ns()
@@ -193,7 +197,7 @@ class Picamera2Camera(Camera):
             self._frame_time = capture_start
             fps = 1000 / total_time_ms
             return Picamera2Request(
-                req, # type: ignore
+                req,  # type: ignore
                 fps,
                 self._timestamp,
                 self._decoder(),

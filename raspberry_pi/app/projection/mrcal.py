@@ -1,5 +1,6 @@
 # type: ignore
 import io
+from datetime import datetime
 from typing import override
 
 import mrcal
@@ -7,7 +8,7 @@ import numpy as np
 from cv2.typing import MatLike
 from numpy.typing import NDArray
 
-from app.projection.projection_protocol import Projection
+from app.projection.projection_protocol import Projection, ProjectionFactory
 from app.util.files import read_txt_file
 
 
@@ -15,6 +16,7 @@ class Mrcal(Projection):
     """mrcal model loaded from file."""
 
     def __init__(self, filename: str) -> None:
+        print(f"[{datetime.now()}] *** Projection: Mrcal")
         self._model = mrcal.cameramodel(io.StringIO(read_txt_file(filename)))
         print(f"imager size {self._model.imagersize()}")
         kscale = mrcal.scale_focal__best_pinhole_fit(self._model, "corners")
@@ -28,8 +30,8 @@ class Mrcal(Projection):
         # new K has same f, but bigger c
         self._big_K = np.array(
             [
-                [fx, 0, cx*scale],
-                [0, fy, cy*scale],
+                [fx, 0, cx * scale],
+                [0, fy, cy * scale],
                 [0, 0, 1],
             ]
         )
@@ -102,3 +104,25 @@ class Mrcal(Projection):
         total_uncertainty = pu + covprime
         print(f"total uncertainty\n{total_uncertainty}")
         return total_uncertainty
+
+
+class MrcalFactory(ProjectionFactory):
+    def __init__(
+        self,
+        filename: str
+    ) -> None:
+        self._filename = filename
+
+    @override
+    def get(
+        self,
+        width: int,
+        height: int,
+    ) -> Mrcal:
+        proj = Mrcal(self._filename)
+        (model_width,model_height) = proj._model.imagersize()
+        if model_width != width:
+            raise ValueError(f"width {model_width} != width {width}")
+        if model_height != height:
+            raise ValueError(f"model height {model_height} != height {height}")
+        return proj

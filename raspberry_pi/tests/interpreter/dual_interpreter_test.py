@@ -5,12 +5,13 @@ from app.camera.fake_camera import FakeCamera
 from app.config.identity import Identity
 from app.interpreter.dual_interpreter import DualInterpreter
 from app.network.fake_network import FakeNetwork
+from app.projection.no_projection import NoProjectionFactory
 from app.util.timestamps import Timestamps
 
 
 class DualInterpreterTest(unittest.TestCase):
     def test_basic(self) -> None:
-        camera = FakeCamera("images/green_blob.jpg")
+        camera = FakeCamera("images/green_blob.jpg", NoProjectionFactory())
         network = FakeNetwork()
         timestamps = Timestamps(network)
         analyzer_mono = FakeMonoAnalysis()

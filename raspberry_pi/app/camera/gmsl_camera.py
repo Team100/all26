@@ -69,6 +69,7 @@ class GMSLCamera(Camera):
     ) -> None:
         print(f"[{datetime.now()}] " + "*** Camera: V4L2Camera")
 
+        size = self.get_size()
         # first run the Waveshare setup script
 
         result: CompletedProcess[str] = subprocess.run(
@@ -76,8 +77,8 @@ class GMSLCamera(Camera):
                 "/usr/bin/ws_camera_ctrl.sh",
                 "csi1",
                 "1ch",
-                "1920",
-                "1080",
+                str(size.sensor_width),
+                str(size.sensor_height),
                 "UYVY8_1X16",
                 "/dev/video0",
             ],
@@ -117,8 +118,11 @@ class GMSLCamera(Camera):
         # for a list of v4l2_fourcc codes, see
         # https://github.com/tiagocoutinho/linuxpy/blob/master/linuxpy/video/raw.py
 
-        # The GMSL camera is always 1920x1080, UYVY.
-        self._capture.set_format(1920, 1080, "UYVY")  # type: ignore
+        self._capture.set_format(  # type: ignore
+            size.sensor_width,
+            size.sensor_height,
+            "UYVY",
+        )
 
         # initializes the buffers
         self._capture.open()
@@ -130,7 +134,10 @@ class GMSLCamera(Camera):
         # nanoseconds just before the previous frame capture
         self._frame_time = Timer.time_ns()
 
-        self._projection = projection_factory.get(1920, 1080)
+        self._projection = projection_factory.get(
+            size.sensor_width,
+            size.sensor_height,
+        )
 
         print(f"[{datetime.now()}] *** Camera setup complete")
 

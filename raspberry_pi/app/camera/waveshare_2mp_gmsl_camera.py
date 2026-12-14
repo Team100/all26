@@ -7,7 +7,10 @@ from app.decoder.uyvy_decoder import UyvyDecoder
 
 
 class Waveshare2MpGmslCamera(GMSLCamera):
-    """Waveshare 2MP GMSL Camera A, 118 degrees."""
+    """Waveshare 2MP GMSL Camera A, 118 degrees.
+    There is one resolution available 1920x1080.
+    The encoding is always UYVY.
+    """
 
     @override
     def _extra_delay_ms(self) -> float:
