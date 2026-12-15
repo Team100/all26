@@ -22,7 +22,7 @@ import org.team100.lib.geometry.se2.VelocitySE2;
 import org.team100.lib.indicator.Beeper;
 import org.team100.lib.localization.StateEstimator;
 import org.team100.lib.localization.StateEstimatorProxy;
-import org.team100.lib.localization.fused.AprilTagCornerReader;
+import org.team100.lib.localization.fused.BlipReader;
 import org.team100.lib.localization.fused.FusedEstimator;
 import org.team100.lib.localization.fused.NudgingVisionEstimator;
 import org.team100.lib.localization.fused.OdometryEstimator;
@@ -118,7 +118,7 @@ public class Machinery implements AutoCloseable {
                 layout.length(), layout.width(), MatchState::getAlliance);
         SwerveLocal swerveLocal = new SwerveLocal(
                 driveLog, m_swerveKinodynamics, m_modules);
-        AprilTagCornerReader tagReader = new AprilTagCornerReader(driveLog, layout);
+        BlipReader tagReader = new BlipReader(driveLog, layout);
         CornerReader cornerReader = new CornerReader(layout);
         OdometryEstimator odometryEstimate = new OdometryEstimator(
                 driveLog,

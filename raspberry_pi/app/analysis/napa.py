@@ -5,15 +5,13 @@ from typing import override
 from cv2.typing import MatLike
 from napa_vision import NapaDetector
 from napa_vision.types import FiducialDetector, FiducialImageObservation
-from wpimath.geometry._geometry import Pose3d, Transform3d
 
 from app.analysis.analysis_protocol import MonoAnalysis
+from app.apriltag.napa_detections import NapaTagDetection
 from app.dashboard.display_util import DisplayUtil
+from app.network.blip import Blip
 from app.network.network_protocol import Network
-from app.network.structs import BlipWithCorners
-from app.util.napa_detections import NapaTagDetection
-
-ZERO_POSE = Transform3d(Pose3d(), Pose3d())
+from app.projection.projection_protocol import Projection
 
 
 class Napa(MonoAnalysis):
@@ -21,6 +19,7 @@ class Napa(MonoAnalysis):
 
     def __init__(
         self,
+        proj: Projection,
         network: Network,
     ) -> None:
         """Finds Apriltags & their corners.
@@ -29,8 +28,9 @@ class Napa(MonoAnalysis):
         """
 
         print("*** MonoAnalysis: Napa")
-        self._blips_with_corners = network.get_blip_with_corners_sender()
-        self._at_detector: FiducialDetector = Napa._get_detector()  # type: ignore
+        self._proj = proj
+        self._blip_sender = network.get_blip_sender()
+        self._detector: FiducialDetector = Napa._get_detector()  # type: ignore
 
     @override
     def analyze_mono(
@@ -44,39 +44,39 @@ class Napa(MonoAnalysis):
         :img_display: distorted, for display, annotated with tag corners
         :servertime: drift-corrected server-time microsecond image timestamp"""
 
-        result: list[FiducialImageObservation] = self._at_detector.detect(img)
+        result: list[FiducialImageObservation] = self._detector.detect(img)
 
-        blips_with_corners: list[BlipWithCorners] = []
+        blips: list[Blip] = []
         for tag in (NapaTagDetection(x) for x in result):
             # TODO: try nonzero
             if tag.hamming() > 0:
                 continue
 
-            center = tag.center()
             corners = tag.corners()
 
-            # Send dummy pose data
-            blips_with_corners.append(
-                BlipWithCorners.make(
-                    int(servertime), tag.id(), center, corners, ZERO_POSE
-                )
-            )
-            if img_display is not None:
-                DisplayUtil.tag(img_display, tag, ZERO_POSE)
+            t0 = self._proj.normalize(corners[0:2])
+            t1 = self._proj.normalize(corners[2:4])
+            t2 = self._proj.normalize(corners[4:6])
+            t3 = self._proj.normalize(corners[6:8])
 
-        self._blips_with_corners.send(blips_with_corners)
+            blips.append(Blip.get(int(servertime), tag.id(), t0, t1, t2, t3))
+
+            if img_display is not None:
+                DisplayUtil.tag(img_display, tag)
+
+        self._blip_sender.send(blips)
 
     @staticmethod
     def _get_detector() -> FiducialDetector:  # type: ignore
 
         config: dict[str, str | None | bool | int | float] = {
             "family": "tag36h11",  # default is 'tag36h11'. only one family supported at a time; for multiple at once, make another detector
-            "min_tag_px": 32,  # default is 32. lowering this allows detection of more distant tags, but uses more performance (cost grows 1/x^2)
+            "min_tag_px": 16,  # default is 32. lowering this allows detection of more distant tags, but uses more performance (cost grows 1/x^2)
             "max_hamming": None,  # default is None
-            "min_contrast": 45,  # default is 20. higher threshold = less noise passing filter = less to process = less cpu usage | TODO: test this in the field to see if we need to change this
-            "min_border_cells": 22,  # default is 22
+            "min_contrast": 10,  # default is 20. blur tends to produce low contrast, so a lower value is good for blur
+            "min_border_cells": 21,  # default is 22
             "sharpening": 0.25,  # default is 0.25. ranges 0 to 1
-            "max_detections": 16,  # default is 64. it's unlikely we ever need to detect 64 tags, so 16 should be sufficient.
+            "max_detections": 128,  # default is 64. for calibration we use 100.
             "split_touching": False,  # bool or 'auto'
             "recover_shadows": False,  # turn this off for higher speed
             "shadow_min_tag_px": None,  # only affects the resampling for the above configuration, since we disable it, we can pass None here

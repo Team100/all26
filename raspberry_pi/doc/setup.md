@@ -17,6 +17,14 @@ Windows 11 seems to come with python 3.11, which is antique.
     (because there's no 26.04.1 release),
     so you have to get there using the non-LTS path.
 
+## mrcal
+
+For mrcal distortion correction, install it:
+
+```
+apt install mrcal libmrcal-dev python3-mrcal
+```
+
 ## Vscode
 
 On both Windows and Linux, you need these vscode extensions:
@@ -46,6 +54,8 @@ python -m pip install robotpy-cscore
 python -m pip install --index-url https://download.pytorch.org/whl/cpu torch torchvision
 python -m pip install ultralytics==8.4.187
 python -m pip install ncnn pnnx==20260526
+python -m pip install napa-vision
+python -m pip install linuxpy
 ```
 * On Windows, install one more library
 ```

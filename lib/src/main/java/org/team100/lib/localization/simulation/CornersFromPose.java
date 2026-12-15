@@ -10,9 +10,6 @@ import org.opencv.core.MatOfDouble;
 import org.opencv.core.MatOfPoint2f;
 import org.opencv.core.MatOfPoint3f;
 import org.opencv.core.Point;
-import org.team100.lib.camera.Camera;
-import org.team100.lib.camera.Distortion;
-import org.team100.lib.camera.Intrinsic;
 import org.team100.lib.geometry.OpenCVUtil;
 import org.team100.lib.localization.map.FieldTag100;
 import org.wpilib.math.geometry.Pose3d;
@@ -81,11 +78,11 @@ public class CornersFromPose {
     /**
      * Project the corners of the tag into the camera.
      * 
-     * @param camera to obtain intrinsic and distortion
-     * @return four (u,v) camera pixel pairs, starting in lower left, then
-     *         counter-clockwise. Returns null if any corner is out of frame.
+     * @param tagInCamera z-forward, camera coordinates.
+     * @return four NORMALIZED UNDISTORTED camera pixel pairs, starting in lower
+     *         left, then counter-clockwise.
      */
-    public double[] corners(Camera camera, Pose3d cameraPose, FieldTag100 tag) {
+    public double[] corners(Pose3d cameraPose, FieldTag100 tag) {
         Translation3d[] landmarks = tag.corners();
         MatOfPoint3f objectPts = new MatOfPoint3f(
                 OpenCVUtil.point(landmarks[0]),
@@ -104,21 +101,21 @@ public class CornersFromPose {
         tvec.put(0, 0, ctwT.getX());
         tvec.put(1, 0, ctwT.getY());
         tvec.put(2, 0, ctwT.getZ());
-        Intrinsic intrinsic = Intrinsic.get(camera);
-        Mat kMat = intrinsic.mat();
-        MatOfDouble dMat = Distortion.get(camera).matOfDouble();
+        Mat kMat = Mat.eye(3, 3, CvType.CV_32F);
+        MatOfDouble dMat = new MatOfDouble(0, 0, 0, 0);
         MatOfPoint2f out = new MatOfPoint2f();
         Calib3d.projectPoints(objectPts, rvec, tvec, kMat, dMat, out);
         Point[] pts = out.toArray();
         // return null if any corner is out of view.
+        // TODO: FOV parameters
         for (int i = 0; i < 4; ++i) {
-            if (pts[i].x < 0)
+            if (pts[i].x < -1)
                 return null;
-            if (pts[i].y < 0)
+            if (pts[i].y < -1)
                 return null;
-            if (pts[i].x > intrinsic.cx() * 2)
+            if (pts[i].x > 1)
                 return null;
-            if (pts[i].y > intrinsic.cy() * 2)
+            if (pts[i].y > 1)
                 return null;
         }
         // add a little bit of noise.

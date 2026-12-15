@@ -6,10 +6,7 @@ import org.opencv.calib3d.Calib3d;
 import org.opencv.core.Mat;
 import org.opencv.core.MatOfPoint2f;
 import org.opencv.core.Point;
-import org.opencv.core.TermCriteria;
 import org.team100.lib.camera.Camera;
-import org.team100.lib.camera.Distortion;
-import org.team100.lib.camera.Intrinsic;
 import org.team100.lib.camera.Offset;
 import org.team100.lib.localization.map.AllTags;
 import org.team100.lib.localization.network.BlipWithCorners;
@@ -19,7 +16,7 @@ import org.wpilib.vision.apriltag.AprilTagPoseEstimator;
 import org.wpilib.vision.camera.OpenCvLoader;
 
 /**
- * Use the AprilTag corners to derive a pose estimate.
+ * Use NORMALIZED, UNDISTORTED AprilTag corners to derive a pose estimate.
  * 
  * This is a half-step to GTSAM; it's not better than
  * doing the pose estimation on the Raspberry Pi.
@@ -39,22 +36,21 @@ public class PoseFromCorners {
             new Point(1, -1),
             new Point(-1, -1));
 
+
     public PoseFromCorners() {
     }
 
     /**
-     * Camera-to-tag, based on the corners, with distortion correction.
+     * Compute the pose based on the NORMALIZED UNDISTORTED corners.
      * 
      * This yields the tag pose in the camera frame, where the lens is pointing
      * along the +z axis, and the tag normal is "out of the page" along the +x axis.
      */
-    Transform3d pose(Camera camera, int id, double[] detectedCorners) {
-        double[] corners = correctedCorners(camera, detectedCorners);
+    Transform3d pose(Camera camera, int id, double[] corners) {
         double[] homography = getOpenCvHomographyArray(corners);
 
-        Intrinsic i = Intrinsic.get(camera);
         AprilTagPoseEstimator.Config conf = new AprilTagPoseEstimator.Config(
-                AllTags.SIZE_FOR_ID(id), i.fx(), i.fy(), i.cx(), i.cy());
+                AllTags.SIZE_FOR_ID(id), 1, 1, 0, 0);
         AprilTagPoseEstimator estimator = new AprilTagPoseEstimator(conf);
 
         // this method produces stderr noise but works better.
@@ -87,37 +83,5 @@ public class PoseFromCorners {
         double[] openCvHomographyArray = new double[9];
         openCvHomographyMat.get(0, 0, openCvHomographyArray);
         return openCvHomographyArray;
-    }
-
-    private double[] correctedCorners(Camera camera, double[] detectedCorners) {
-        Intrinsic i = Intrinsic.get(camera);
-        Distortion d = Distortion.get(camera);
-
-        MatOfPoint2f srcCorners = new MatOfPoint2f(
-                new Point(detectedCorners[0], detectedCorners[1]),
-                new Point(detectedCorners[2], detectedCorners[3]),
-                new Point(detectedCorners[4], detectedCorners[5]),
-                new Point(detectedCorners[6], detectedCorners[7]));
-        MatOfPoint2f dstCorners = new MatOfPoint2f();
-
-        // Undistort the corner points.
-        //
-        // Add extra iterations to be sure? This seems not to matter for this
-        // particular case but it's not a bad idea in general.
-        TermCriteria term = new TermCriteria(
-                TermCriteria.COUNT | TermCriteria.EPS, 40, 0.01);
-        Calib3d.undistortImagePoints(
-                srcCorners,
-                dstCorners,
-                i.mat(),
-                d.mat(),
-                term);
-        Point[] dstL = dstCorners.toArray();
-        double[] correctedCorners = new double[] { //
-                dstL[0].x, dstL[0].y, //
-                dstL[1].x, dstL[1].y, //
-                dstL[2].x, dstL[2].y, //
-                dstL[3].x, dstL[3].y };
-        return correctedCorners;
     }
 }

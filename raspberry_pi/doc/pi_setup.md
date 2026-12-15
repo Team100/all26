@@ -138,6 +138,14 @@ sudo apt install libcamera-dev
 sudo apt install python3-picamera2 
 ```
 
+## mrcal
+
+For mrcal distortion correction, install it:
+
+```
+sudo apt install mrcal libmrcal-dev python3-mrcal
+```
+
 ## Set up Python
 
 To avoid dependency between our app and the Raspberry Pi
@@ -161,6 +169,7 @@ python -m pip install robotpy-cscore
 python -m pip install --index-url https://download.pytorch.org/whl/cpu torch torchvision
 python -m pip install ultralytics==8.4.187
 python -m pip install ncnn pnnx==20260526
+python -m pip install napa-vision
 python -m pip install linuxpy
 ```
 

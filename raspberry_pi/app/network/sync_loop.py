@@ -9,7 +9,7 @@ import ntcore
 
 from app.config.identity import Identity
 from app.framework.looper import Looper
-from app.network.structs import SyncReply, SyncRequest
+from app.network.sync import SyncReply, SyncRequest
 
 
 class SyncLoop(Looper):

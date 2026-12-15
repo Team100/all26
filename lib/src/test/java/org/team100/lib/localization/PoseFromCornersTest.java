@@ -29,17 +29,21 @@ public class PoseFromCornersTest {
     void test1() {
         PoseFromCorners estimator = new PoseFromCorners();
         // camera center is (550,550)
-        Camera camera = Camera.SIM0;
+        Camera camera = Camera.UNKNOWN;
         double[] center = { 550, 550 };
         // tag squarely in front of the camera
-        double[] corners = { 500, 600, 600, 600, 600, 500, 500, 500 };
+        double[] corners = {
+                -0.08255, 0.08255,
+                0.08255, 0.08255,
+                0.08255, -0.08255,
+                -0.08255, -0.08255 };
         BlipWithCorners blip = new BlipWithCorners(
                 0, 0, ArrayUtil.toFloat(center), ArrayUtil.toFloat(corners), null);
         Transform3d pose = estimator.pose(camera, blip);
         if (DEBUG)
             System.out.println(pose.getRotation().toMatrix());
         // pose is in the center, on the bore, and rotated.
-        TestUtil.verify(new Transform3d(0, 0, 1.543, Offset.TAG), pose);
+        TestUtil.verify(new Transform3d(0, 0, 1, Offset.TAG), pose);
     }
 
 }

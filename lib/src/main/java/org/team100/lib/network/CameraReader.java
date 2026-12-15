@@ -51,6 +51,8 @@ public final class CameraReader<T> implements AutoCloseable {
     }
 
     public CameraReader(String root, String value, StructBuffer<T> buf, int queueDepth) {
+        if (DEBUG)
+            System.out.printf("CameraReader %s\n", root);
         m_value = value;
         NetworkTableInstance inst = NetworkTableInstance.getDefault();
         m_poller = new NetworkTableListenerPoller(inst);
@@ -116,6 +118,8 @@ public final class CameraReader<T> implements AutoCloseable {
             Camera camera = Camera.get(cameraId);
             records.add(new Record<>(camera, valueArray));
         }
+        if (DEBUG)
+            System.out.printf("getRecords %d\n", records.size());
         return records;
     }
 

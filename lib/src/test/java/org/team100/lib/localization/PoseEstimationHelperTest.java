@@ -11,7 +11,6 @@ import org.wpilib.math.geometry.Transform3d;
 import org.wpilib.math.geometry.Translation3d;
 
 class PoseEstimationHelperTest {
-    private static final boolean DEBUG = false;
     private static final double DELTA = 0.01;
 
     @Test

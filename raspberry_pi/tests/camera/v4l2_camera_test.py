@@ -2,10 +2,8 @@ import unittest
 
 from cv2.typing import MatLike
 
-from app.camera.size import Size
-from app.camera.v4l2_camera import V4L2Camera
-from app.config.identity import Identity
-from app.decoder.yuv420_decoder import Yuv420Decoder
+from app.camera.thriftiest_camera import ThriftiestCamera
+from app.projection.no_projection import NoProjectionFactory
 
 
 class V4L2CameraTest(unittest.TestCase):
@@ -18,16 +16,12 @@ class V4L2CameraTest(unittest.TestCase):
 
         publish to it:
         ffmpeg -loop 1 -re -i fuel.png -f v4l2 -pix_fmt yuv420p /dev/video10
-        
+
         remove it:
         sudo modprobe -r v4l2loopback
         """
-        identity = Identity.DEV
-        decoder = Yuv420Decoder(
-            Size(sensor_width=540, sensor_height=960, width=540, height=960)
-        )
-        camera = V4L2Camera(identity, decoder)
+
+        camera = ThriftiestCamera(0, NoProjectionFactory())
         request = camera.capture_request()
-        with request.buffer() as buffer:
-            img: MatLike = decoder.color(buffer)  # type: ignore
-            print(img.shape)
+        img: MatLike = request.color()  # type: ignore
+        print(img.shape)

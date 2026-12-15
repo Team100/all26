@@ -1,4 +1,6 @@
 # pylint: disable=C0103,C0114,E0401,E1101,R0801,R0903,R0914,R0915
+# pyright: ignore[reportUndefinedVariable]
+
 import math
 from datetime import datetime
 from typing import override
@@ -7,14 +9,34 @@ import cv2
 import numpy as np
 from cv2.typing import MatLike, Moments
 from numpy.typing import NDArray
-from wpimath.geometry import Rotation3d
+from wpimath.geometry import Translation3d
 
 from app.analysis.analysis_protocol import ColorAnalysis
-from app.camera.camera_protocol import Camera, Size
+from app.camera.camera_protocol import Camera
 from app.dashboard.display_util import DisplayUtil
 from app.network.network_protocol import Network
-from app.network.structs import Target
+from app.network.target import Target
 
+# GREEN TARGET VALUES
+# object_lower = np.array((40, 50, 100))
+# object_higher = np.array((70, 255, 255))
+# get these values from changing the range till the object is highlighted
+
+# WHITE TARGET VALUES
+# object_lower: NDArray[np.int32] = np.array((0, 0, 200))
+# object_higher: NDArray[np.int32] = np.array((255, 150, 255))
+
+# YELLOW TARGET VALUES (outside)
+#  object_lower: NDArray[np.int32] = np.array((15, 100, 133))
+# object_higher: NDArray[np.int32] = np.array((35, 255, 255))
+
+# YELLOW TARGET VALUES (inside)
+# object_lower: NDArray[np.int32] = np.array((15, 45, 45))
+# object_higher: NDArray[np.int32] = np.array((35, 265, 260))
+
+# https://medium.com/@pkusolruangchai/find-hsv-range-interactive-sliders-in-opencv-1571c4c64433
+
+DEBUG = False
 
 class Blobs(ColorAnalysis):
     """A wrapper for OpenCV target finding."""
@@ -37,15 +59,10 @@ class Blobs(ColorAnalysis):
         :object_higher: ([H, S, V]) upper bound
         """
         print(f"[{datetime.now()}] " + "*** ColorAnalysis: Blobs")
-        self._mtx = cam.get_intrinsic()
-        self._dist = cam.get_dist()
-        size: Size = cam.get_size()
-        self._width: int = size.width
-        self._height: int = size.height
+        self._proj = cam.get_projection()
         self._object_lower = object_lower
         self._object_higher = object_higher
-        # network output for target sightings
-        self._targets = network.get_target_sender()
+        self._target_sender = network.get_target_sender()
 
     @override
     def analyze_color(
@@ -72,7 +89,11 @@ class Blobs(ColorAnalysis):
 
         # Clean up the mask
         floodfill = img_range.copy()
-        mask = np.zeros((self._height + 2, self._width + 2), np.uint8)
+        h, w = img.shape[:2]
+        if DEBUG:
+            print(f"h {h} w {w}")
+
+        mask = np.zeros((h + 2, w + 2), np.uint8)
         cv2.floodFill(floodfill, mask, [0, 0], [255])
         # floodfill_inv = cv2.bitwise_not(floodfill)
         # img_floodfill = cv2.bitwise_or(img_range, floodfill_inv)
@@ -81,9 +102,14 @@ class Blobs(ColorAnalysis):
         # Find contours
         contours, _ = cv2.findContours(median, cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)
         targets: list[Target] = []
-        # list of [x, y]
-        points_to_undistort: list[list[int]] = []
-        contour_info: list[tuple[MatLike, int, int, int, float]] = []
+
+        K = self._proj.K()
+        fx = K[0, 0]
+        fy = K[1, 1]
+        cx = K[0, 2]
+        cy = K[1, 2]
+        if DEBUG:
+            print(f"fx {fx} fy {fy} cx {cx} cy {cy}")
 
         for contour in contours:
             # https://en.wikipedia.org/wiki/Image_moment
@@ -112,7 +138,9 @@ class Blobs(ColorAnalysis):
 
             cX: int = int(mmnts["m10"] / mmnts["m00"])
             cY: int = int(mmnts["m01"] / mmnts["m00"])
-            cA: int = int(area)
+
+            if DEBUG:
+                print(f"cX {cX} cY {cY}")
 
             # Insures that range_1 always has a value
             range_1: float = 0
@@ -126,50 +154,28 @@ class Blobs(ColorAnalysis):
             if low_y < cY:
                 continue
 
-            # Calculates how big the object is based on how far (high in the image) it is.
             min_area = 100
-            max_area = (300000) * ((self._height / 2) / (self._height - cY + 1))
+            max_area = 300000
             if mmnts["m00"] < min_area or mmnts["m00"] > max_area:
                 continue
 
-            points_to_undistort.append([cX, cY])
-            contour_info.append((contour, cX, cY, cA, range_1))
+            xprime: float = (cX - cx) / fx
+            yprime: float = (cY - cy) / fy
 
-        if points_to_undistort:
-            # Undistort all points at once
-            undistorted_points = self.undistort_points(points_to_undistort)
+            if DEBUG:
+                print(f"xprime {xprime} yprime {yprime}")
 
-            c: MatLike
-            orig_cX: int
-            orig_cY: int
-            undist_cX: float
-            undist_cY: float
-            for (c, orig_cX, orig_cY, cA, range1), (undist_cX, undist_cY) in zip(
-                contour_info, undistorted_points
-            ):
-                xprime: float = (undist_cX - self._width / 2) / self._mtx[0, 0]
-                yprime: float = (undist_cY - self._height / 2) / self._mtx[1, 1]
+            final = np.array([xprime, yprime, 1], dtype=np.float64)
+            norm = np.linalg.norm(final)
+            if norm < 1e-9:
+                final = np.array([0, 0, 0])
+            else:
+                final = final / norm
+            bearing = Translation3d(final)
+            targets.append(Target(int(servertime), bearing, range_1))
 
-                initial = np.array([0, 0, 1], dtype=np.float64)
-                final = np.array([xprime, yprime, 1], dtype=np.float64)
-                rotation = Rotation3d(initial=initial, final=final)
-
-                targets.append(Target(int(servertime), rotation, range1))
-
-                if img_display is not None:
-                    DisplayUtil.note(img_display, c, orig_cX, orig_cY)
+            if img_display is not None:
+                DisplayUtil.contour(img_display, contour, cX, cY)
 
             # only send if there's anything to say
-            self._targets.send(targets)
-
-    def undistort_points(self, pointlist: list[list[int]]) -> MatLike:
-        """Undistort image points using camera matrix and distortion coefficients.
-        pointlist is list of N points, each [x,y]"""
-        # shape is (N, 2)
-        pointarray: NDArray[np.float32] = np.array(pointlist, dtype=np.float32)
-        # points shape is (N, 1, 2)
-        points: NDArray[np.float32] = pointarray.reshape((-1, 1, 2))
-        # points: NDArray[np.float32] = pointarray.reshape((-1, 2))
-        # undistorted shape is (N, 1, 2)
-        undistorted: MatLike = cv2.undistortImagePoints(points, self._mtx, self._dist)
-        return undistorted.reshape(-1, 2)
+            self._target_sender.send(targets)

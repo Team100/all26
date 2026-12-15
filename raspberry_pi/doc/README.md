@@ -5,8 +5,8 @@
 We use Raspberry Pi 5's as "smart cameras", looking at each
 frame captured and extracting things the robot cares about:
 
-* Poses of nearby AprilTags
-* Bearings to nearby game pieces
+* Nearby AprilTags
+* Nearby game pieces
 
 The main libraries we use are
 

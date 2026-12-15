@@ -24,10 +24,10 @@ import traceback
 from datetime import datetime
 
 if os.path.isfile("/home/pi/app.zip"):
-    print(f"[{datetime.now()}] " + "using the zip file")
+    print(f"[{datetime.now()}] using the zip file")
     sys.path.insert(0, "/home/pi/app.zip")
 else:
-    print(f"[{datetime.now()}] " + "using the local filesystem")
+    print(f"[{datetime.now()}] using the local filesystem")
 
 try:
     from app import main

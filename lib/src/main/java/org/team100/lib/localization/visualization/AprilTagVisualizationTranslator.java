@@ -7,7 +7,7 @@ import java.util.function.DoubleFunction;
 import org.team100.lib.camera.Camera;
 import org.team100.lib.camera.Offset;
 import org.team100.lib.localization.PoseFromCorners;
-import org.team100.lib.localization.network.BlipWithCorners;
+import org.team100.lib.localization.network.Blip;
 import org.team100.lib.localization.visualization.AprilTagVisualizer.Measurement;
 import org.team100.lib.state.StateSE2;
 import org.wpilib.math.geometry.Pose2d;
@@ -27,7 +27,7 @@ public class AprilTagVisualizationTranslator {
         m_estimator = new PoseFromCorners();
     }
 
-    public List<Measurement> convert(Camera camera, BlipWithCorners[] blips) {
+    public List<Measurement> convert(Camera camera, Blip[] blips) {
         Transform3d cameraOffset = Offset.get(camera).offset();
         List<Measurement> measurements = new ArrayList<>();
         for (BlipWithCorners blip : blips) {

@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import java.util.Arrays;
 
 import org.junit.jupiter.api.Test;
-import org.team100.lib.camera.Camera;
 import org.team100.lib.camera.Offset;
 import org.team100.lib.localization.map.FieldTag100;
 import org.team100.lib.testing.TestUtil;
@@ -45,7 +44,19 @@ public class CornersFromPoseTest {
 
     @Test
     void test0() {
-        Camera camera = Camera.SIM0;
+        CornersFromPose c = new CornersFromPose(() -> 0.0);
+        double[] pts = c.corners(
+                new Transform3d(0, 0, 1, new Rotation3d(0, 1, 0)));
+        assertArrayEquals(new double[] {
+                -0.042, 0.077,
+                0.048, 0.089,
+                0.048, -0.089,
+                -0.042, -0.077 }, pts, 1e-3);
+    }
+
+    /** Exactly 1m ahead, no rotation */
+    @Test
+    void test2() {
         // zero noise for test.
         CornersFromPose c = new CornersFromPose(() -> 0.0);
         // for now fake the camera pose
@@ -57,10 +68,10 @@ public class CornersFromPoseTest {
         if (DEBUG)
             System.out.println(Arrays.toString(pts));
         assertArrayEquals(new double[] {
-                511, 622,
-                594, 632,
-                594, 467,
-                511, 477 }, pts, 1.0);
+                -0.08255, 0.08255,
+                0.08255, 0.08255,
+                0.08255, -0.08255,
+                -0.08255, -0.08255 }, pts, 1e-6);
         double[] ctr = c.center(camera, cameraPose, tag);
         assertArrayEquals(new double[] { 550, 550 }, ctr, 1.0);
     }

@@ -42,6 +42,8 @@ public class AprilTagFilter {
     }
 
     public List<VisionMeasurement> filter(List<VisionMeasurement> measurements) {
+        if (DEBUG)
+            System.out.printf("filter %d\n", measurements.size());
         List<VisionMeasurement> filteredMeasurements = new ArrayList<>();
         for (VisionMeasurement m : measurements) {
             m_log_lag.log(() -> Takt.get() - m.timestamp());
@@ -67,15 +69,17 @@ public class AprilTagFilter {
             }
             if (Metrics.translationalDistance(m_prevPose, pose) > VISION_CHANGE_TOLERANCE_M) {
                 // No, the new estimate is too far from the previous one.
-                m_prevPose = pose;
                 if (DEBUG)
-                    System.out.println("New estimate is too far away.");
+                    System.out.printf("New estimate is too far away: %s %s\n", m_prevPose, pose);
+                m_prevPose = pose;
                 continue;
             }
             /// Yes, we should use this update.
             /// 
             ///
             m_prevPose = pose;
+            if (DEBUG)
+                System.out.printf("add %s\n", m);
             filteredMeasurements.add(m);
         }
         return filteredMeasurements;
