@@ -14,6 +14,7 @@ from threading import Event, Thread
 
 import wpilib
 
+from app.config.identity import Identity
 from app.framework.looper_factory import LooperFactory
 from app.util.banner import print_banner
 
@@ -22,11 +23,11 @@ def main() -> None:
     print_banner()
     print(f"[{datetime.now()}] *** Starting main.py")
     print(f"[{datetime.now()}] *** WPILib Version: {wpilib.__version__}")  # type: ignore
-
+    identity = Identity.get()
     # Event to shut down all threads
     done: Event = Event()
     try:
-        threads = [Thread(target=l.run) for l in LooperFactory.get(done)]
+        threads = [Thread(target=l.run) for l in LooperFactory.get(identity, done)]
         print(f"[{datetime.now()}] *** Starting looper threads")
         for t in threads:
             t.start()

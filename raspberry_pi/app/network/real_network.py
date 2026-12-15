@@ -54,7 +54,8 @@ class RealNetwork(Network):
     """
 
     def __init__(self, identity: Identity, done: Event) -> None:
-        print(f"[{datetime.now()}] " + "*** Network: RealNetwork")
+        """Localhost for testing, 10.1.0.2 for prod."""
+        print(f"[{datetime.now()}] *** Network: RealNetwork")
         self._identity: Identity = identity
         self._inst: ntcore.NetworkTableInstance = (
             ntcore.NetworkTableInstance.getDefault()
@@ -64,10 +65,12 @@ class RealNetwork(Network):
         # roboRio address. windows machines can impersonate this for simulation.
         # also localhost for testing
         match identity:
-            case Identity.UNKNOWN | Identity.SIM0:
+            case Identity.UNKNOWN | Identity.SIM0 | Identity.DESKTOP:
+                print(f"[{datetime.now()}] *** NT Server: localhost")
                 # For testing.
                 self._inst.setServer("localhost")
             case _:
+                print(f"[{datetime.now()}] *** NT Server: 10.1.0.2")
                 # The static RoboRIO IP address.
                 self._inst.setServer("10.1.0.2")
 

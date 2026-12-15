@@ -5,8 +5,7 @@ from typing import override
 from cv2.typing import MatLike
 
 from app.camera.camera_protocol import Request
-from app.config.identity import Identity
-from app.dashboard.display_factory import DisplayFactory
+from app.dashboard.display_protocol import Display
 from app.dashboard.display_util import DisplayUtil
 from app.interpreter.interpreter_protocol import Interpreter
 from app.network.network_protocol import Network
@@ -18,11 +17,11 @@ class Viewfinder(Interpreter):
 
     def __init__(
         self,
-        identity: Identity,
+        display: Display,
         network: Network,
     ) -> None:
         print(f"[{datetime.now()}] *** Interpreter: Viewfinder")
-        self._display = DisplayFactory.get(identity, 100, 100)
+        self._display = display
 
         # network output for camera FPS
         self._fps = network.get_double_sender("fps")

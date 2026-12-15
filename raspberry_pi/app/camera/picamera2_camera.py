@@ -9,10 +9,7 @@ from pprint import pprint
 from types import SimpleNamespace
 from typing import Any, override
 
-import numpy as np
-from numpy.typing import NDArray
-
-from app.camera.camera_base import RequestBase
+from app.camera.camera_base import CameraBase, RequestBase
 from app.decoder.decoder_protocol import Decoder
 from app.projection.projection_protocol import Projection, ProjectionFactory
 
@@ -26,11 +23,8 @@ try:
 except ModuleNotFoundError:
     print("no picamera2 found")
 
-from app.camera.camera_protocol import Camera, Request
+from app.camera.camera_protocol import Request
 from app.camera.capture_timestamp import CaptureTimestamp
-from app.camera.distortion import Distortion
-from app.camera.intrinsic import Intrinsic
-from app.config.identity import Identity
 from app.util.timer import Timer
 
 
@@ -100,7 +94,7 @@ class Picamera2Request(RequestBase):
         self._req.release()  # type: ignore
 
 
-class Picamera2Camera(Camera):
+class Picamera2Camera(CameraBase):
     """This is a wrapper for Picamera2.
 
     It handles configuration of each camera according to the Pi identity.
@@ -117,9 +111,10 @@ class Picamera2Camera(Camera):
     """
 
     def __init__(
-        self, identity: Identity, num: int, projection_factory: ProjectionFactory
+        self, num: int, projection_factory: ProjectionFactory
     ) -> None:
-        print(f"[{datetime.now()}] " + "*** Camera: RealCamera")
+        super().__init__(num, projection_factory)
+        print(f"[{datetime.now()}] *** Camera: RealCamera")
 
         if not Picamera2.global_camera_info():  # type: ignore
             raise RuntimeError("no camera attached")
@@ -132,20 +127,15 @@ class Picamera2Camera(Camera):
 
         self._cam: Picamera2 = Picamera2(num)  # type: ignore
 
-        self.identity = identity
-        self._num = num
-
-        print(f"[{datetime.now()}] " + "*** SENSOR MODES AVAILABLE")
+        print(f"[{datetime.now()}] *** SENSOR MODES AVAILABLE")
         pprint(self._cam.sensor_modes)  # type: ignore
 
-        print(f"[{datetime.now()}] " + "*** CAMERA CONTROLS")
+        print(f"[{datetime.now()}] *** CAMERA CONTROLS")
         pprint(self._cam.camera_controls)  # type: ignore
 
-        print(f"[{datetime.now()}] " + "*** RAW MODES")
+        print(f"[{datetime.now()}] *** RAW MODES")
         pprint(self._cam._raw_modes)  # type: ignore
 
-        self._mtx: Intrinsic = Intrinsic(identity)
-        self._dist: Distortion = Distortion(identity)
 
         self._camera_config: dict[str, Any] = self._get_config(  # type: ignore
             self._cam,  # type: ignore
@@ -157,12 +147,12 @@ class Picamera2Camera(Camera):
             self._exposure_time(),
         )
 
-        print(f"[{datetime.now()}] " + "*** REQUESTED CONFIG")
+        print(f"[{datetime.now()}] *** REQUESTED CONFIG")
         pprint(self._camera_config)
 
         # optimal alignment makes the ISP a little faster
         self._cam.align_configuration(self._camera_config, optimal=True)  # type: ignore
-        print(f"[{datetime.now()}] " + "*** ALIGNED CONFIG")
+        print(f"[{datetime.now()}] *** ALIGNED CONFIG")
         pprint(self._camera_config)
 
         # The upstream camera lib (picamera2) creates a shallow copy of the parameter; so the variable gets modified
@@ -176,17 +166,10 @@ class Picamera2Camera(Camera):
         # Controls need to be set *after* the camera starts,
         # or AeEnable doesn't do anything!
         self._cam.set_controls(self._controls())  # type: ignore
-        size = self.get_size()
-        self._projection = projection_factory.get(
-            size.sensor_width, size.sensor_height)
 
         # nanoseconds just before the previous frame capture
         self._frame_time = Timer.time_ns()
-        print(f"[{datetime.now()}] " + "*** Camera setup complete")
-
-    @override
-    def num(self) -> int:
-        return self._num
+        print(f"[{datetime.now()}] *** Camera setup complete")
 
     @override
     def capture_request(self) -> Request:
@@ -204,7 +187,7 @@ class Picamera2Camera(Camera):
                 self._projection,
             )
         except Exception as e:
-            print(f"[{datetime.now()}] " + f"*** Camera capture request error: {e!r}")
+            print(f"[{datetime.now()}] *** Camera capture request error: {e!r}")
             self._capture_error = True
             self._power_cycle_usb()
             raise
@@ -215,15 +198,7 @@ class Picamera2Camera(Camera):
         # if a capture request errored out
         if not self._capture_error:
             self._cam.stop()  # type: ignore
-        print(f"[{datetime.now()}] " + "*** Camera stop")
-
-    @override
-    def get_intrinsic(self) -> NDArray[np.float32]:
-        return self._mtx.get()
-
-    @override
-    def get_dist(self) -> NDArray[np.float32]:
-        return self._dist.get()
+        print(f"[{datetime.now()}] *** Camera stop")
 
     def _get_config(
         self,
@@ -237,7 +212,7 @@ class Picamera2Camera(Camera):
         UVC cameras, so it's gone.  There's just one "main"
         stream."""
         controls = self._controls()
-        print(f"[{datetime.now()}] " + "*** REQUESTED CONTROLS:")
+        print(f"[{datetime.now()}] *** REQUESTED CONTROLS:")
         pprint(controls)
         return cam.create_still_configuration(  # type: ignore
             # we experimented with fewer buffers; jitter is a little

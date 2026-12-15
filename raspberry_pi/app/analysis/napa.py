@@ -11,6 +11,7 @@ from app.apriltag.napa_detections import NapaTagDetection
 from app.dashboard.display_util import DisplayUtil
 from app.network.blip import Blip
 from app.network.network_protocol import Network
+from app.projection.projection_protocol import Projection
 
 
 class Napa(MonoAnalysis):
@@ -18,6 +19,7 @@ class Napa(MonoAnalysis):
 
     def __init__(
         self,
+        proj: Projection,
         network: Network,
     ) -> None:
         """Finds Apriltags & their corners.
@@ -26,6 +28,7 @@ class Napa(MonoAnalysis):
         """
 
         print("*** MonoAnalysis: Napa")
+        self._proj = proj
         self._blip_sender = network.get_blip_sender()
         self._detector: FiducialDetector = Napa._get_detector()  # type: ignore
 
@@ -50,36 +53,14 @@ class Napa(MonoAnalysis):
                 continue
 
             corners = tag.corners()
-            blips.append(
-                Blip(
-                    int(servertime),
-                    tag.id(),
-                    corners[0],
-                    corners[1],
-                    0,
-                    0,
-                    0,
-                    0,
-                    corners[2],
-                    corners[3],
-                    0,
-                    0,
-                    0,
-                    0,
-                    corners[4],
-                    corners[5],
-                    0,
-                    0,
-                    0,
-                    0,
-                    corners[6],
-                    corners[7],
-                    0,
-                    0,
-                    0,
-                    0,
-                )
-            )
+
+            t0 = self._proj.normalize(corners[0:2])
+            t1 = self._proj.normalize(corners[2:4])
+            t2 = self._proj.normalize(corners[4:6])
+            t3 = self._proj.normalize(corners[6:8])
+
+            blips.append(Blip.get(int(servertime), tag.id(), t0, t1, t2, t3))
+
             if img_display is not None:
                 DisplayUtil.tag(img_display, tag)
 

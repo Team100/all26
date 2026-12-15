@@ -43,7 +43,7 @@ class FakeNetwork(Network):
     """For testing."""
 
     def __init__(self) -> None:
-        print(f"[{datetime.now()}] " + "*** Network: FakeNetwork")
+        print(f"[{datetime.now()}] *** Network: FakeNetwork")
         self.doubles: list[float] = []
         self.blips: list[Blip] = []
         self.targets: list[Target] = []

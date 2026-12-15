@@ -1,23 +1,14 @@
-# pylint: disable=C0114,C0115,C0116,E0401,R0903,W2301
-from collections.abc import Buffer
-from contextlib import AbstractContextManager
 from typing import Protocol
 
-import numpy as np
 from cv2.typing import MatLike
-from numpy.typing import NDArray
 
 from app.camera.size import Size
 from app.decoder.decoder_protocol import Decoder
+from app.projection.projection_protocol import Projection
 
 
 class Request(Protocol):
-    """The request makes available both a context-managed zero-copy
-    frame buffer, and a decoder that produces OpenCV-compatible frames.
-    The decoder make a copy of the frame (e.g. to decode JPEG), but
-    it might not (e.g. a color frame from RGB888, or a grayscale
-    frame from YUV420), so don't use the decoder output outside
-    the scope of the buffer."""
+    """A single camera frame."""
 
     def fps(self) -> float:
         """FPS calculated from the previous capture."""
@@ -25,12 +16,6 @@ class Request(Protocol):
 
     def timestamp_boottime_us(self) -> int:
         """Timestamp of the capture instant, relative to "boot time", in microseconds."""
-        ...
-
-    def _buffer(self) -> AbstractContextManager[Buffer]:
-        """Context-managed Buffer containing a single frame.
-        The encoding of this frame depends on the configuration
-        of the camera."""
         ...
 
     def release(self) -> None:
@@ -53,8 +38,7 @@ class Camera(Protocol):
     def capture_request(self) -> Request: ...
     def stop(self) -> None: ...
     def get_size(self) -> Size: ...
-    def get_intrinsic(self) -> NDArray[np.float32]: ...
-    def get_dist(self) -> NDArray[np.float32]: ...
+    def get_projection(self) -> Projection: ...
 
     # these are private aspects of configuration.
     def _extra_delay_ms(self) -> float:

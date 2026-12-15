@@ -1,12 +1,15 @@
+from abc import abstractmethod
+from collections.abc import Buffer
+from contextlib import AbstractContextManager
 from typing import override
 
 import cv2
 import numpy as np
 from cv2.typing import MatLike
 
-from app.camera.camera_protocol import Request
+from app.camera.camera_protocol import Camera, Request
 from app.decoder.decoder_protocol import Decoder
-from app.projection.projection_protocol import Projection
+from app.projection.projection_protocol import Projection, ProjectionFactory
 
 
 class DecodeColorFirst(Exception):
@@ -32,6 +35,12 @@ class RequestBase(Request):
         # Converted from color if it exists.
         self._mono: MatLike | None = None
 
+    @abstractmethod
+    def _buffer(self) -> AbstractContextManager[Buffer]:
+        """Context-managed Buffer containing a single frame.
+        The encoding of this frame depends on the configuration
+        of the camera."""
+
     @override
     def fps(self) -> float:
         return self._fps
@@ -50,10 +59,27 @@ class RequestBase(Request):
         with self._buffer() as buffer:
             if self._color is not None:
                 # Color frame exists, it's quick to convert.
-                self._mono = cv2.cvtColor(self._color, cv2.COLOR_BGR2GRAY)
+                self._mono = cv2.cvtColor(self._color, cv2.COLOR_BGR2GRAY)  # type: ignore
                 self._mono = np.ascontiguousarray(self._mono)
             else:
                 # No color frame available, decode to mono.
                 raw = self._decoder.mono(buffer)
                 self._mono = self._projection.undistort(raw)
             return self._mono
+
+
+class CameraBase(Camera):
+    """Camera base class."""
+
+    def __init__(self, num: int, projection_factory: ProjectionFactory) -> None:
+        self._num = num
+        size = self.get_size()
+        self._projection = projection_factory.get(size.sensor_width, size.sensor_height)
+
+    @override
+    def num(self) -> int:
+        return self._num
+
+    @override
+    def get_projection(self) -> Projection:
+        return self._projection

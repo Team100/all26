@@ -5,21 +5,16 @@ from datetime import datetime
 from subprocess import CompletedProcess
 from typing import override
 
-import numpy as np
 from linuxpy.video.device import (  # type: ignore
     BufferType,
     Device,
     Frame,
     VideoCapture,
 )
-from numpy.typing import NDArray
 
-from app.camera.camera_base import RequestBase
-from app.camera.camera_protocol import Camera, Request
+from app.camera.camera_base import CameraBase, RequestBase
+from app.camera.camera_protocol import Request
 from app.camera.capture_timestamp import CaptureTimestamp
-from app.camera.distortion import Distortion
-from app.camera.intrinsic import Intrinsic
-from app.config.identity import Identity
 from app.decoder.decoder_protocol import Decoder
 from app.projection.projection_protocol import Projection, ProjectionFactory
 from app.util.timer import Timer
@@ -58,15 +53,15 @@ class V4L2Request(RequestBase):
         pass
 
 
-class GMSLCamera(Camera):
+class GMSLCamera(CameraBase):
     """Similar to V4L2Camera but specifically for the GMSL camera."""
 
     def __init__(
         self,
-        identity: Identity,
         num: int,
         projection_factory: ProjectionFactory,
     ) -> None:
+        super().__init__(num, projection_factory)
         print(f"[{datetime.now()}] " + "*** Camera: V4L2Camera")
 
         size = self.get_size()
@@ -91,9 +86,6 @@ class GMSLCamera(Camera):
         print(result.stdout)
         print("WS_CAMERA_CTL STDERR")
         print(result.stderr)
-
-        self._mtx: Intrinsic = Intrinsic(identity)
-        self._dist: Distortion = Distortion(identity)
 
         self._num = num
         self._cam: Device = Device(f"/dev/video{num}")
@@ -155,10 +147,6 @@ class GMSLCamera(Camera):
         print(self._cam.info.bus_info)
 
     @override
-    def num(self) -> int:
-        return self._num
-
-    @override
     def capture_request(self) -> Request:
         capture_start: int = Timer.time_ns()
         frame: Frame = next(self._frames)
@@ -172,11 +160,3 @@ class GMSLCamera(Camera):
     @override
     def stop(self) -> None:
         self._cam.close()
-
-    @override
-    def get_intrinsic(self) -> NDArray[np.float32]:
-        return self._mtx.get()
-
-    @override
-    def get_dist(self) -> NDArray[np.float32]:
-        return self._dist.get()

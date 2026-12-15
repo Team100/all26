@@ -6,6 +6,7 @@ import numpy as np
 
 from app.analysis.blobs import Blobs
 from app.camera.fake_camera import FakeCamera
+from app.camera.util import load
 from app.network.fake_network import FakeNetwork
 from app.network.target import Target
 from app.projection.no_projection import NoProjectionFactory
@@ -25,7 +26,9 @@ class BlobTest(unittest.TestCase):
         # camera = FakeCamera("images/blob.jpg")
         # GREEN PRACTICE TARGET
         # no distortion
-        camera = FakeCamera("images/green_blob.jpg", NoProjectionFactory())
+        camera = FakeCamera(
+            load("images/green_blob.jpg", None, 0), NoProjectionFactory()
+        )
 
         # GREEN TARGET VALUES
         object_lower = np.array((40, 50, 100))
@@ -37,13 +40,15 @@ class BlobTest(unittest.TestCase):
         rots: list[Target] = network.targets
         self.assertEqual(1, len(rots))
         rot = rots[0].bearing
-        self.assertAlmostEqual(0.104, rot.x, delta=0.001)
-        self.assertAlmostEqual(0.121, rot.y, delta=0.001)
-        self.assertAlmostEqual(0.987, rot.z, delta=0.001)
+        self.assertAlmostEqual(0.158, rot.x, delta=0.001)
+        self.assertAlmostEqual(0.184, rot.y, delta=0.001)
+        self.assertAlmostEqual(0.970, rot.z, delta=0.001)
 
     def test_target_undistort(self) -> None:
         # "barrel" to keep the blob in the frame
-        camera = FakeCamera("images/green_blob.jpg", NoProjectionFactory(), None, -0.1)
+        camera = FakeCamera(
+            load("images/green_blob.jpg", None, -0.1), NoProjectionFactory()
+        )
         network = FakeNetwork()
 
         object_lower = np.array((40, 50, 100))
@@ -55,15 +60,17 @@ class BlobTest(unittest.TestCase):
         rots: list[Target] = network.targets
         self.assertEqual(1, len(rots))
         rot = rots[0].bearing
-        self.assertAlmostEqual(0.102, rot.x, delta=0.001)
-        self.assertAlmostEqual(0.121, rot.y, delta=0.001)
-        self.assertAlmostEqual(0.987, rot.z, delta=0.001)
+        self.assertAlmostEqual(0.157, rot.x, delta=0.001)
+        self.assertAlmostEqual(0.182, rot.y, delta=0.001)
+        self.assertAlmostEqual(0.970, rot.z, delta=0.001)
 
     def test_zero_notes_found(self) -> None:
         network = FakeNetwork()
 
         # nothing in this image
-        camera = FakeCamera("images/white_square.jpg", NoProjectionFactory())
+        camera = FakeCamera(
+            load("images/white_square.jpg", None, 0), NoProjectionFactory()
+        )
 
         # GREEN TARGET VALUES
         object_lower = np.array((40, 50, 100))

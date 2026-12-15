@@ -18,7 +18,7 @@ class DisplayUtil:
     """Methods for manipulating images for display."""
 
     @staticmethod
-    def note(image: MatLike, contour: MatLike, c_x: int, c_y: int) -> None:  # type: ignore
+    def contour(image: MatLike, contour: MatLike, c_x: int, c_y: int) -> None:  # type: ignore
         """Draw the contour with a circle at the center (c_x, c_y)."""
         cv2.drawContours(image, [contour], -1, (0, 255, 0), 3)
         cv2.circle(image, (c_x, c_y), 7, (255, 0, 0), -1)
@@ -41,18 +41,13 @@ class DisplayUtil:
 
     @staticmethod
     def tag(image: MatLike, tag: TagDetection) -> None: # type: ignore
-        """Draw the tag outline.
-
-        :image: to draw on
-        :tag: to draw
-        """
-        for i in range(4):
-            j = (i + 1) % 4
-            pt1 = pt(tag.corner(i))
-            pt2 = pt(tag.corner(j))
-            cv2.line(image, pt1, pt2, WHITE, 2)
-        center = pt(tag.center())
-        cv2.circle(image, center, 10, WHITE, -1)
+        """Draws the tag outline and diagonals."""
+        cv2.line(image, pt(tag.corner(0)), pt(tag.corner(1)), WHITE, 3)
+        cv2.line(image, pt(tag.corner(1)), pt(tag.corner(2)), WHITE, 3)
+        cv2.line(image, pt(tag.corner(2)), pt(tag.corner(3)), WHITE, 3)
+        cv2.line(image, pt(tag.corner(3)), pt(tag.corner(0)), WHITE, 3)
+        cv2.line(image, pt(tag.corner(0)), pt(tag.corner(2)), WHITE, 3)
+        cv2.line(image, pt(tag.corner(1)), pt(tag.corner(3)), WHITE, 3)
 
     @staticmethod
     def rectangle(
@@ -66,4 +61,4 @@ class DisplayUtil:
         w, l = size
         vertex_1 = (x - w // 2, y - l // 2)
         vertex_2 = (x + w // 2, y + l // 2)
-        cv2.rectangle(image, vertex_1, vertex_2, color, thickness=3)
+        cv2.rectangle(image, vertex_1, vertex_2, color, 3)

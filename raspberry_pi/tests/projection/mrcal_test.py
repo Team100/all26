@@ -3,16 +3,17 @@ import unittest
 import numpy as np
 
 from app.camera.fake_camera import FakeCamera
+from app.camera.util import load
 from app.projection.mrcal import Mrcal, MrcalFactory  # type: ignore
 
 
 class MrcalTest(unittest.TestCase):
     def test_undistort(self) -> None:
         proj_factory = MrcalFactory("projection/mrcal/photonvision.cameramodel")
-        camera = FakeCamera("images/big_sharp.png", proj_factory, (1600, 896))
+        camera = FakeCamera(load("images/big_sharp.png", (1600, 896), 0), proj_factory)
         proj = proj_factory.get(1600, 896)
-        img = proj.undistort(camera._img) # pyright: ignore[reportPrivateUsage]
-        print(img.shape) # type: ignore
+        img = proj.undistort(camera._img)  # pyright: ignore[reportPrivateUsage]
+        print(img.shape)  # type: ignore
 
     def test_cov(self) -> None:
         proj = Mrcal("projection/mrcal/photonvision.cameramodel")
@@ -22,11 +23,11 @@ class MrcalTest(unittest.TestCase):
         # use pixel values larger than the imager to be sure we're sampling the right map.
         pairs = np.array(
             [
-                [[920, 690]], # center
-                [[100, 100]], # upper left
-                [[1610, 100]], # upper right
-                [[1610, 901]], # lower right
-                [[100, 901]], # lower left
+                [[920, 690]],  # center
+                [[100, 100]],  # upper left
+                [[1610, 100]],  # upper right
+                [[1610, 901]],  # lower right
+                [[100, 901]],  # lower left
             ]
         )
         covprime = proj.cov(cov, pairs)

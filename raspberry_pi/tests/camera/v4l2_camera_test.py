@@ -3,7 +3,6 @@ import unittest
 from cv2.typing import MatLike
 
 from app.camera.thriftiest_camera import ThriftiestCamera
-from app.config.identity import Identity
 from app.projection.no_projection import NoProjectionFactory
 
 
@@ -21,9 +20,8 @@ class V4L2CameraTest(unittest.TestCase):
         remove it:
         sudo modprobe -r v4l2loopback
         """
-        identity = Identity.DEV
 
-        camera = ThriftiestCamera(identity, 0, NoProjectionFactory())
+        camera = ThriftiestCamera(0, NoProjectionFactory())
         request = camera.capture_request()
         img: MatLike = request.color()  # type: ignore
         print(img.shape)

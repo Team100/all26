@@ -11,13 +11,13 @@ from app.camera.camera_loop import CameraLoop
 from app.camera.camera_protocol import Camera
 from app.camera.fake_camera import FakeCamera
 from app.camera.thriftiest_camera import ThriftiestCamera
+from app.camera.util import load
 from app.config.identity import Identity
 from app.interpreter.dual_interpreter import DualInterpreter
 from app.interpreter.interpreter_protocol import Interpreter
 from app.network.network_protocol import Network
 from app.network.real_network import RealNetwork
 from app.projection.no_projection import NoProjectionFactory
-from app.util.timestamps import Timestamps
 
 
 class SemiRealTest(unittest.TestCase):
@@ -42,14 +42,12 @@ class SemiRealTest(unittest.TestCase):
         # unknown uses localhost for the server
         identity: Identity = Identity.SIM0
 
-        camera: Camera = ThriftiestCamera(identity, 0, NoProjectionFactory())
+        camera: Camera = ThriftiestCamera(0, NoProjectionFactory())
         network: Network = RealNetwork(identity, done)
-        timestamps = Timestamps(network)
         interpreter: Interpreter = DualInterpreter(
             identity,
             network,
-            timestamps,
-            AprilTags(identity, camera, network),
+            AprilTags(camera, network),
             Balls(camera, network),
         )
         camera_loop: CameraLoop = CameraLoop(camera, interpreter, done)
@@ -77,15 +75,13 @@ class SemiRealTest(unittest.TestCase):
         # unknown uses localhost for the server
         identity: Identity = Identity.SIM0
         camera: Camera = FakeCamera(
-            "images/tag_and_board.jpg", NoProjectionFactory(), (1100, 620), -0.2
+            load("images/tag_and_board.jpg", (1100, 620), -0.2), NoProjectionFactory()
         )
         network: Network = RealNetwork(identity, done)
-        timestamps = Timestamps(network)
         interpreter: Interpreter = DualInterpreter(
             identity,
             network,
-            timestamps,
-            AprilTags(identity, camera, network),
+            AprilTags(camera, network),
             None,
         )
         camera_loop: CameraLoop = CameraLoop(camera, interpreter, done)
@@ -112,17 +108,15 @@ class SemiRealTest(unittest.TestCase):
         # unknown uses localhost for the server
         identity: Identity = Identity.SIM0
         camera: Camera = FakeCamera(
-            "images/blob.jpg", NoProjectionFactory(), (1100, 620), -0.2
+            load("images/blob.jpg", (1100, 620), -0.2), NoProjectionFactory()
         )
         network: Network = RealNetwork(identity, done)
-        timestamps = Timestamps(network)
 
         object_lower = np.array((0, 50, 100))
         object_higher = np.array((30, 255, 255))
         interpreter: Interpreter = DualInterpreter(
             identity,
             network,
-            timestamps,
             None,
             Blobs(camera, network, object_lower, object_higher),
         )
@@ -149,17 +143,17 @@ class SemiRealTest(unittest.TestCase):
 
         # unknown uses localhost for the server
         identity: Identity = Identity.SIM0
-        camera: Camera = FakeCamera("images/blob.jpg", NoProjectionFactory(), (1100, 620), -0.2)
+        camera: Camera = FakeCamera(
+            load("images/blob.jpg", (1100, 620), -0.2), NoProjectionFactory()
+        )
         network: Network = RealNetwork(identity, done)
-        timestamps = Timestamps(network)
 
         object_lower = np.array((0, 50, 100))
         object_higher = np.array((30, 255, 255))
         interpreter: Interpreter = DualInterpreter(
             identity,
             network,
-            timestamps,
-            AprilTags(identity, camera, network),
+            AprilTags(camera, network),
             Blobs(camera, network, object_lower, object_higher),
         )
         camera_loop: CameraLoop = CameraLoop(camera, interpreter, done)

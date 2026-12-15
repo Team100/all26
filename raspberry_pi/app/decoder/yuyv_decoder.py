@@ -15,7 +15,7 @@ class YuyvDecoder(Decoder):
     """Adapts buffers encoded as YUYV."""
 
     def __init__(self, size: Size):
-        print(f"[{datetime.now()}] " + "*** Decoder: YuyvDecoder")
+        print(f"[{datetime.now()}] *** Decoder: YuyvDecoder")
         self._size = size
 
     @override
@@ -30,5 +30,5 @@ class YuyvDecoder(Decoder):
     def color(self, buffer: Buffer) -> MatLike:
         img = np.frombuffer(buffer, dtype=np.uint8)
         img = img.reshape((self._size.height, self._size.width * 2))
-        img_bgr: MatLike = cv2.cvtColor(img, cv2.COLOR_YUV2BGR_YUYV)
+        img_bgr: MatLike = cv2.cvtColor(img, cv2.COLOR_YUV2BGR_YUYV) # type: ignore
         return np.ascontiguousarray(img_bgr)

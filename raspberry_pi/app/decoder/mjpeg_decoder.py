@@ -16,7 +16,7 @@ class MjpegDecoder(Decoder):
     """Adapts buffers encoded as JPEG."""
 
     def __init__(self, size: Size):
-        print(f"[{datetime.now()}] " + "*** Decoder: MjpegDecoder")
+        print(f"[{datetime.now()}] *** Decoder: MjpegDecoder")
         self._size = size
 
     @override

@@ -4,8 +4,7 @@ from typing import override
 
 from app.analysis.analysis_protocol import ColorAnalysis, MonoAnalysis
 from app.camera.camera_protocol import Request
-from app.config.identity import Identity
-from app.dashboard.display_factory import DisplayFactory
+from app.dashboard.display_protocol import Display
 from app.dashboard.display_util import DisplayUtil
 from app.interpreter.interpreter_base import InterpreterBase
 from app.network.network_protocol import Network
@@ -17,26 +16,22 @@ class DualInterpreter(InterpreterBase):
 
     def __init__(
         self,
-        identity: Identity,
+        display: Display,
         network: Network,
-        timestamps: Timestamps,
         analyzer_mono: MonoAnalysis | None,
         analyzer_color: ColorAnalysis | None,
     ) -> None:
         """
         :identity: to select display
         :network: to read flags
-        :timestamps: for timing
         :analyzer_mono: for monochrome, use None if you don't need it
         :analyzer_color: for color, use None if you don't need it
         """
         super().__init__(network)
         print(f"[{datetime.now()}] *** Interpreter: DualInterpreter")
-
-        self._display = DisplayFactory.get(identity, 640, 480)
-
+        self._display = display
         self._network = network
-        self._timestamps = timestamps
+        self._timestamps = Timestamps(network)
         self._analyzer_mono = analyzer_mono
         self._analyzer_color = analyzer_color
 

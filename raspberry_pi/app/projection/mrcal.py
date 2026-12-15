@@ -8,19 +8,26 @@ import numpy as np
 from cv2.typing import MatLike
 from numpy.typing import NDArray
 
-from app.projection.projection_protocol import Projection, ProjectionFactory
+from app.projection.projection_base import ProjectionBase
+from app.projection.projection_protocol import ProjectionFactory
 from app.util.files import read_txt_file
 
+INCLUDE_MODEL_UNCERTAINTY = False
+"""If false, the covariance transforms measurement error only.
+If true, the covariance also includes an estimate of the error
+in the transformation itself, which is very slow to compute.
+This should not be used until it is made faster."""
 
-class Mrcal(Projection):
+
+class Mrcal(ProjectionBase):
     """mrcal model loaded from file."""
 
     def __init__(self, filename: str) -> None:
         print(f"[{datetime.now()}] *** Projection: Mrcal")
         self._model = mrcal.cameramodel(io.StringIO(read_txt_file(filename)))
-        print(f"imager size {self._model.imagersize()}")
+        # print(f"imager size {self._model.imagersize()}")
         kscale = mrcal.scale_focal__best_pinhole_fit(self._model, "corners")
-        print(f"scale: {kscale}")
+        # print(f"scale: {kscale}")
         scale = 1.0 / kscale
         intrinsics = self._model.intrinsics()[1]
         fx = intrinsics[0]
@@ -39,18 +46,18 @@ class Mrcal(Projection):
             self._model, scale_focal=1.0, scale_image=scale
         )
         self._transform_map = mrcal.image_transformation_map(self._model, self._pinhole)
-        print(f"transform map shape {self._transform_map.shape}")
+        # print(f"transform map shape {self._transform_map.shape}")
 
         d_dy, d_dx = np.gradient(self._transform_map, axis=(0, 1))
-        print(f"d_dx shape: {d_dx.shape}")
-        print(f"d_dy shape: {d_dy.shape}")
+        # print(f"d_dx shape: {d_dx.shape}")
+        # print(f"d_dy shape: {d_dy.shape}")
 
         J_inv = np.empty(self._transform_map.shape[:2] + (2, 2), dtype=np.float64)
         J_inv[..., 0, 0] = d_dx[..., 0]  # dx_from / dx_to
         J_inv[..., 0, 1] = d_dy[..., 0]  # dx_from / dy_to
         J_inv[..., 1, 0] = d_dx[..., 1]  # dy_from / dx_to
         J_inv[..., 1, 1] = d_dy[..., 1]  # dy_from / dy_to
-        print(f"Jinv shape: {J_inv.shape}")
+        # print(f"Jinv shape: {J_inv.shape}")
 
         # 4. Invert J_map to get J_prop = d(q_to) / d(q_from)
         # (Mask out invalid/NaN regions of mapxy first to avoid LinAlgError)
@@ -61,7 +68,7 @@ class Mrcal(Projection):
         self._J[valid] = np.linalg.inv(J_inv[valid])
 
         self._J = np.linalg.inv(J_inv)
-        print(f"J shape: {self._J.shape}")
+        # print(f"J shape: {self._J.shape}")
 
     @override
     def undistort(self, img: MatLike) -> MatLike:
@@ -79,26 +86,36 @@ class Mrcal(Projection):
         # pairs shape is (N, 1, 2) in pixels, e.g. [[[u0',v0']],[[u1',v1']],...]
         uprime = pairs[:, 0, 0].astype(int)
         vprime = pairs[:, 0, 1].astype(int)
-        print(f"uprime\n{uprime}")
-        print(f"vprime\n{vprime}")
+        # print(f"uprime\n{uprime}")
+        # print(f"vprime\n{vprime}")
 
         # self._J shape is (H, W, 2, 2)
         # this yields the Jacobian per point, (N, 2, 2)
         J = self._J[vprime, uprime]
-        print(f"J\n{J}")
+        # print(f"J\n{J}")
 
         covprime = np.einsum("...ij,...jk,...lk->...il", J, cov, J)
 
+        if not INCLUDE_MODEL_UNCERTAINTY:
+            return covprime
+
+        # WARNING WARNING WARNING
+        #
+        # this is VERRRRRRY slow, don't use it until it's faster.
+        #
+        # WARNING WARNING WARNING
+
         lensmodel, intrinsics = self._model.intrinsics()
         q = pairs.reshape(-1, 2).astype(float)
-        print(f"q: {q}")
+        # print(f"q: {q}")
         v = mrcal.unproject(q, lensmodel, intrinsics, normalize=True)
-        p_cam = v * 2.0  # random guess at distance
+        # WARNING: this random guess at distance is both wrong and important.
+        p_cam = v * 2.0
         pu = mrcal.projection_uncertainty(p_cam, self._model)
-        print(f"pu\n{pu}")
-        print(f"covprime\n{covprime}")
+        # print(f"pu\n{pu}")
+        # print(f"covprime\n{covprime}")
         total_uncertainty = pu + covprime
-        print(f"total uncertainty\n{total_uncertainty}")
+        # print(f"total uncertainty\n{total_uncertainty}")
         return total_uncertainty
 
 

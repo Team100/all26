@@ -3,6 +3,7 @@ import unittest
 import numpy as np
 
 from app.camera.fake_camera import FakeCamera
+from app.camera.util import load
 from app.projection.brown_conrady import BrownConrady, BrownConradyFactory
 
 
@@ -19,14 +20,13 @@ class BrownConradyTest(unittest.TestCase):
             [-0.291773408, 0.09223526926, 0.0001767030772, -8.758271042e-05]
         )
         proj_factory = BrownConradyFactory(mtx, dist, 0.5)
-        camera = FakeCamera("images/big_sharp.png", proj_factory)
+        camera = FakeCamera(load("images/big_sharp.png", None, 0), proj_factory)
         print(f"distorted img shape {camera._img.shape}")  # type: ignore
         proj = proj_factory.get(1408, 1088)
-        img = proj.undistort(camera._img) # pyright: ignore[reportPrivateUsage]
-        print(f"undistorted img shape {img.shape}") # type: ignore
+        img = proj.undistort(camera._img)  # pyright: ignore[reportPrivateUsage]
+        print(f"undistorted img shape {img.shape}")  # type: ignore
 
-        print(img.shape) # type: ignore
-
+        print(img.shape)  # type: ignore
 
     def test_cov(self) -> None:
         mtx = np.array(
@@ -47,11 +47,11 @@ class BrownConradyTest(unittest.TestCase):
         # undistorted pixels, (u', v')
         pairs = np.array(
             [
-                [[920, 690]], # center
-                [[100, 100]], # upper left
-                [[1800, 100]], # upper right
-                [[1800, 1300]], # lower right
-                [[100, 1300]], # lower left
+                [[920, 690]],  # center
+                [[100, 100]],  # upper left
+                [[1800, 100]],  # upper right
+                [[1800, 1300]],  # lower right
+                [[100, 1300]],  # lower left
             ]
         )
         covprime = proj.cov(cov, pairs)

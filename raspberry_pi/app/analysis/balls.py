@@ -9,7 +9,7 @@ from ultralytics import YOLO
 from wpimath.geometry import Translation3d
 
 from app.analysis.analysis_protocol import ColorAnalysis
-from app.camera.camera_protocol import Camera, Size
+from app.camera.camera_protocol import Camera
 from app.dashboard.display_util import DisplayUtil
 from app.network.network_protocol import Network
 from app.network.target import Target
@@ -30,14 +30,10 @@ class Balls(ColorAnalysis):
         :network: to send results
 
         """
-        print(f"[{datetime.now()}] " + "\n*** ColorAnalysis: Blobs")
-        self._mtx = cam.get_intrinsic()
-        self._dist = cam.get_dist()
-        size: Size = cam.get_size()
-        self._width: int = size.width
-        self._height: int = size.height
-        # network output for target sightings
-        self._targets = network.get_target_sender()
+        print(f"[{datetime.now()}] *** ColorAnalysis: Blobs")
+        self._proj = cam.get_projection()
+        self._target_sender = network.get_target_sender()
+
         # specify the type hint
         self._model: YOLO | None
         try:
@@ -77,21 +73,23 @@ class Balls(ColorAnalysis):
             source=img, imgsz=512, conf=0.5, verbose=False
         )[0]
 
-        for cx, cy, w, h in result.boxes.xywh.tolist():  # type: ignore
-            fx = self._mtx[0, 0]
-            fy = self._mtx[1, 1]
+        K = self._proj.K()
+        fx = K[0, 0]
+        fy = K[1, 1]
+        cx = K[0, 2]
+        cy = K[1, 2]
 
-            xprime: float = (cx - self._width / 2) / fx  # type: ignore
-            yprime: float = (cy - self._height / 2) / fy  # type: ignore
+        for u, v, w, h in result.boxes.xywh.tolist():  # type: ignore
+            xprime: float = (u - cx) / fx  # type: ignore
+            yprime: float = (v - cy) / fy  # type: ignore
 
             final = np.array([xprime, yprime, 1], dtype=np.float64)
             norm = np.linalg.norm(final)
             if norm < 1e-9:
-                final = np.array([0,0,0])
+                final = np.array([0, 0, 0])
             else:
                 final = final / norm
             bearing = Translation3d(final)
-
 
             # fuel size in meters
             fuel = 0.15
@@ -106,14 +104,14 @@ class Balls(ColorAnalysis):
             if img_display is not None:
                 DisplayUtil.rectangle(
                     img_display,
-                    (int(cx), int(cy)),  # type: ignore
+                    (int(u), int(v)),  # type: ignore
                     (int(w), int(h)),  # type: ignore
                     (0, 255, 0),  # type: ignore
                 )
 
         if targets:
             # only send if there's anything to say
-            self._targets.send(targets)
+            self._target_sender.send(targets)
 
         # TODO: the stuff below all looks unfinished.
         # TODO: finish it?

@@ -3,21 +3,16 @@ from contextlib import AbstractContextManager
 from datetime import datetime
 from typing import override
 
-import numpy as np
 from linuxpy.video.device import (  # type: ignore
     BufferType,
     Device,
     Frame,
     VideoCapture,
 )
-from numpy.typing import NDArray
 
-from app.camera.camera_base import RequestBase
-from app.camera.camera_protocol import Camera, Request
+from app.camera.camera_base import CameraBase, RequestBase
+from app.camera.camera_protocol import Request
 from app.camera.capture_timestamp import CaptureTimestamp
-from app.camera.distortion import Distortion
-from app.camera.intrinsic import Intrinsic
-from app.config.identity import Identity
 from app.decoder.decoder_protocol import Decoder
 from app.projection.projection_protocol import Projection, ProjectionFactory
 from app.util.timer import Timer
@@ -57,16 +52,13 @@ class V4L2Request(RequestBase):
         pass
 
 
-class V4L2Camera(Camera):
+class V4L2Camera(CameraBase):
     """This is a wrapper for linuxpy."""
 
-    def __init__(self, identity: Identity, num: int, projection_factory: ProjectionFactory) -> None:
-        print(f"[{datetime.now()}] " + "*** Camera: V4L2Camera")
+    def __init__(self, num: int, projection_factory: ProjectionFactory) -> None:
+        super().__init__(num, projection_factory)
+        print(f"[{datetime.now()}] *** Camera: V4L2Camera")
 
-        self._mtx: Intrinsic = Intrinsic(identity)
-        self._dist: Distortion = Distortion(identity)
-
-        self._num = num
         self._cam: Device = Device(f"/dev/video{num}")
         self._cam.open()
 
@@ -109,11 +101,6 @@ class V4L2Camera(Camera):
 
         self._timestamp: CaptureTimestamp = CaptureTimestamp(2.0, False, 1000)
 
-        self._projection = projection_factory.get(
-            size.sensor_width,
-            size.sensor_height
-        )
-
         # nanoseconds just before the previous frame capture
         self._frame_time = Timer.time_ns()
         print(f"[{datetime.now()}] *** Camera setup complete")
@@ -130,10 +117,6 @@ class V4L2Camera(Camera):
             print(f"{fmt} {i}")
         print(f"[{datetime.now()}] *** BUS INFO")
         print(self._cam.info.bus_info)
-
-    @override
-    def num(self) -> int:
-        return self._num
 
     @override
     def capture_request(self) -> Request:
@@ -153,11 +136,3 @@ class V4L2Camera(Camera):
     @override
     def stop(self) -> None:
         self._cam.close()
-
-    @override
-    def get_intrinsic(self) -> NDArray[np.float32]:
-        return self._mtx.get()
-
-    @override
-    def get_dist(self) -> NDArray[np.float32]:
-        return self._dist.get()

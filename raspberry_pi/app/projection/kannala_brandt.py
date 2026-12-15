@@ -6,10 +6,11 @@ import numpy as np
 from cv2.typing import MatLike
 from numpy.typing import NDArray
 
-from app.projection.projection_protocol import Projection, ProjectionFactory
+from app.projection.projection_base import ProjectionBase
+from app.projection.projection_protocol import ProjectionFactory
 
 
-class KannalaBrandt(Projection):
+class KannalaBrandt(ProjectionBase):
     """Kannala-Brandt four-parameter model implemented using OpenCV.
 
     see https://medium.com/@kennethjiang/calibrate-fisheye-lens-using-opencv-333b05afa0b0
@@ -37,27 +38,27 @@ class KannalaBrandt(Projection):
         self._dist = dist
         R = np.eye(3)  # Only used for stereo, we don't do that.
         self._sensor_dim = (width, height)
-        print(f"sensor dim \n{self._sensor_dim}")
-        print(f"K\n{K}")
+        # print(f"sensor dim \n{self._sensor_dim}")
+        # print(f"K\n{K}")
 
         # first use the src dimensions as the dst to measure the scale effect
         # the principal point arg is false because it seems to freak out otherwise
         new_K = cv2.fisheye.estimateNewCameraMatrixForUndistortRectify(
             K, dist, self._sensor_dim, R, None, alpha, self._sensor_dim
         )
-        print(f"new K\n{new_K}")
+        # print(f"new K\n{new_K}")
 
         scale = K[0, 0] / new_K[0, 0]
-        print(f"scale: {scale}")
+        # print(f"scale: {scale}")
 
         # this size will preserve scale at the center
         bigger_dim = (int(width * scale), int(height * scale))
-        print(f"bigger dim\n{bigger_dim}")
+        # print(f"bigger dim\n{bigger_dim}")
         # this intrinsic matrix is for the larger size we use for undistort output
         self._big_K = cv2.fisheye.estimateNewCameraMatrixForUndistortRectify(
             K, dist, self._sensor_dim, R, None, alpha, bigger_dim
         )
-        print(f"big K\n{self._big_K}")
+        # print(f"big K\n{self._big_K}")
 
         # we use fixed-point maps with lookups, because it's about 2x faster than floating-point.
         # you tell this function to use  CV_16SC2 for the first map, and then it puts
@@ -66,8 +67,8 @@ class KannalaBrandt(Projection):
         self._map1, self._map2 = cv2.fisheye.initUndistortRectifyMap(
             K, dist, R, self._big_K, bigger_dim, cv2.CV_16SC2
         )
-        print(f"map1 shape: {self._map1.shape}")
-        print(f"map2 shape: {self._map2.shape}")
+        # print(f"map1 shape: {self._map1.shape}")
+        # print(f"map2 shape: {self._map2.shape}")
 
         # it's more convenient to compute the scale using separate x and y floating-point maps
         # (u,v) is distorted, (u',v') is undistorted.
@@ -75,8 +76,8 @@ class KannalaBrandt(Projection):
         map_x, map_y = cv2.fisheye.initUndistortRectifyMap(
             K, dist, R, self._big_K, bigger_dim, cv2.CV_32FC1
         )
-        print(f"mapx shape: {map_x.shape}")
-        print(f"mapy shape: {map_y.shape}")
+        # print(f"mapx shape: {map_x.shape}")
+        # print(f"mapy shape: {map_y.shape}")
 
         # note the peculiar order here, rows then columns.
         du_dvprime, du_duprime = np.gradient(map_x)
@@ -91,11 +92,11 @@ class KannalaBrandt(Projection):
         J_inv[..., 1, 0] = dv_duprime
         J_inv[..., 1, 1] = dv_dvprime
 
-        print(f"Jinv shape: {J_inv.shape}")
+        # print(f"Jinv shape: {J_inv.shape}")
 
         # invert to get the forward jacobian, d(u',v')/d(u,v)
         self._J = np.linalg.inv(J_inv)
-        print(f"J shape: {self._J.shape}")
+        # print(f"J shape: {self._J.shape}")
 
     @override
     def undistort(self, img: MatLike) -> MatLike:
@@ -125,13 +126,13 @@ class KannalaBrandt(Projection):
         # pairs shape is (N, 1, 2) in pixels, e.g. [[[u0',v0']],[[u1',v1']],...]
         uprime = pairs[:, 0, 0].astype(int)
         vprime = pairs[:, 0, 1].astype(int)
-        print(f"uprime\n{uprime}")
-        print(f"vprime\n{vprime}")
+        # print(f"uprime\n{uprime}")
+        # print(f"vprime\n{vprime}")
 
         # self._J shape is (H, W, 2, 2)
         # this yields the Jacobian per point, (N, 2, 2)
         J = self._J[vprime, uprime]
-        print(f"J\n{J}")
+        # print(f"J\n{J}")
 
         covprime = np.einsum("...ij,...jk,...lk->...il", J, cov, J)
         return covprime

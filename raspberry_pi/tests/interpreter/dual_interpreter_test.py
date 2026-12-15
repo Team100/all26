@@ -2,24 +2,25 @@ import unittest
 
 from app.analysis.fake_analysis import FakeColorAnalysis, FakeMonoAnalysis
 from app.camera.fake_camera import FakeCamera
-from app.config.identity import Identity
+from app.camera.util import load
+from app.dashboard.fake_display import FakeDisplay
 from app.interpreter.dual_interpreter import DualInterpreter
 from app.network.fake_network import FakeNetwork
 from app.projection.no_projection import NoProjectionFactory
-from app.util.timestamps import Timestamps
 
 
 class DualInterpreterTest(unittest.TestCase):
     def test_basic(self) -> None:
-        camera = FakeCamera("images/green_blob.jpg", NoProjectionFactory())
+        camera = FakeCamera(
+            load("images/green_blob.jpg", None, 0), NoProjectionFactory()
+        )
+        display = FakeDisplay()
         network = FakeNetwork()
-        timestamps = Timestamps(network)
         analyzer_mono = FakeMonoAnalysis()
         analyzer_color = FakeColorAnalysis()
         interp = DualInterpreter(
-            Identity.DEV,
+            display,
             network,
-            timestamps,
             analyzer_mono,
             analyzer_color,
         )
