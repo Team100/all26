@@ -18,7 +18,7 @@ import org.team100.lib.indicator.Beeper;
 import org.team100.lib.localization.NoEstimate;
 import org.team100.lib.localization.StateEstimator;
 import org.team100.lib.localization.StateEstimatorProxy;
-import org.team100.lib.localization.fused.AprilTagCornerReader;
+import org.team100.lib.localization.fused.BlipReader;
 import org.team100.lib.localization.fused.FusedEstimator;
 import org.team100.lib.localization.fused.NudgingVisionEstimator;
 import org.team100.lib.localization.fused.OdometryEstimator;
@@ -103,7 +103,7 @@ public class Machinery implements AutoCloseable {
                 driveLog,
                 m_swerveKinodynamics,
                 m_modules);
-        AprilTagCornerReader tagReader = new AprilTagCornerReader(
+        BlipReader tagReader = new BlipReader(
                 driveLog, layout, MatchState::getAlliance);
         OdometryEstimator odometryEstimate = new OdometryEstimator(
                 driveLog,

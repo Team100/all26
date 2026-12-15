@@ -12,7 +12,7 @@ import org.team100.lib.config.CurrentLimit;
 import org.team100.lib.controller.se2.ControllerFactorySE2;
 import org.team100.lib.controller.se2.ControllerSE2;
 import org.team100.lib.geometry.se2_universal_cover.WindingPose2d;
-import org.team100.lib.localization.fused.AprilTagCornerReader;
+import org.team100.lib.localization.fused.BlipReader;
 import org.team100.lib.localization.fused.FusedEstimator;
 import org.team100.lib.localization.fused.NudgingVisionEstimator;
 import org.team100.lib.localization.fused.OdometryEstimator;
@@ -167,7 +167,7 @@ public class DriveWithTrajectoryTest implements Timeless {
         AprilTagFieldLayoutWithCorrectOrientation layout = new AprilTagFieldLayoutWithCorrectOrientation();
 
         SwerveLocal swerveLocal = new SwerveLocal(logger, swerveKinodynamics, collection);
-        AprilTagCornerReader tagReader = new AprilTagCornerReader(
+        BlipReader tagReader = new BlipReader(
                 logger, layout, MatchState::getAlliance);
         OdometryEstimator odometryEstimate = new OdometryEstimator(
                 logger,

@@ -8,7 +8,7 @@ import java.util.function.Supplier;
 
 import org.team100.lib.coherence.Takt;
 import org.team100.lib.localization.map.AprilTagFieldLayoutWithCorrectOrientation;
-import org.team100.lib.localization.network.BlipWithCorners;
+import org.team100.lib.localization.network.Blip;
 import org.team100.lib.logging.Level;
 import org.team100.lib.logging.LogPoller;
 import org.team100.lib.logging.LoggerFactory;
@@ -40,7 +40,7 @@ public class AprilTagVisualizer {
 
     /** Maximum age of the sights we publish for diagnosis. */
     private static final double HISTORY_DURATION = 1.0;
-    private final CameraReader<BlipWithCorners> m_reader;
+    private final CameraReader<Blip> m_reader;
     private final AprilTagVisualizationTranslator m_translator;
     private final TrailingHistory<Pose3d> m_allTags;
     private final StructArrayPublisher<Pose3d> m_pub_tags;
@@ -53,8 +53,8 @@ public class AprilTagVisualizer {
             AprilTagFieldLayoutWithCorrectOrientation layout,
             Supplier<Optional<Alliance>> alliance) {
         LoggerFactory log = parent.type(this);
-        m_reader = new CameraReader<>("vision", "blips_with_corners",
-                StructBuffer.create(BlipWithCorners.struct));
+        m_reader = new CameraReader<>("vision", "blips",
+                StructBuffer.create(Blip.struct));
         m_translator = new AprilTagVisualizationTranslator(
                 log, history, layout, alliance);
         m_allTags = new TrailingHistory<>();
@@ -71,9 +71,9 @@ public class AprilTagVisualizer {
 
     private List<Measurement> read() {
         // Read all the pending input.
-        List<CameraReader.Record<BlipWithCorners>> records = m_reader.getRecords();
+        List<CameraReader.Record<Blip>> records = m_reader.getRecords();
         List<Measurement> measurements = new ArrayList<>();
-        for (CameraReader.Record<BlipWithCorners> r : records) {
+        for (CameraReader.Record<Blip> r : records) {
             measurements.addAll(m_translator.convert(r.camera(), r.values()));
         }
         return measurements;

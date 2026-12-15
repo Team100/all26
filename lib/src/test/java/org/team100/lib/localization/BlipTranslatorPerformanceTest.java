@@ -6,7 +6,7 @@ import java.io.IOException;
 import java.util.Optional;
 
 import org.team100.lib.camera.Camera;
-import org.team100.lib.localization.fused.AprilTagTranslator;
+import org.team100.lib.localization.fused.BlipTranslator;
 import org.team100.lib.localization.map.AprilTagFieldLayoutWithCorrectOrientation;
 import org.team100.lib.localization.network.Blip;
 import org.team100.lib.logging.LoggerFactory;
@@ -14,11 +14,8 @@ import org.team100.lib.logging.TestLoggerFactory;
 import org.team100.lib.logging.primitive.TestPrimitiveLogger;
 import org.wpilib.driverstation.Alliance;
 import org.wpilib.math.geometry.Pose3d;
-import org.wpilib.math.geometry.Rotation3d;
-import org.wpilib.math.geometry.Transform3d;
-import org.wpilib.math.geometry.Translation3d;
 
-class AprilTagRobotLocalizerPerformanceTest {
+class BlipTranslatorPerformanceTest {
     private static final double DELTA = 0.01;
     private static final LoggerFactory logger = new TestLoggerFactory(new TestPrimitiveLogger());
 
@@ -28,14 +25,20 @@ class AprilTagRobotLocalizerPerformanceTest {
         // robot is panned right 45, translation is ignored.
         AprilTagFieldLayoutWithCorrectOrientation layout = new AprilTagFieldLayoutWithCorrectOrientation();
 
-        AprilTagTranslator m_translator = new AprilTagTranslator(logger, layout, () -> Optional.of(Alliance.RED));
+        BlipTranslator m_translator = new BlipTranslator(
+                logger, layout, () -> Optional.of(Alliance.RED));
 
         // camera sees the tag straight ahead in the center of the frame,
         // but rotated pi/4 to the left. this is ignored anyway.
         Blip blip = new Blip(0, 7,
-                new Transform3d(
-                        new Translation3d(0, 0, Math.sqrt(2)),
-                        new Rotation3d(0, -Math.PI / 4, 0)));
+                500, 600,
+                1, 0, 0, 1,
+                600, 600,
+                1, 0, 0, 1,
+                600, 500,
+                1, 0, 0, 1,
+                500, 500,
+                1, 0, 0, 1);
 
         // verify tag 7 location
         Pose3d tagPose = layout.getTagPose(Alliance.RED, 7).get();

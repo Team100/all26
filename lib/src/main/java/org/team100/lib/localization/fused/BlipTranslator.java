@@ -9,8 +9,10 @@ import java.util.function.Supplier;
 
 import org.team100.lib.camera.Camera;
 import org.team100.lib.camera.Offset;
+import org.team100.lib.geometry.GeometryUtil;
 import org.team100.lib.geometry.Metrics;
 import org.team100.lib.localization.PoseEstimationHelper;
+import org.team100.lib.localization.PoseFromCorners;
 import org.team100.lib.localization.map.AprilTagFieldLayoutWithCorrectOrientation;
 import org.team100.lib.localization.network.Blip;
 import org.team100.lib.logging.Level;
@@ -23,17 +25,22 @@ import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Pose3d;
 import org.wpilib.math.geometry.Transform3d;
 
-/** Translate camera "blip" input into robot pose measurements. */
-public class AprilTagTranslator {
+/**
+ * Translates a list of camera observations into a list of robot poses.
+ */
+public class BlipTranslator {
     private static final boolean DEBUG = false;
+
     private final Supplier<Optional<Alliance>> m_alliance;
     private final AprilTagFieldLayoutWithCorrectOrientation m_layout;
+    private final PoseFromCorners m_estimator;
+
     private final LoggerFactory m_log_cameraToTag_factory;
     private final LoggerFactory m_log_robotToTag_factory;
     private final Map<String, Transform3dLogger> m_log_cameraToTag;
     private final Map<String, Transform3dLogger> m_log_tagInRobot;
 
-    public AprilTagTranslator(
+    public BlipTranslator(
             LoggerFactory parent,
             AprilTagFieldLayoutWithCorrectOrientation layout,
             Supplier<Optional<Alliance>> alliance) {
@@ -41,6 +48,7 @@ public class AprilTagTranslator {
         LoggerFactory calLog = log.name("calibration");
         m_layout = layout;
         m_alliance = alliance;
+        m_estimator = new PoseFromCorners();
         m_log_cameraToTag_factory = calLog.name("camera to tag");
         m_log_robotToTag_factory = calLog.name("robot to tag");
         m_log_cameraToTag = new HashMap<>();
@@ -48,9 +56,11 @@ public class AprilTagTranslator {
     }
 
     /**
-     * Given a list of blips, return a list of pose measurements.
+     * Compute the robot pose and put it in the pose estimator.
      */
     public List<VisionMeasurement> convert(Camera camera, Blip[] blips) {
+        if (DEBUG)
+            System.out.printf("convert %d\n", blips.length);
         Transform3d cameraOffset = Offset.get(camera).offset();
 
         // Fetch the alliance (not available immediately after startup).
@@ -72,7 +82,7 @@ public class AprilTagTranslator {
             Blip blip = blips[i];
 
             // Camera-to-tag.
-            final Transform3d cameraToTag = tagInCamera(blip);
+            Transform3d cameraToTag = tagInCamera(camera, blip);
 
             if (i == 0) {
                 // Only log the first tag seen; for calibration we really only see one.
@@ -80,23 +90,24 @@ public class AprilTagTranslator {
             }
 
             // Look up the pose of the tag in the field frame.
-            Optional<Pose3d> tagInFieldOpt = m_layout.getTagPose(alliance, blip.getId());
+            Optional<Pose3d> tagInFieldOpt = m_layout.getTagPose(alliance, blip.id);
             if (!tagInFieldOpt.isPresent()) {
                 // This shouldn't happen, but it does.
-                System.out.printf("WARNING: VisionDataProvider24: no tag for id %d\n", blip.getId());
+                System.out.printf("WARNING: no tag for id %d\n", blip.id);
                 continue;
             }
 
             // Field-to-tag, canonical pose from JSON map.
-            final Pose3d tagInField = tagInFieldOpt.get();
+            Pose3d tagInField = tagInFieldOpt.get();
 
             // Compute the pose implied by the vision input.
             Pose2d robotPose2d = robotPose2d(cameraOffset, tagInField, cameraToTag);
+
             if (DEBUG)
                 System.out.printf("robotPose2d %s\n", robotPose2d);
 
             // Estimate the tag pose in the field frame.
-            double blipTimeSec = (double) blip.getTimestamp() / 1e6;
+            double blipTimeSec = (double) blip.timestamp / 1e6;
 
             NoisyPose2d noisyMeasurement = new NoisyPose2d(
                     robotPose2d,
@@ -131,8 +142,14 @@ public class AprilTagTranslator {
      * The raw pose in the blip is "z-forward" like the camera.
      * This returns "x-forward" like the robot.
      */
-    private static Transform3d tagInCamera(Blip blip) {
-        return blip.blipToTransform();
+    private Transform3d tagInCamera(Camera camera, Blip blip) {
+        float[] corners = blip.getCorners();
+        double[] dCorners = new double[corners.length];
+        for (int i = 0; i < corners.length; ++i) {
+            dCorners[i] = corners[i];
+        }
+        Transform3d zFwd = m_estimator.pose(camera, dCorners);
+        return GeometryUtil.zForwardToXForward(zFwd);
     }
 
     void logCalibration(Camera camera, Transform3d cameraToTag) {
@@ -140,7 +157,7 @@ public class AprilTagTranslator {
                 camera.name(),
                 (x) -> m_log_cameraToTag_factory.transform3dLogger(Level.TRACE, x));
         logCameraToTag.log(() -> cameraToTag);
-        // when correctly calibreated, this should match the actual robot-to-tag
+        // when correctly calibrated, this should match the actual robot-to-tag
         Transform3dLogger logRobotToTag = m_log_tagInRobot.computeIfAbsent(
                 camera.name(),
                 (x) -> m_log_robotToTag_factory.transform3dLogger(Level.TRACE, x));

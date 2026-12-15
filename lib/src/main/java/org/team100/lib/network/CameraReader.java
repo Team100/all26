@@ -46,6 +46,8 @@ public final class CameraReader<T> {
      * @param buf   deserializer, e.g. StructBuffer.create(Blip.struct).
      */
     public CameraReader(String root, String value, StructBuffer<T> buf) {
+        if (DEBUG)
+            System.out.printf("CameraReader %s\n", root);
         m_value = value;
         NetworkTableInstance inst = NetworkTableInstance.getDefault();
         m_poller = new NetworkTableListenerPoller(inst);
@@ -110,6 +112,8 @@ public final class CameraReader<T> {
             Camera camera = Camera.get(cameraId);
             records.add(new Record<>(camera, valueArray));
         }
+        if (DEBUG)
+            System.out.printf("getRecords %d\n", records.size());
         return records;
     }
 }

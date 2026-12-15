@@ -34,7 +34,7 @@ public class GroundTruth {
     private final SwerveModuleCollection m_modules;
     private final TimeInterpolatableBuffer100<StateSE2> m_estimates;
     private final SideEffect m_cache;
-    private final SimulatedTagCornerDetector m_tagSim;
+    private final BlipSimulator m_blipSim;
     private final SimulatedTargetWriter m_targetSim;
 
     // this only ever walks forward in time so we can just use
@@ -68,7 +68,7 @@ public class GroundTruth {
 
         // Simulated camera uses the ground truth because the real cameras are not aware
         // of the pose estimate.
-        m_tagSim = SimulatedTagCornerDetector.get(layout, m_estimates::get);
+        m_blipSim = BlipSimulator.get(layout, m_estimates::get);
         m_targetSim = SimulatedTargetWriter.get(simLog, m_estimates::get);
 
         previousTimestamp = Takt.get();
@@ -94,7 +94,7 @@ public class GroundTruth {
         m_estimates.put(timestamp, newEstimate);
 
         // Publish the simulated tag and target sightings.
-        m_tagSim.run();
+        m_blipSim.run();
         m_targetSim.run();
 
         previousTimestamp = timestamp;

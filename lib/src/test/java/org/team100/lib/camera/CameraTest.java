@@ -3,7 +3,6 @@ package org.team100.lib.camera;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import org.junit.jupiter.api.Test;
-import org.team100.lib.localization.network.Blip;
 
 import org.wpilib.math.linalg.Matrix;
 import org.wpilib.math.util.Nat;
@@ -18,23 +17,7 @@ import org.wpilib.math.numbers.N3;
 class CameraTest {
     private static final double DELTA = 0.01;
 
-    @Test
-    void testCalibration0() {
-        // view in camera: straight ahead (z), one meter away, no rotation
-        Blip b = new Blip(0, 0, new Transform3d(0, 0, 1, new Rotation3d()));
-        // x-forward version of that
-        Transform3d cameraToTag = b.blipToTransform();
-        Transform3d robotToTag = new Transform3d(1, 0, 0, new Rotation3d());
-        Transform3d tagToCamera = cameraToTag.inverse();
-        Transform3d robotToCamera = robotToTag.plus(tagToCamera);
-        assertEquals(0, robotToCamera.getX(), DELTA);
-        assertEquals(0, robotToCamera.getY(), DELTA);
-        assertEquals(0, robotToCamera.getZ(), DELTA);
-        Rotation3d or = robotToCamera.getRotation();
-        assertEquals(0, or.getX(), DELTA);
-        assertEquals(0, or.getY(), DELTA);
-        assertEquals(0, or.getZ(), DELTA);
-    }
+
 
     @Test
     void testNoRotation() {

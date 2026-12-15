@@ -13,7 +13,7 @@ import org.team100.lib.experiments.Experiments;
 import org.team100.lib.geometry.GeometryUtil;
 import org.team100.lib.localization.PoseFromCorners;
 import org.team100.lib.localization.map.AprilTagFieldLayoutWithCorrectOrientation;
-import org.team100.lib.localization.network.BlipWithCorners;
+import org.team100.lib.localization.network.Blip;
 import org.team100.lib.localization.visualization.AprilTagVisualizer.Measurement;
 import org.team100.lib.logging.Level;
 import org.team100.lib.logging.LoggerFactory;
@@ -51,7 +51,7 @@ public class AprilTagVisualizationTranslator {
 
     }
 
-    public List<Measurement> convert(Camera camera, BlipWithCorners[] blips) {
+    public List<Measurement> convert(Camera camera, Blip[] blips) {
         if (!Experiments.INSTANCE.enabled(Experiment.ShowTags))
             return List.of();
         Transform3d cameraOffset = Offset.get(camera).offset();
@@ -67,16 +67,16 @@ public class AprilTagVisualizationTranslator {
         List<Measurement> measurements = new ArrayList<>();
 
         for (int i = 0; i < blips.length; ++i) {
-            BlipWithCorners blip = blips[i];
+            Blip blip = blips[i];
 
             // Camera-to-tag.
             Transform3d cameraToTag = tagInCamera(camera, blip);
 
             // Look up the pose of the tag in the field frame.
-            Optional<Pose3d> tagInFieldOpt = m_layout.getTagPose(alliance, blip.getId());
+            Optional<Pose3d> tagInFieldOpt = m_layout.getTagPose(alliance, blip.id);
             if (!tagInFieldOpt.isPresent()) {
                 // This shouldn't happen, but it does.
-                System.out.printf("WARNING: VisionDataProvider24: no tag for id %d\n", blip.getId());
+                System.out.printf("WARNING: no tag for id %d\n", blip.id);
                 continue;
             }
 
@@ -84,7 +84,7 @@ public class AprilTagVisualizationTranslator {
             Pose3d tagInField = tagInFieldOpt.get();
 
             // Estimate the tag pose in the field frame.
-            double blipTimeSec = (double) blip.getTimestamp() / 1e6;
+            double blipTimeSec = (double) blip.timestamp / 1e6;
             Pose2d samplePose = sample(blipTimeSec);
             Pose3d estimatedTagInField = estimatedTagInField(cameraOffset, samplePose, cameraToTag);
 
@@ -127,7 +127,7 @@ public class AprilTagVisualizationTranslator {
      * The raw pose in the blip is "z-forward" like the camera.
      * This returns "x-forward" like the robot.
      */
-    private Transform3d tagInCamera(Camera camera, BlipWithCorners blip) {
+    private Transform3d tagInCamera(Camera camera, Blip blip) {
         float[] corners = blip.getCorners();
         double[] dCorners = new double[corners.length];
         for (int i = 0; i < corners.length; ++i) {

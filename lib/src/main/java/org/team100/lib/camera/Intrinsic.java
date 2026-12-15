@@ -13,8 +13,8 @@ import org.opencv.core.Mat;
  */
 public class Intrinsic {
     private static final Intrinsic DEFAULT = new Intrinsic(new double[][] { //
-            { 1.0, 0.0, 0.0 }, //
-            { 0.0, 1.0, 0.0 }, //
+            { 935.0, 0.0, 550.0 }, //
+            { 0.0, 935.0, 550.0 }, //
             { 0.0, 0.0, 1.0 } });
     private static final Intrinsic SIM_DEFAULT = new Intrinsic(new double[][] { //
             { 935.0, 0.0, 550.0 }, //

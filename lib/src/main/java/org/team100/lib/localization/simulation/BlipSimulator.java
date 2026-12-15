@@ -17,7 +17,7 @@ import org.team100.lib.experiments.Experiments;
 import org.team100.lib.geometry.GeometryUtil;
 import org.team100.lib.geometry.Metrics;
 import org.team100.lib.localization.map.AprilTagFieldLayoutWithCorrectOrientation;
-import org.team100.lib.localization.network.BlipWithCorners;
+import org.team100.lib.localization.network.Blip;
 import org.team100.lib.state.StateSE2;
 import org.team100.lib.uncertainty.IsotropicNoiseSE2;
 import org.team100.lib.uncertainty.VisionNoise;
@@ -36,10 +36,7 @@ import org.wpilib.networktables.PubSubOption;
 import org.wpilib.networktables.StructArrayPublisher;
 
 /**
- * Copy of SimulatedTagDetector that publishes BlipWithCorners[].
- * 
- * Publishes AprilTag BlipWithCornes sightings on Network Tables, just like real
- * cameras would.
+ * Publishes Blips on Network Tables, just like real cameras.
  * 
  * This uses a separate client NT instance, so there will be weird delays due to
  * NT rate-limiting -- these are realistic and so should be handled correctly.
@@ -52,7 +49,7 @@ import org.wpilib.networktables.StructArrayPublisher;
  * 
  * So fix that.
  */
-public class SimulatedTagCornerDetector {
+public class BlipSimulator {
     private static final boolean DEBUG = false;
     private static final boolean PUBLISH_DEBUG = false;
     // these are the extents of the normalized image coordinates
@@ -85,7 +82,7 @@ public class SimulatedTagCornerDetector {
     /** Estimate for the given timestamp in seconds */
     private final DoubleFunction<StateSE2> m_history;
 
-    private final Map<Camera, StructArrayPublisher<BlipWithCorners>> m_publishers;
+    private final Map<Camera, StructArrayPublisher<Blip>> m_publishers;
     /** client instance, not the default */
     private final NetworkTableInstance m_inst;
     private final Random m_rand;
@@ -97,7 +94,7 @@ public class SimulatedTagCornerDetector {
      * @param layout
      * @param history pose history by timestamp (sec)
      */
-    public SimulatedTagCornerDetector(
+    public BlipSimulator(
             List<Camera> cameras,
             AprilTagFieldLayoutWithCorrectOrientation layout,
             DoubleFunction<StateSE2> history) {
@@ -114,18 +111,18 @@ public class SimulatedTagCornerDetector {
         m_corners = new CornersFromPose(m_rand::nextGaussian);
         for (Camera camera : m_cameras) {
             // see tag_detector.py
-            // name is "vision/{IDENTITY}/blips_with_corners"
-            String name = "vision/" + camera.getSerial() + "/blips_with_corners";
+            // name is "vision/{IDENTITY}/blips"
+            String name = "vision/" + camera.getSerial() + "/blips";
             m_publishers.put(
                     camera,
                     m_inst.getStructArrayTopic(
-                            name, BlipWithCorners.struct).publish(PubSubOption.KEEP_DUPLICATES));
+                            name, Blip.struct).publish(PubSubOption.KEEP_DUPLICATES));
         }
     }
 
-    public static SimulatedTagCornerDetector get(
+    public static BlipSimulator get(
             AprilTagFieldLayoutWithCorrectOrientation layout, DoubleFunction<StateSE2> history) {
-        return new SimulatedTagCornerDetector(
+        return new BlipSimulator(
                 List.of(Camera.SIM0, Camera.SIM1, Camera.SIM2, Camera.SIM3),
                 layout,
                 history);
@@ -157,11 +154,11 @@ public class SimulatedTagCornerDetector {
                     robotPose3d.getTranslation().getZ(), robotPose3d.getRotation().getX(),
                     robotPose3d.getRotation().getY(), robotPose3d.getRotation().getZ());
         }
-        for (Map.Entry<Camera, StructArrayPublisher<BlipWithCorners>> entry : m_publishers.entrySet()) {
+        for (Map.Entry<Camera, StructArrayPublisher<Blip>> entry : m_publishers.entrySet()) {
             Camera camera = entry.getKey();
-            StructArrayPublisher<BlipWithCorners> publisher = entry.getValue();
+            StructArrayPublisher<Blip> publisher = entry.getValue();
 
-            List<BlipWithCorners> blips = new ArrayList<>();
+            List<Blip> blips = new ArrayList<>();
             Transform3d cameraOffset = Offset.get(camera).offset();
             Pose3d cameraPose3d = robotPose3d.plus(cameraOffset);
             Alliance alliance = opt.get();
@@ -191,7 +188,19 @@ public class SimulatedTagCornerDetector {
                         // at least one corner is out of view, skip this one.
                         continue;
                     }
-                    blips.add(new BlipWithCorners(time, tagId, tofloat(corners), tagInCamera));
+                    float[] c = tofloat(corners);
+                    // TODO: covariances need normalized.
+                    blips.add(new Blip(
+                            time,
+                            tagId,
+                            c[0], c[1],
+                            1,0,0,1,
+                            c[2], c[3],
+                            1,0,0,1,
+                            c[4], c[5],
+                            1,0,0,1,
+                            c[6], c[7],
+                            1,0,0,1));
                 } else {
                     // ignore it
                     if (DEBUG) {
@@ -213,7 +222,7 @@ public class SimulatedTagCornerDetector {
             }
 
             publisher.set(
-                    blips.toArray(new BlipWithCorners[0]));
+                    blips.toArray(new Blip[0]));
             if (PUBLISH_DEBUG) {
                 System.out.printf("%s\n", blips);
             }

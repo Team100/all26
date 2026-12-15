@@ -2,45 +2,55 @@ package org.team100.lib.localization.fused;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.function.Supplier;
 
 import org.team100.lib.localization.AprilTagFilter;
+import org.team100.lib.localization.map.AprilTagFieldLayoutWithCorrectOrientation;
 import org.team100.lib.localization.network.Blip;
 import org.team100.lib.logging.LoggerFactory;
 import org.team100.lib.network.CameraReader;
+import org.wpilib.driverstation.Alliance;
 import org.wpilib.util.struct.StructBuffer;
 
 /**
  * Reads camera observations, produces robot pose estimates.
  * 
- * Uses the camera-relative tag pose computed by the camera.
+ * Uses the corners of observed AprilTags, not the camera-relative tag pose.
  */
-public class AprilTagReader {
+public class BlipReader implements VisionMeasurementSource {
     private final CameraReader<Blip> m_reader;
-    private final AprilTagTranslator m_translator;
+    private final BlipTranslator m_translator;
     private final AprilTagFilter m_filter;
 
-    public AprilTagReader(
+    public BlipReader(
             LoggerFactory parent,
-            AprilTagTranslator translator) {
+            AprilTagFieldLayoutWithCorrectOrientation layout,
+            Supplier<Optional<Alliance>> alliance) {
         LoggerFactory log = parent.type(this);
         m_reader = new CameraReader<>(
                 "vision", "blips", StructBuffer.create(Blip.struct));
-        m_translator = translator;
+        m_translator = new BlipTranslator(log, layout, alliance);
         m_filter = new AprilTagFilter(log);
     }
 
     /**
-     * Read all pending input, convert into a list of measurements, filter
-     * unreliable input, return the filtered list.
+     * Read all pending input, convert into measurements, filter unreliable input,
+     * return a list of measurements.
      */
+    @Override 
     public List<VisionMeasurement> read() {
         return m_filter.filter(readAll());
     }
 
-    /**
-     * Read all pending input, translate into measurements, return a list of them.
-     */
+    @Override 
+    public void truncate() {
+        m_reader.truncate();
+    }
+
+    /** Read all pending input and return a list of measurements */
     private List<VisionMeasurement> readAll() {
+        // camera inputs
         List<CameraReader.Record<Blip>> records = m_reader.getRecords();
         List<VisionMeasurement> measurements = new ArrayList<>();
         for (CameraReader.Record<Blip> r : records) {
