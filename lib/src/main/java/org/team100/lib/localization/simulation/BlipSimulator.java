@@ -77,7 +77,6 @@ public class BlipSimulator {
      */
     private static final double NOISE_RATIO = 0.25;
 
-    private final List<Camera> m_cameras;
     private final AprilTagFieldLayoutWithCorrectOrientation m_layout;
     /** Estimate for the given timestamp in seconds */
     private final DoubleFunction<StateSE2> m_history;
@@ -98,7 +97,6 @@ public class BlipSimulator {
             List<Camera> cameras,
             AprilTagFieldLayoutWithCorrectOrientation layout,
             DoubleFunction<StateSE2> history) {
-        m_cameras = cameras;
         m_layout = layout;
         m_history = history;
         m_publishers = new HashMap<>();
@@ -108,8 +106,9 @@ public class BlipSimulator {
         m_inst.setServer("localhost");
         m_inst.startClient("SimulatedTagDetector");
         m_rand = new Random();
-        m_corners = new CornersFromPose(m_rand::nextGaussian);
-        for (Camera camera : m_cameras) {
+        // std dev of pixel noise is around 1/f
+        m_corners = new CornersFromPose(() -> m_rand.nextGaussian(0, 1e-3));
+        for (Camera camera : cameras) {
             // see tag_detector.py
             // name is "vision/{IDENTITY}/blips"
             String name = "vision/" + camera.getSerial() + "/blips";
@@ -183,7 +182,7 @@ public class BlipSimulator {
                         System.out.print("VISIBLE ");
                     }
 
-                    double[] corners = m_corners.corners(camera, GeometryUtil.xForwardToZForward(tagInCamera));
+                    double[] corners = m_corners.corners(GeometryUtil.xForwardToZForward(tagInCamera));
                     if (corners == null) {
                         // at least one corner is out of view, skip this one.
                         continue;
@@ -194,13 +193,13 @@ public class BlipSimulator {
                             time,
                             tagId,
                             c[0], c[1],
-                            1,0,0,1,
+                            1e-6f, 0, 0, 1e-6f,
                             c[2], c[3],
-                            1,0,0,1,
+                            1e-6f, 0, 0, 1e-6f,
                             c[4], c[5],
-                            1,0,0,1,
+                            1e-6f, 0, 0, 1e-6f,
                             c[6], c[7],
-                            1,0,0,1));
+                            1e-6f, 0, 0, 1e-6f));
                 } else {
                     // ignore it
                     if (DEBUG) {

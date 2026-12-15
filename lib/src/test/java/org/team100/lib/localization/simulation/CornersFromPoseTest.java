@@ -3,7 +3,6 @@ package org.team100.lib.localization.simulation;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 
 import org.junit.jupiter.api.Test;
-import org.team100.lib.camera.Camera;
 import org.team100.lib.testing.TestUtil;
 import org.wpilib.math.geometry.Rotation3d;
 import org.wpilib.math.geometry.Transform3d;
@@ -12,15 +11,27 @@ public class CornersFromPoseTest {
 
     @Test
     void test0() {
-        Camera camera = Camera.SIM0;
         CornersFromPose c = new CornersFromPose(() -> 0.0);
         double[] pts = c.corners(
-                camera, new Transform3d(0, 0, 1, new Rotation3d(0, 1, 0)));
+                new Transform3d(0, 0, 1, new Rotation3d(0, 1, 0)));
         assertArrayEquals(new double[] {
-                511, 622,
-                594, 632,
-                594, 467,
-                511, 477 }, pts, 1.0);
+                -0.042, 0.077,
+                0.048, 0.089,
+                0.048, -0.089,
+                -0.042, -0.077 }, pts, 1e-3);
+    }
+
+    /** Exactly 1m ahead, no rotation */
+    @Test
+    void test2() {
+        CornersFromPose c = new CornersFromPose(() -> 0.0);
+        double[] pts = c.corners(
+                new Transform3d(0, 0, 1, new Rotation3d(0, 0, 0)));
+        assertArrayEquals(new double[] {
+                -0.08255, 0.08255,
+                0.08255, 0.08255,
+                0.08255, -0.08255,
+                -0.08255, -0.08255 }, pts, 1e-6);
     }
 
     @Test

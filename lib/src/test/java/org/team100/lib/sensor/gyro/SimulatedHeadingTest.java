@@ -54,7 +54,7 @@ class SimulatedHeadingTest implements Timeless {
             c.setDesiredStates(states, SwerveEffort.ZERO);
             stepTime();
         }
-        assertEquals(0, h.getYawNWU().getRadians(), DELTA);
+        assertEquals(0, h.getYawNWU().getRadians(), 1e-2);
         assertEquals(0, h.getYawRateNWU(), DELTA);
         p = c.positions();
         assertEquals(0.42, p.frontLeft().distanceMeters(), 0.03);

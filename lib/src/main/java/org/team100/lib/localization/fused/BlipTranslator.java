@@ -62,6 +62,8 @@ public class BlipTranslator {
         if (DEBUG)
             System.out.printf("convert %d\n", blips.length);
         Transform3d cameraOffset = Offset.get(camera).offset();
+        if (DEBUG)
+            System.out.printf("offset %s\n", cameraOffset);
 
         // Fetch the alliance (not available immediately after startup).
         Optional<Alliance> optAlliance = m_alliance.get();
@@ -83,6 +85,8 @@ public class BlipTranslator {
 
             // Camera-to-tag.
             Transform3d cameraToTag = tagInCamera(camera, blip);
+            if (DEBUG)
+                System.out.printf("cameraToTag %s\n", cameraToTag);
 
             if (i == 0) {
                 // Only log the first tag seen; for calibration we really only see one.

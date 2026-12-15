@@ -31,24 +31,13 @@ public class BlipTranslatorTest {
                 logger, layout, () -> Optional.of(Alliance.RED));
         List<VisionMeasurement> measurement = translator.convert(
                 Camera.SIM0,
-                new Blip[] {
-                        // TODO: NORMALIZE
-                        new Blip(0,
-                                4,
-                                500, 600,
-                                1, 0, 0, 1,
-                                600, 600,
-                                1, 0, 0, 1,
-                                600, 500,
-                                1, 0, 0, 1,
-                                500, 500,
-                                1, 0, 0, 1) });
+                new Blip[] { TestBlips.BLIP_4_AHEAD });
         assertEquals(1, measurement.size());
         VisionMeasurement m = measurement.get(0);
         assertEquals(0.0, m.timestamp(), DELTA);
         NoisyPose2d noisyMeasurement = m.noisyMeasurement();
         Pose2d pose = noisyMeasurement.pose();
-        assertEquals(7.310, pose.getX(), DELTA);
+        assertEquals(7.775, pose.getX(), DELTA);
         assertEquals(1.914, pose.getY(), DELTA);
     }
 }

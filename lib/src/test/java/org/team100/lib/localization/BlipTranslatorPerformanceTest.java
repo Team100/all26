@@ -30,15 +30,7 @@ class BlipTranslatorPerformanceTest {
 
         // camera sees the tag straight ahead in the center of the frame,
         // but rotated pi/4 to the left. this is ignored anyway.
-        Blip blip = new Blip(0, 7,
-                500, 600,
-                1, 0, 0, 1,
-                600, 600,
-                1, 0, 0, 1,
-                600, 500,
-                1, 0, 0, 1,
-                500, 500,
-                1, 0, 0, 1);
+        Blip blip = TestBlips.BLIP_7_AHEAD;
 
         // verify tag 7 location
         Pose3d tagPose = layout.getTagPose(Alliance.RED, 7).get();

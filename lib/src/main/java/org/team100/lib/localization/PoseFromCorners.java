@@ -1,23 +1,18 @@
 package org.team100.lib.localization;
 
 import java.io.IOException;
-import java.util.EnumMap;
-import java.util.Map;
 
 import org.opencv.calib3d.Calib3d;
 import org.opencv.core.Mat;
 import org.opencv.core.MatOfPoint2f;
 import org.opencv.core.Point;
-import org.opencv.core.TermCriteria;
 import org.team100.lib.camera.Camera;
-import org.team100.lib.camera.Distortion;
-import org.team100.lib.camera.Intrinsic;
 import org.wpilib.math.geometry.Transform3d;
 import org.wpilib.vision.apriltag.AprilTagPoseEstimator;
 import org.wpilib.vision.camera.OpenCvLoader;
 
 /**
- * Use the AprilTag corners to derive a pose estimate.
+ * Use NORMALIZED, UNDISTORTED AprilTag corners to derive a pose estimate.
  * 
  * This is a half-step to GTSAM; it's not better than
  * doing the pose estimation on the Raspberry Pi.
@@ -38,30 +33,23 @@ public class PoseFromCorners {
             new Point(1, -1),
             new Point(-1, -1));
 
-    private final Map<Camera, AprilTagPoseEstimator> estimators;
+    private final AprilTagPoseEstimator m_estimator;
 
     public PoseFromCorners() {
-        estimators = new EnumMap<>(Camera.class);
+        // Config for "calibrated camera" i.e. NORMALIZED UNDISTORTED coordinates.
+        AprilTagPoseEstimator.Config conf = new AprilTagPoseEstimator.Config(
+                TAG_SIZE_M, 1, 1, 0, 0);
+        m_estimator = new AprilTagPoseEstimator(conf);
     }
 
     /**
-     * Compute the pose based on the corners, with distortion correction.
+     * Compute the pose based on the NORMALIZED UNDISTORTED corners.
      * 
      * This is the "z on the axis" camera coordinate pose.
      */
-    public Transform3d pose(Camera camera, double[] detectedCorners) {
-        double[] corners = correctedCorners(camera, detectedCorners);
+    public Transform3d pose(Camera camera, double[] corners) {
         double[] homography = getOpenCvHomographyArray(corners);
-        AprilTagPoseEstimator estimator = estimators.computeIfAbsent(
-                camera, this::makeEstimator);
-        return estimator.estimate(homography, corners);
-    }
-
-    private AprilTagPoseEstimator makeEstimator(Camera camera) {
-        Intrinsic i = Intrinsic.get(camera);
-        AprilTagPoseEstimator.Config conf = new AprilTagPoseEstimator.Config(
-                TAG_SIZE_M, i.fx(), i.fy(), i.cx(), i.cy());
-        return new AprilTagPoseEstimator(conf);
+        return m_estimator.estimate(homography, corners);
     }
 
     private double[] getOpenCvHomographyArray(double[] corners) {
@@ -76,37 +64,4 @@ public class PoseFromCorners {
         openCvHomographyMat.get(0, 0, openCvHomographyArray);
         return openCvHomographyArray;
     }
-
-    private double[] correctedCorners(Camera camera, double[] detectedCorners) {
-        Intrinsic i = Intrinsic.get(camera);
-        Distortion d = Distortion.get(camera);
-
-        MatOfPoint2f srcCorners = new MatOfPoint2f(
-                new Point(detectedCorners[0], detectedCorners[1]),
-                new Point(detectedCorners[2], detectedCorners[3]),
-                new Point(detectedCorners[4], detectedCorners[5]),
-                new Point(detectedCorners[6], detectedCorners[7]));
-        MatOfPoint2f dstCorners = new MatOfPoint2f();
-
-        // Undistort the corner points.
-        //
-        // Add extra iterations to be sure? This seems not to matter for this
-        // particular case but it's not a bad idea in general.
-        TermCriteria term = new TermCriteria(
-                TermCriteria.COUNT | TermCriteria.EPS, 40, 0.01);
-        Calib3d.undistortImagePoints(
-                srcCorners,
-                dstCorners,
-                i.mat(),
-                d.mat(),
-                term);
-        Point[] dstL = dstCorners.toArray();
-        double[] correctedCorners = new double[] { //
-                dstL[0].x, dstL[0].y, //
-                dstL[1].x, dstL[1].y, //
-                dstL[2].x, dstL[2].y, //
-                dstL[3].x, dstL[3].y };
-        return correctedCorners;
-    }
-
 }

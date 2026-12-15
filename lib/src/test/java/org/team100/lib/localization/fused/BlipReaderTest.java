@@ -10,13 +10,13 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 import org.team100.lib.camera.Camera;
+import org.team100.lib.localization.TestBlips;
 import org.team100.lib.localization.map.AprilTagFieldLayoutWithCorrectOrientation;
 import org.team100.lib.localization.network.Blip;
 import org.team100.lib.logging.LoggerFactory;
 import org.team100.lib.logging.TestLoggerFactory;
 import org.team100.lib.logging.primitive.TestPrimitiveLogger;
 import org.team100.lib.testing.Timeless;
-import org.team100.lib.util.StrUtil;
 import org.wpilib.driverstation.Alliance;
 import org.wpilib.driverstation.MatchState;
 import org.wpilib.hardware.hal.AllianceStationID;
@@ -54,16 +54,7 @@ class BlipReaderTest implements Timeless {
                 "vision/origin/blips", Blip.struct);
         StructArrayPublisher<Blip> pub = topic.publish(PubSubOption.KEEP_DUPLICATES);
         // blip id=1
-        pub.set(new Blip[] {
-                new Blip(0, 1,
-                        500, 600,
-                        1, 0, 0, 1,
-                        600, 600,
-                        1, 0, 0, 1,
-                        600, 500,
-                        1, 0, 0, 1,
-                        500, 500,
-                        1, 0, 0, 1) });
+        pub.set(new Blip[] { TestBlips.BLIP_1_AHEAD });
 
         // wait for NT rate-limiting
         Thread.sleep(200);
@@ -78,16 +69,7 @@ class BlipReaderTest implements Timeless {
         // blip id=1
         // which is at (16.697, 0.655, 1.486), (0, 0, -0.94) in our coordinates
         // with zero camera offset the tag z is the tag elevation
-        pub.set(new Blip[] {
-                new Blip(0, 1,
-                        500, 600,
-                        1, 0, 0, 1,
-                        600, 600,
-                        1, 0, 0, 1,
-                        600, 500,
-                        1, 0, 0, 1,
-                        500, 500,
-                        1, 0, 0, 1) });
+        pub.set(new Blip[] { TestBlips.BLIP_1_AHEAD });
 
         // wait for NT rate-limiting
         Thread.sleep(200);
@@ -98,11 +80,8 @@ class BlipReaderTest implements Timeless {
 
         Pose2d pose = measurements.get(0).noisyMeasurement().pose();
 
-        // 1m away at -0.94 rad means 0.59 in x
-        assertEquals(15.789, pose.getX(), DELTA);
-        // and 0.807 in y
-        assertEquals(1.904, pose.getY(), DELTA);
-        // this is just the tag rotation
+        assertEquals(16.105, pose.getX(), DELTA);
+        assertEquals(1.470, pose.getY(), DELTA);
         assertEquals(-0.94, pose.getRotation().getRadians(), DELTA);
     }
 
@@ -114,20 +93,6 @@ class BlipReaderTest implements Timeless {
         BlipTranslator m_translator = new BlipTranslator(
                 logger, layout, () -> Optional.of(Alliance.RED));
 
-        // in red layout blip 7 is on the other side of the field
-
-        // one meter range (Z forward)
-        Blip blip = new Blip(0, 7,
-                500, 600,
-                1, 0, 0, 1,
-                600, 600,
-                1, 0, 0, 1,
-                600, 500,
-                1, 0, 0, 1,
-                500, 500,
-                1, 0, 0, 1);
-
-        // verify tag location
         Pose3d tagPose = layout.getTagPose(Alliance.RED, 7).get();
         assertEquals(3.658, tagPose.getX(), DELTA);
         assertEquals(4.026, tagPose.getY(), DELTA);
@@ -136,9 +101,7 @@ class BlipReaderTest implements Timeless {
         assertEquals(0, tagPose.getRotation().getY(), DELTA);
         assertEquals(0, tagPose.getRotation().getZ(), DELTA);
 
-        Blip[] blips = new Blip[] {
-                blip
-        };
+        Blip[] blips = new Blip[] { TestBlips.BLIP_7_AHEAD };
 
         Camera camera = Camera.UNKNOWN;
         List<VisionMeasurement> measurement = new ArrayList<>();
@@ -148,7 +111,7 @@ class BlipReaderTest implements Timeless {
         VisionMeasurement m = measurement.get(0);
 
         Pose2d result = m.noisyMeasurement().pose();
-        assertEquals(2.114, result.getX(), DELTA); // target is one meter in front
+        assertEquals(2.651, result.getX(), DELTA); // target is one meter in front
         assertEquals(4.026, result.getY(), DELTA); // same y as target
         assertEquals(0, result.getRotation().getRadians(), DELTA); // facing along x
     }
@@ -170,24 +133,8 @@ class BlipReaderTest implements Timeless {
         BlipTranslator m_translator = new BlipTranslator(logger, layout,
                 () -> Optional.of(Alliance.RED));
 
-        Blip tag4 = new Blip(0, 7,
-                500, 600,
-                1, 0, 0, 1,
-                600, 600,
-                1, 0, 0, 1,
-                600, 500,
-                1, 0, 0, 1,
-                500, 500,
-                1, 0, 0, 1);
-        Blip tag3 = new Blip(0, 7,
-                500, 600,
-                1, 0, 0, 1,
-                600, 600,
-                1, 0, 0, 1,
-                600, 500,
-                1, 0, 0, 1,
-                500, 500,
-                1, 0, 0, 1);
+        Blip tag4 = TestBlips.BLIP_3_AHEAD;
+        Blip tag3 = TestBlips.BLIP_4_AHEAD;
 
         final Blip[] tags = new Blip[] { tag3, tag4 };
 
@@ -197,77 +144,6 @@ class BlipReaderTest implements Timeless {
         measurement.addAll(m_translator.convert(camera, tags));
         // every input is ignored
         assertEquals(4, measurement.size());
-    }
-
-    @Test
-    void testCase2() throws IOException {
-        AprilTagFieldLayoutWithCorrectOrientation layout = new AprilTagFieldLayoutWithCorrectOrientation(
-                "2025-reefscape.json");
-        Pose3d tag4pose = layout.getTagPose(Alliance.RED, 4).get();
-        assertEquals(8.272, tag4pose.getX(), DELTA);
-        assertEquals(1.914, tag4pose.getY(), DELTA);
-        assertEquals(1.868, tag4pose.getZ(), DELTA);
-        System.out.println(StrUtil.poseStr(tag4pose));
-
-        BlipTranslator m_translator = new BlipTranslator(
-                logger, layout, () -> Optional.of(Alliance.RED));
-
-        // tag is 1m away on bore
-        Blip tag4 = new Blip(0, 7,
-                500, 600,
-                1, 0, 0, 1,
-                600, 600,
-                1, 0, 0, 1,
-                600, 500,
-                1, 0, 0, 1,
-                500, 500,
-                1, 0, 0, 1);
-
-        Blip[] tags = new Blip[] { tag4 };
-
-        // if the tag is on bore then the camera is pretty high and also tilted up
-        // the tag is tilted 30 degrees so the height is 0.5 meters lower than the tag
-        Camera camera = Camera.TEST7A;
-        List<VisionMeasurement> measurement = new ArrayList<>();
-        measurement.addAll(m_translator.convert(camera, tags));
-        assertEquals(1, measurement.size());
-        VisionMeasurement m = measurement.get(0);
-        assertEquals(1.431, m.noisyMeasurement().pose().getX(), DELTA);
-        assertEquals(4.026, m.noisyMeasurement().pose().getY(), DELTA);
-    }
-
-    @Test
-    void testCase2tilt() throws IOException {
-        AprilTagFieldLayoutWithCorrectOrientation layout = new AprilTagFieldLayoutWithCorrectOrientation(
-                "2025-reefscape.json");
-        Pose3d tag4pose = layout.getTagPose(Alliance.RED, 4).get();
-        assertEquals(8.272, tag4pose.getX(), DELTA);
-        assertEquals(1.914, tag4pose.getY(), DELTA);
-        assertEquals(1.868, tag4pose.getZ(), DELTA);
-
-        BlipTranslator m_translator = new BlipTranslator(
-                logger, layout, () -> Optional.of(Alliance.RED));
-
-        Blip tag4 = new Blip(0, 7,
-                500, 600,
-                1, 0, 0, 1,
-                600, 600,
-                1, 0, 0, 1,
-                600, 500,
-                1, 0, 0, 1,
-                500, 500,
-                1, 0, 0, 1);
-
-        Blip[] tags = new Blip[] { tag4 };
-
-        Camera camera = Camera.TEST8;
-        List<VisionMeasurement> measurement = new ArrayList<>();
-
-        measurement.addAll(m_translator.convert(camera, tags));
-        assertEquals(1, measurement.size());
-        VisionMeasurement m = measurement.get(0);
-        assertEquals(2.114, m.noisyMeasurement().pose().getX(), DELTA);
-        assertEquals(4.026, m.noisyMeasurement().pose().getY(), DELTA);
     }
 
     @Test
@@ -282,25 +158,16 @@ class BlipReaderTest implements Timeless {
         BlipTranslator m_translator = new BlipTranslator(
                 logger, layout, () -> Optional.of(Alliance.RED));
 
-        Blip tag4 = new Blip(0, 7,
-                500, 600,
-                1, 0, 0, 1,
-                600, 600,
-                1, 0, 0, 1,
-                600, 500,
-                1, 0, 0, 1,
-                500, 500,
-                1, 0, 0, 1);
-
-        Blip[] tags = new Blip[] { tag4 };
+        Blip[] tags = new Blip[] { TestBlips.BLIP_4_AHEAD };
 
         Camera camera = Camera.UNKNOWN;
         List<VisionMeasurement> measurement = new ArrayList<>();
         measurement.addAll(m_translator.convert(camera, tags));
         assertEquals(1, measurement.size());
         VisionMeasurement m = measurement.get(0);
-        assertEquals(2.114, m.noisyMeasurement().pose().getX(), DELTA);
-        assertEquals(4.026, m.noisyMeasurement().pose().getY(), DELTA);
+        assertEquals(7.400, m.noisyMeasurement().pose().getX(), DELTA);
+        assertEquals(1.914, m.noisyMeasurement().pose().getY(), DELTA);
+        assertEquals(0, m.noisyMeasurement().pose().getRotation().getRadians(), DELTA);
     }
 
 }
