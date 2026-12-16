@@ -1,5 +1,7 @@
 package org.team100.lib.localization.network;
 
+import org.wpilib.math.geometry.Translation2d;
+
 /**
  * Mirrors raspberry_pi Blip.
  * 
@@ -91,6 +93,16 @@ public class Blip {
         this.c312 = c312;
         this.c321 = c321;
         this.c322 = c322;
+    }
+
+    /** Translation of each corner, normalized, undistorted. */
+    public Translation2d[] pixels() {
+        return new Translation2d[] {
+                new Translation2d(x0, y0),
+                new Translation2d(x1, y1),
+                new Translation2d(x2, y2),
+                new Translation2d(x3, y3)
+        };
     }
 
     /**

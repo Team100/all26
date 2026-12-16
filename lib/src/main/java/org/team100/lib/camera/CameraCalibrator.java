@@ -5,7 +5,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
-import org.team100.lib.localization.network.BlipWithCorners;
+import org.team100.lib.localization.network.Blip;
 import org.team100.lib.logging.Level;
 import org.team100.lib.logging.LoggerFactory;
 import org.team100.lib.logging.LoggerFactory.DoubleLogger;
@@ -44,7 +44,7 @@ public class CameraCalibrator {
      * The solver needs whole frames at once, so the value is just a list of
      * records.
      */
-    private final Map<Camera, List<CameraReader.Record<BlipWithCorners>>> m_queue;
+    private final Map<Camera, List<CameraReader.Record<Blip>>> m_queue;
     /**
      * The latest time seen so far, per camera
      */
@@ -69,7 +69,7 @@ public class CameraCalibrator {
      * Non-null when the calibrator is active, to avoid subscribing to many NT
      * updates unnecessarily.
      */
-    private CameraReader<BlipWithCorners> m_reader;
+    private CameraReader<Blip> m_reader;
 
     public CameraCalibrator(LoggerFactory parent) {
         m_log = parent.type(this);
@@ -120,8 +120,8 @@ public class CameraCalibrator {
     // // Start polling for new camera input.
     // m_reader = new CameraReader<>(
     // "vision",
-    // "blips_with_corners",
-    // StructBuffer.create(BlipWithCorners.struct),
+    // "blips",
+    // StructBuffer.create(Blip.struct),
     // 50);
     // } else {
     // // Stop polling when the command ends.
@@ -146,8 +146,8 @@ public class CameraCalibrator {
             m_estimate.clear();
             m_reader = new CameraReader<>(
                     "vision",
-                    "blips_with_corners",
-                    StructBuffer.create(BlipWithCorners.struct));
+                    "blips",
+                    StructBuffer.create(Blip.struct));
             return true;
         } else {
             // currently enabled
@@ -168,26 +168,26 @@ public class CameraCalibrator {
     private void read() {
         // Each record is a frame, this list should contain many frames from each
         // camera, in arbitrary order.
-        List<CameraReader.Record<BlipWithCorners>> records = m_reader.getRecords();
-        for (CameraReader.Record<BlipWithCorners> record : records) {
-            BlipWithCorners[] allBlips = record.values();
+        List<CameraReader.Record<Blip>> records = m_reader.getRecords();
+        for (CameraReader.Record<Blip> record : records) {
+            Blip[] allBlips = record.values();
             if (allBlips.length == 0)
                 continue;
             Camera camera = record.camera();
             double time = m_time.computeIfAbsent(camera, (c) -> 0.0);
-            double frameTime = allBlips[0].getTimestampSec();
+            double frameTime = (double) allBlips[0].timestamp / 1e6;
             // skip frames that are too soon after the last accepted frame,
             // so that the targets are in different positions.
             if (frameTime < time + 0.5)
                 continue;
             m_time.put(camera, frameTime);
 
-            List<CameraReader.Record<BlipWithCorners>> recordList = m_queue.computeIfAbsent(
+            List<CameraReader.Record<Blip>> recordList = m_queue.computeIfAbsent(
                     camera, c -> new ArrayList<>());
             // Filter the list to only include calibration target tags.
-            List<BlipWithCorners> values = new ArrayList<>();
-            for (BlipWithCorners blip : allBlips) {
-                if (blip.getId() >= 100) {
+            List<Blip> values = new ArrayList<>();
+            for (Blip blip : allBlips) {
+                if (blip.id >= 100) {
                     values.add(blip);
                     if (DEBUG)
                         System.out.printf("blip %s\n", blip);
@@ -195,7 +195,7 @@ public class CameraCalibrator {
             }
             if (values.size() > 0) {
                 recordList.add(new CameraReader.Record<>(
-                        camera, values.toArray(BlipWithCorners[]::new)));
+                        camera, values.toArray(Blip[]::new)));
             }
         }
     }
@@ -204,10 +204,10 @@ public class CameraCalibrator {
      * For any queues that are full enough, run the solver and publish the output.
      */
     private void solve() {
-        for (Map.Entry<Camera, List<CameraReader.Record<BlipWithCorners>>> perCam : m_queue.entrySet()) {
+        for (Map.Entry<Camera, List<CameraReader.Record<Blip>>> perCam : m_queue.entrySet()) {
             Camera camera = perCam.getKey();
             LoggerFactory loggerFactory = m_log.name(camera.name());
-            List<CameraReader.Record<BlipWithCorners>> records = perCam.getValue();
+            List<CameraReader.Record<Blip>> records = perCam.getValue();
 
             IntLogger qLog = m_log_queued.computeIfAbsent(camera,
                     c -> loggerFactory.intLogger(Level.COMP, "queued"));

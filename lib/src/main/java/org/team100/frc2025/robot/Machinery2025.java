@@ -21,8 +21,8 @@ import org.team100.lib.localization.fused.OdometryEstimator;
 import org.team100.lib.localization.fused.UpdatedEstimate;
 import org.team100.lib.localization.map.FieldSymmetry;
 import org.team100.lib.localization.map.FieldTagMap;
+import org.team100.lib.localization.simulation.BlipSimulator;
 import org.team100.lib.localization.simulation.GroundTruth;
-import org.team100.lib.localization.simulation.SimulatedTagCornerDetector;
 import org.team100.lib.localization.simulation.StateError;
 import org.team100.lib.localization.visualization.AprilTagVisualizer;
 import org.team100.lib.logging.LoggerFactory;
@@ -161,7 +161,7 @@ public class Machinery2025 {
         if (RobotBase.isSimulation()) {
             m_groundTruth = new GroundTruth(m_swerveKinodynamics, m_modules);
             new RobotPoseVisualization(fieldLogger, m_groundTruth::get, "ground truth");
-            SimulatedTagCornerDetector.get(layout::all, m_groundTruth::get);
+            BlipSimulator.get(layout::all, m_groundTruth::get);
             SimulatedTargetWriter.get(symmetry, m_groundTruth::get);
             new StateError(logger, m_groundTruth::get, () -> m_drive.getState(Takt.get()));
         } else {

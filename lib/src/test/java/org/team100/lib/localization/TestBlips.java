@@ -7,13 +7,35 @@ public class TestBlips {
     /** id 1, one meter ahead */
     public static final Blip BLIP_1_AHEAD = new Blip(0,
             1,
-            -0.082f, 0.082f,
+            -0.08255f, 0.08255f,
             1e-6f, 0, 0, 1e-6f,
-            0.082f, 0.082f,
+            0.08255f, 0.08255f,
             1e-6f, 0, 0, 1e-6f,
-            0.082f, -0.082f,
+            0.08255f, -0.08255f,
             1e-6f, 0, 0, 1e-6f,
-            -0.082f, -0.082f,
+            -0.08255f, -0.08255f,
+            1e-6f, 0, 0, 1e-6f);
+
+    public static final Blip BLIP_1_OBLIQUE = new Blip(0,
+            1,
+            -0.1f, 0.1f,
+            1e-6f, 0, 0, 1e-6f,
+            0.06f, 0.06f,
+            1e-6f, 0, 0, 1e-6f,
+            0.06f, -0.06f,
+            1e-6f, 0, 0, 1e-6f,
+            -0.1f, -0.1f,
+            1e-6f, 0, 0, 1e-6f);
+
+    public static final Blip BLIP_1_OBLIQUE_2 = new Blip(0,
+            1,
+            -0.1f, 0.1f,
+            1e-6f, 0, 0, 1e-6f,
+            0.1f, 0.1f,
+            1e-6f, 0, 0, 1e-6f,
+            0.06f, -0.06f,
+            1e-6f, 0, 0, 1e-6f,
+            -0.06f, -0.06f,
             1e-6f, 0, 0, 1e-6f);
 
     /** id 3, one meter ahead */

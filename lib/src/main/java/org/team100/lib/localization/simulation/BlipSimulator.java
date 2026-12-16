@@ -4,25 +4,19 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Random;
 import java.util.function.DoubleFunction;
-import java.util.function.DoubleSupplier;
+import java.util.function.Supplier;
 
 import org.team100.lib.camera.Camera;
 import org.team100.lib.camera.Offset;
+import org.team100.lib.coherence.Cache;
 import org.team100.lib.coherence.Takt;
 import org.team100.lib.experiments.Experiment;
 import org.team100.lib.experiments.Experiments;
-import org.team100.lib.geometry.GeometryUtil;
-import org.team100.lib.geometry.Metrics;
-import org.team100.lib.localization.map.AprilTagFieldLayoutWithCorrectOrientation;
+import org.team100.lib.localization.map.FieldTag100;
 import org.team100.lib.localization.network.Blip;
 import org.team100.lib.state.StateSE2;
-import org.team100.lib.uncertainty.IsotropicNoiseSE2;
-import org.team100.lib.uncertainty.VisionNoise;
-import org.wpilib.driverstation.Alliance;
-import org.wpilib.driverstation.MatchState;
 import org.wpilib.framework.RobotBase;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Pose3d;
@@ -41,17 +35,12 @@ import org.wpilib.networktables.StructArrayPublisher;
  * This uses a separate client NT instance, so there will be weird delays due to
  * NT rate-limiting -- these are realistic and so should be handled correctly.
  * 
- * TODO: I made the mistake of modeling *error* as *noise* in this class, which
- * is wrong.
+ * Self-updates through cache.
  * 
- * The cameras have pretty low noise and pretty high repeatability but also
- * nontrivial error.
- * 
- * So fix that.
+ * TODO: add "error" here, but not using gaussian noise.
  */
 public class BlipSimulator {
     private static final boolean DEBUG = false;
-    private static final boolean PUBLISH_DEBUG = false;
     // these are the extents of the normalized image coordinates
     // i.e. in WPILib coordinates this would be Y/X and Z/X.
     // our real cameras can see horizontally to about
@@ -70,14 +59,7 @@ public class BlipSimulator {
     private static final double MEAN_DELAY = 0.085;
     private static final double STDEV_DELAY = 0.02;
 
-    /**
-     * This is an awful hack that scales the "accuracy" from Wang2016 to obtain a
-     * "noise" level.
-     * TODO: measure the actual (low) noise, and model the accuracy correctly here.
-     */
-    private static final double NOISE_RATIO = 0.25;
-
-    private final AprilTagFieldLayoutWithCorrectOrientation m_layout;
+    private final Supplier<Iterable<FieldTag100>> m_tags;
     /** Estimate for the given timestamp in seconds */
     private final DoubleFunction<StateSE2> m_history;
 
@@ -88,23 +70,24 @@ public class BlipSimulator {
     private final CornersFromPose m_corners;
 
     /**
-     * 
-     * @param cameras
-     * @param layout
+     * @param cameras all the cameras that exist
+     * @param tags    source of iterables of tags that exist. The expectation is
+     *                that some of the list may change between updates, e.g. for
+     *                moveable targets.
      * @param history pose history by timestamp (sec)
      */
     public BlipSimulator(
-            List<Camera> cameras,
-            AprilTagFieldLayoutWithCorrectOrientation layout,
+            Iterable<Camera> cameras,
+            Supplier<Iterable<FieldTag100>> tags,
             DoubleFunction<StateSE2> history) {
-        m_layout = layout;
+        m_tags = tags;
         m_history = history;
         m_publishers = new HashMap<>();
         // Use a separate instance so that the timestamps are written realistically.
         m_inst = NetworkTableInstance.create();
         // This is a client just like the camera is a client.
         m_inst.setServer("localhost");
-        m_inst.startClient("SimulatedTagDetector");
+        m_inst.startClient("BlipSimulator");
         m_rand = new Random();
         // std dev of pixel noise is around 1/f
         m_corners = new CornersFromPose(() -> m_rand.nextGaussian(0, 1e-3));
@@ -117,10 +100,12 @@ public class BlipSimulator {
                     m_inst.getStructArrayTopic(
                             name, Blip.struct).publish(PubSubOption.KEEP_DUPLICATES));
         }
+        // update repeatedly
+        Cache.ofSideEffect(this::run);
     }
 
     public static BlipSimulator get(
-            AprilTagFieldLayoutWithCorrectOrientation layout, DoubleFunction<StateSE2> history) {
+            Supplier<Iterable<FieldTag100>> layout, DoubleFunction<StateSE2> history) {
         return new BlipSimulator(
                 List.of(Camera.SIM0, Camera.SIM1, Camera.SIM2, Camera.SIM3),
                 layout,
@@ -132,101 +117,104 @@ public class BlipSimulator {
             // Real robot, but without simulated cameras.
             return;
         }
-        if (DEBUG)
-            System.out.println("simulated tag detector");
-        Optional<Alliance> opt = MatchState.getAlliance();
-        if (opt.isEmpty())
-            return;
 
-        // fetch the pose from a little while ago
-        double actualDelay = MEAN_DELAY + m_rand.nextGaussian() * STDEV_DELAY;
-        double timestampS = Takt.get() - actualDelay;
-        Pose2d pose = m_history.apply(timestampS).pose();
-
-        // Use exactly the history lookup timestamp.
-        long time = (long) (timestampS * 1000000.0);
-
-        Pose3d robotPose3d = new Pose3d(pose);
-        if (DEBUG) {
-            System.out.printf("robot pose X %6.2f Y %6.2f Z %6.2f R %6.2f P %6.2f Y %6.2f \n",
-                    robotPose3d.getTranslation().getX(), robotPose3d.getTranslation().getY(),
-                    robotPose3d.getTranslation().getZ(), robotPose3d.getRotation().getX(),
-                    robotPose3d.getRotation().getY(), robotPose3d.getRotation().getZ());
-        }
+        // Loop through all cameras.
         for (Map.Entry<Camera, StructArrayPublisher<Blip>> entry : m_publishers.entrySet()) {
             Camera camera = entry.getKey();
             StructArrayPublisher<Blip> publisher = entry.getValue();
 
-            List<Blip> blips = new ArrayList<>();
-            Transform3d cameraOffset = Offset.get(camera).offset();
-            Pose3d cameraPose3d = robotPose3d.plus(cameraOffset);
-            Alliance alliance = opt.get();
+            // Each camera gets a slightly different timestamp.
+            double timestampS = getTimestampS();
 
-            for (int tagId = 1; tagId <= m_layout.size(alliance); ++tagId) {
-                if (DEBUG) {
-                    System.out.printf("alliance %s camera %12s ", alliance.name(), camera.name());
-                }
-                Pose3d tagPose = m_layout.getTagPose(alliance, tagId).get();
-                if (DEBUG) {
-                    System.out.printf("tag id: %2d tag pose: X %6.2f Y %6.2f Z %6.2f R %6.2f P %6.2f Y %6.2f ",
-                            tagId, tagPose.getTranslation().getX(), tagPose.getTranslation().getY(),
-                            tagPose.getTranslation().getZ(), tagPose.getRotation().getX(), tagPose.getRotation().getY(),
-                            tagPose.getRotation().getZ());
-                }
-                Transform3d tagInCamera = tagInCamera(
-                        () -> m_rand.nextGaussian(), cameraPose3d, tagPose);
+            // Global camera pose for that timestamp.
+            Pose3d cameraPose = cameraPose(camera, timestampS);
 
-                if (visible(tagInCamera)) {
-                    // publish it
-                    if (DEBUG) {
-                        System.out.print("VISIBLE ");
-                    }
+            // The set of all tags that exist, and maybe can be seen.
+            Iterable<FieldTag100> tags = m_tags.get();
 
-                    double[] corners = m_corners.corners(GeometryUtil.xForwardToZForward(tagInCamera));
-                    if (corners == null) {
-                        // at least one corner is out of view, skip this one.
-                        continue;
-                    }
-                    float[] c = tofloat(corners);
-                    // TODO: covariances need normalized.
-                    blips.add(new Blip(
-                            time,
-                            tagId,
-                            c[0], c[1],
-                            1e-6f, 0, 0, 1e-6f,
-                            c[2], c[3],
-                            1e-6f, 0, 0, 1e-6f,
-                            c[4], c[5],
-                            1e-6f, 0, 0, 1e-6f,
-                            c[6], c[7],
-                            1e-6f, 0, 0, 1e-6f));
-                } else {
-                    // ignore it
-                    if (DEBUG) {
-                        System.out.print(" . ");
-                    }
-                }
-                if (DEBUG) {
-                    System.out.printf("camera: X %6.2f Y %6.2f Z %6.2f R %6.2f P %6.2f Y %6.2f",
-                            cameraOffset.getTranslation().getX(), cameraOffset.getTranslation().getY(),
-                            cameraOffset.getTranslation().getZ(), cameraOffset.getRotation().getX(),
-                            cameraOffset.getRotation().getY(), cameraOffset.getRotation().getZ());
-                    Translation3d tagTranslationInCamera = tagInCamera.getTranslation();
-                    Rotation3d tagRotationInCamera = tagInCamera.getRotation();
-                    System.out.printf(" tag in camera: X %6.2f Y %6.2f Z %6.2f  R %6.2f P %6.2f Y %6.2f\n",
-                            tagTranslationInCamera.getX(), tagTranslationInCamera.getY(),
-                            tagTranslationInCamera.getZ(), tagRotationInCamera.getX(), tagRotationInCamera.getY(),
-                            tagRotationInCamera.getZ());
-                }
-            }
+            // A blip for each visible tag.
+            List<Blip> blips = getBlips(timestampS, camera, cameraPose, tags);
 
-            publisher.set(
-                    blips.toArray(new Blip[0]));
-            if (PUBLISH_DEBUG) {
-                System.out.printf("%s\n", blips);
-            }
+            // Publish everything this camera sees.
+            publisher.set(blips.toArray(Blip[]::new));
+
         }
+        // Publish immediately
         m_inst.flush();
+    }
+
+    private Pose3d cameraPose(Camera camera, double timestampS) {
+        // The robot pose from a little while ago.
+        Pose2d pose = m_history.apply(timestampS).pose();
+        Pose3d worldToRobot = new Pose3d(pose);
+
+        // z-bore camera pose relative to robot
+        Transform3d robotToCamera = Offset.get(camera).offset();
+
+        // Apply camera offset to robot pose to get global camera pose.
+        return worldToRobot.plus(robotToCamera);
+    }
+
+    /**
+     * A timestamp from a little while ago, with noise. The delay and noise are
+     * about the same as what a real camera does.
+     */
+    private double getTimestampS() {
+        double actualDelay = MEAN_DELAY + m_rand.nextGaussian() * STDEV_DELAY;
+        return Takt.get() - actualDelay;
+    }
+
+    /** For each tag, maybe make a blip */
+    private List<Blip> getBlips(
+            double timestampS,
+            Camera camera,
+            Pose3d worldToCamera,
+            Iterable<FieldTag100> tags) {
+        // Use exactly the history lookup timestamp in the blip payload.
+        long timeUs = (long) (timestampS * 1000000.0);
+        List<Blip> blips = new ArrayList<>();
+        // Loop through all tags.
+        for (FieldTag100 tag : tags) {
+            // Blip exists if the tag is visible.
+            Blip blip = tagToBlip(timeUs, camera, worldToCamera, tag);
+            if (blip == null)
+                continue;
+            blips.add(blip);
+        }
+        return blips;
+    }
+
+    /** Return a blip for this tag, if it is visible. */
+    private Blip tagToBlip(
+            long timeUs,
+            Camera camera,
+            Pose3d cameraPose3d,
+            FieldTag100 tag) {
+        // transform from z-bore-in-world to x-out-of-page-in-world.
+        Transform3d cameraToTag = tagInCamera(cameraPose3d, tag);
+        if (!visible(cameraToTag)) {
+            // Failed the tag-pose checks.
+            return null;
+        }
+        double[] corners = m_corners.corners(cameraPose3d, tag);
+        if (corners == null) {
+            // At least one corner is outside the camera FOV.
+            return null;
+        }
+        float[] c = tofloat(corners);
+
+        return new Blip(
+                timeUs,
+                tag.getID(),
+                c[0], c[1],
+                1e-6f, 0, 0, 1e-6f,
+                c[2], c[3],
+                1e-6f, 0, 0, 1e-6f,
+                c[4], c[5],
+                1e-6f, 0, 0, 1e-6f,
+                c[6], c[7],
+                1e-6f, 0, 0, 1e-6f);
+
     }
 
     float[] tofloat(double[] d) {
@@ -238,47 +226,24 @@ public class BlipSimulator {
     }
 
     /**
-     * Return the transform from the camera pose to the tag pose.
+     * Return the transform from the z-bore world-relative camera pose to the
+     * x-out-of-the-page world-relative tag pose.
      * 
-     * This is the normal "x-forward" WPI style.
-     * 
-     * New! Includes noise.
-     * 
-     * @param rand         should supply nextGaussian. Doublesupplier for
-     *                     deterministic testing. supply Random.nextGaussian for
-     *                     simulation, or 0 for real robot.
-     * @param cameraPose3d derived from ground-truth pose estimator
-     * @param tagPose      canonical tag pose on the field
+     * So, e.g. the translation of a tag on bore will have only a z component,
+     * and a tag in the "usual" orientation in front of the camera will have a
+     * rotation equal to Offset.TAG, which is three rotations, to transform the
+     * camera x (towards the right in the camera frame) to the tag x (towards the
+     * camera in the camera frame).
+     *
+     * @param camera derived from ground-truth pose estimator, this is the
+     *               true pose of the camera, with +z bore.
+     * @param tag
      */
-    static Transform3d tagInCamera(
-            DoubleSupplier rand, Pose3d cameraPose3d, Pose3d tagPose) {
-        Transform3d tagInCamera = new Transform3d(cameraPose3d, tagPose);
-        IsotropicNoiseSE2 n = VisionNoise.get(
-                tagInCamera.getTranslation().getNorm(),
-                Metrics.offAxisAngleRad(tagInCamera));
-        Translation3d t = tagInCamera.getTranslation();
-        Translation3d tnoise = new Translation3d(
-                n.cartesian() * rand.getAsDouble(),
-                n.cartesian() * rand.getAsDouble(),
-                0)
-                .times(NOISE_RATIO);
-        // We really only have XY noise.
-        t = t.plus(tnoise);
-        // t = new Translation3d(
-        // t.getX() + n.cartesian() * rand.getAsDouble(),
-        // t.getY() + n.cartesian() * rand.getAsDouble(),
-        // t.getZ() + n.cartesian() * rand.getAsDouble());
-        Rotation3d r = tagInCamera.getRotation();
-        // We really only have yaw noise.
-        Rotation3d rnoise = new Rotation3d(
-                0, 0, n.rotation() * rand.getAsDouble())
-                .times(NOISE_RATIO);
-        r = r.rotateBy(rnoise);
-        // r = new Rotation3d(
-        // r.getX() + n.rotation() * rand.getAsDouble(),
-        // r.getY() + n.rotation() * rand.getAsDouble(),
-        // r.getZ() + n.rotation() * rand.getAsDouble());
-        return new Transform3d(t, r);
+    static Transform3d tagInCamera(Pose3d cameraPose3d, FieldTag100 tag) {
+        // +x out of the page, relative to world
+        Pose3d tagPose = tag.getPose();
+        // z-bore camera to +x-out-of-page tag.
+        return new Transform3d(cameraPose3d, tagPose);
     }
 
     /**
@@ -286,15 +251,15 @@ public class BlipSimulator {
      */
     static boolean inFront(Transform3d tagInCamera) {
         Translation3d tagTranslationInCamera = tagInCamera.getTranslation();
-        double x = tagTranslationInCamera.getX();
-        if (x < 0) {
+        double z = tagTranslationInCamera.getZ();
+        if (z < 0) {
             if (DEBUG) {
-                System.out.printf("   behind (%6.2f) ", x);
+                System.out.printf("   behind (%6.2f) ", z);
             }
             return false;
         }
         if (DEBUG) {
-            System.out.printf(" in front (%6.2f) ", x);
+            System.out.printf(" in front (%6.2f) ", z);
         }
         return true;
     }
@@ -308,7 +273,7 @@ public class BlipSimulator {
     static boolean facing(Transform3d tagInCamera) {
         Translation3d tagTranslationInCamera = tagInCamera.getTranslation();
         Rotation3d tagRotationInCamera = tagInCamera.getRotation();
-        Translation3d normal = new Translation3d(1, 0, 0);
+        Translation3d normal = new Translation3d(-1, 0, 0);
         // this points "into the page" of the tag
         Translation3d rotatedNormal = normal.rotateBy(tagRotationInCamera);
         Vector<N3> rotatedNormalVector = rotatedNormal.toVector();
@@ -339,8 +304,8 @@ public class BlipSimulator {
      */
     static boolean inFOV(Transform3d tagInCamera) {
         Translation3d tagTranslationInCamera = tagInCamera.getTranslation();
-        double xpp = -1.0 * tagTranslationInCamera.getY() / tagTranslationInCamera.getX();
-        double ypp = -1.0 * tagTranslationInCamera.getZ() / tagTranslationInCamera.getX();
+        double xpp = -1.0 * tagTranslationInCamera.getX() / tagTranslationInCamera.getZ();
+        double ypp = -1.0 * tagTranslationInCamera.getY() / tagTranslationInCamera.getZ();
         if (Math.abs(xpp) < HFOV && Math.abs(ypp) < VFOV) {
             if (DEBUG) {
                 System.out.printf("  FOV IN xpp %6.2f ypp %6.2f ", xpp, ypp);
@@ -356,8 +321,8 @@ public class BlipSimulator {
 
     static boolean closeEnough(Transform3d tagInCamera) {
         Translation3d tagTranslationInCamera = tagInCamera.getTranslation();
-        double x = tagTranslationInCamera.getX();
-        return (x <= MAX_RANGE_M);
+        double norm = tagTranslationInCamera.getNorm();
+        return (norm <= MAX_RANGE_M);
     }
 
     static boolean visible(Transform3d tagInCamera) {

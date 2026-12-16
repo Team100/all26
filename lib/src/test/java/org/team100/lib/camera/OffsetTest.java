@@ -63,10 +63,10 @@ public class OffsetTest {
                 0, 0, 1, //
                 -1, 0, 0, //
                 0, -1, 0)), Offset.FIX.getRotation());
-        Rotation3d inCam = new Rotation3d(0, 0, Math.PI / 4).rotateBy(Offset.TAG);
+        Rotation3d tagInCamera = new Rotation3d(0, 0, Math.PI / 4).rotateBy(Offset.TAG);
         // Rotation3d inCam = Offset.TAG.rotateBy(new Rotation3d(0, Math.PI / 4, 0));
         if (DEBUG)
-            System.out.println(inCam.toMatrix());
+            System.out.println(tagInCamera.toMatrix());
     }
 
     @Test
@@ -101,7 +101,7 @@ public class OffsetTest {
             // median reprojection error is, indeed, about 0.5.
             // This has no effect on the solution (since there is just one kind
             // of factor and no actual noise), it just affects the estimated sigma.
-            shared_ptr<Isotropic> px_noise = Isotropic.Sigma(2, 0.5);
+            shared_ptr<Isotropic> px_noise = Isotropic.Sigma(2, 5e-4);
 
             Values values = new Values();
             values.insert(pose0, pose_prior);

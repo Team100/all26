@@ -71,8 +71,8 @@ public class BlipTranslator {
         for (int i = 0; i < blips.length; ++i) {
             Blip blip = blips[i];
 
-            int id = blip.getId();
-            double blipTimeSec = blip.getTimestampSec();
+            int id = blip.id;
+            double blipTimeSec = (double) blip.timestamp / 1e6;
             Optional<Pose3d> tagInFieldOpt = m_layout.getTagPose(id);
             if (!tagInFieldOpt.isPresent()) {
                 // This can happen when using the calibration target.
@@ -82,10 +82,9 @@ public class BlipTranslator {
             Pose3d tagInField = tagInFieldOpt.get();
 
             // Camera-to-tag.
-            Transform3d cameraToTag = m_estimator.pose(camera, blip);
+            Transform3d cameraToTag = m_estimator.pose(blip);
             if (DEBUG)
-                System.out.printf("camera to tag: %s\n", StrUtil.toStr(cameraToTag));            if (DEBUG)
-                System.out.printf("cameraToTag %s\n", cameraToTag);
+                System.out.printf("camera to tag: %s\n", StrUtil.toStr(cameraToTag));
 
             if (i == 0) {
                 // Only log the first tag seen; for calibration we really only see one.

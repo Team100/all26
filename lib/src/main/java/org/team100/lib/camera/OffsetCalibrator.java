@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Map;
 
 import org.team100.lib.localization.map.FieldTag100;
-import org.team100.lib.localization.network.BlipWithCorners;
+import org.team100.lib.localization.network.Blip;
 import org.team100.lib.logging.Level;
 import org.team100.lib.logging.LoggerFactory;
 import org.team100.lib.logging.LoggerFactory.DoubleLogger;
@@ -51,7 +51,7 @@ public class OffsetCalibrator {
      * multiple sightings ("blips") of the combination, so this queue accumulates a
      * list of blips for each (camera, tag) combination.
      */
-    private final Map<Camera, Map<Integer, List<BlipWithCorners>>> m_queue;
+    private final Map<Camera, Map<Integer, List<Blip>>> m_queue;
     /**
      * For each camera, for each tag, log the noisy transform.
      */
@@ -68,7 +68,7 @@ public class OffsetCalibrator {
      * Non-null when the calibrator is active, to avoid subscribing to many NT
      * updates unnecessarily.
      */
-    private CameraReader<BlipWithCorners> m_reader;
+    private CameraReader<Blip> m_reader;
 
     public OffsetCalibrator(LoggerFactory parent) {
         m_log = parent.type(this);
@@ -114,8 +114,8 @@ public class OffsetCalibrator {
     // // Start polling for new camera input.
     // m_reader = new CameraReader<>(
     // "vision",
-    // "blips_with_corners",
-    // StructBuffer.create(BlipWithCorners.struct),
+    // "blips",
+    // StructBuffer.create(Blip.struct),
     // 50);
     // } else {
     // // Stop polling.
@@ -136,8 +136,8 @@ public class OffsetCalibrator {
             // should enable
             m_reader = new CameraReader<>(
                     "vision",
-                    "blips_with_corners",
-                    StructBuffer.create(BlipWithCorners.struct));
+                    "blips",
+                    StructBuffer.create(Blip.struct));
             return true;
         } else {
             // currently enabled
@@ -159,20 +159,20 @@ public class OffsetCalibrator {
      * each.
      */
     private void read() {
-        List<CameraReader.Record<BlipWithCorners>> records = m_reader.getRecords();
-        for (CameraReader.Record<BlipWithCorners> record : records) {
+        List<CameraReader.Record<Blip>> records = m_reader.getRecords();
+        for (CameraReader.Record<Blip> record : records) {
             Camera camera = record.camera();
-            BlipWithCorners[] blips = record.values();
+            Blip[] blips = record.values();
 
-            Map<Integer, List<BlipWithCorners>> camQueue = m_queue.computeIfAbsent(
+            Map<Integer, List<Blip>> camQueue = m_queue.computeIfAbsent(
                     camera, (c) -> new HashMap<>());
             for (int i = 0; i < blips.length; ++i) {
-                BlipWithCorners blip = blips[i];
-                int tagId = blip.getId();
+                Blip blip = blips[i];
+                int tagId = blip.id;
                 // ignore the calibration target tags (since there are so many).
                 if (tagId >= 100)
                     continue;
-                List<BlipWithCorners> camTagList = camQueue.computeIfAbsent(
+                List<Blip> camTagList = camQueue.computeIfAbsent(
                         tagId, x -> new ArrayList<>());
                 camTagList.add(blip);
             }
@@ -183,15 +183,15 @@ public class OffsetCalibrator {
      * For any queues that are full enough, run the solver and publish the output.
      */
     private void solve() {
-        for (Map.Entry<Camera, Map<Integer, List<BlipWithCorners>>> perCam : m_queue.entrySet()) {
+        for (Map.Entry<Camera, Map<Integer, List<Blip>>> perCam : m_queue.entrySet()) {
             Camera camera = perCam.getKey();
-            for (Map.Entry<Integer, List<BlipWithCorners>> perTag : perCam.getValue().entrySet()) {
+            for (Map.Entry<Integer, List<Blip>> perTag : perCam.getValue().entrySet()) {
                 int tagId = perTag.getKey();
-                List<BlipWithCorners> blips = perTag.getValue();
+                List<Blip> blips = perTag.getValue();
                 if (blips.size() < BLIPS_PER_SOLVE)
                     continue;
                 // There are enough blips to run the solver.
-                GtsamOffsetSolver.Result result = m_solver.solve(camera, blips);
+                GtsamOffsetSolver.Result result = m_solver.solve(blips);
                 perTag.getValue().clear();
 
                 // Log the results.

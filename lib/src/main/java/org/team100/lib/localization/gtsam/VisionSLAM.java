@@ -5,8 +5,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
 
-import org.team100.lib.camera.Distortion;
-import org.team100.lib.camera.Intrinsic;
 import org.team100.lib.localization.map.FieldTag100;
 import org.wpilib.math.geometry.Transform3d;
 import org.wpilib.math.geometry.Translation2d;
@@ -94,9 +92,10 @@ public class VisionSLAM {
     /**
      * Pixel noise is like two pixels, a little more on the edges.
      * TODO: add noise near the edges.
+     * note, normalized pixel noise scales with focal length
      */
     static final shared_ptr<Diagonal> PX_NOISE = Diagonal.Sigmas(
-            new Vector2(2, 2));
+            new Vector2(2e-3, 2e-3));
 
     /**
      * @return A list of microsecond timestamps that need pose values, timestamps,
@@ -199,8 +198,6 @@ public class VisionSLAM {
         Key x = Keys.poseKey(timestampSec);
         Translation2d[] measurement = corner.measurements;
         Transform3d offset = corner.offset;
-        Intrinsic intrinsic = corner.intrinsic;
-        Distortion distortion = corner.distortion;
         for (int i = 0; i < 4; ++i) {
             Key c = Keys.cornerKey(timestampSec, corner.tag.getID(), i);
             newFactors.add(PlanarProjectionFactor2.newPlanarProjectionFactor2(
@@ -208,7 +205,7 @@ public class VisionSLAM {
                     c,
                     Geometry.toPoint2(measurement[i]),
                     Geometry.toPose3(offset),
-                    Geometry.toCal3DS2(intrinsic, distortion),
+                    Vision.CALIBRATED,
                     PX_NOISE));
         }
     }

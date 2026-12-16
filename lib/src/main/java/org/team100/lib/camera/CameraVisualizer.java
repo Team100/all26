@@ -5,7 +5,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
-import org.team100.lib.localization.network.BlipWithCorners;
+import org.team100.lib.localization.network.Blip;
 import org.team100.lib.logging.Level;
 import org.team100.lib.logging.LogPoller;
 import org.team100.lib.logging.LoggerFactory;
@@ -29,7 +29,7 @@ public class CameraVisualizer {
     private final Map<Camera, List<Pose2d>> m_poses;
     private final Map<Camera, StructArrayLogger<Pose2d>> m_loggers;
     private final NamedChooser<Boolean> m_enable;
-    private CameraReader<BlipWithCorners> m_reader;
+    private CameraReader<Blip> m_reader;
 
     public CameraVisualizer() {
         m_ntLogger = new NTPrimitiveLogger();
@@ -49,19 +49,19 @@ public class CameraVisualizer {
     }
 
     // private void enable(Boolean enabled) {
-    //     if (enabled != null && enabled) {
-    //         // Start polling for new camera input.
-    //         m_reader = new CameraReader<>(
-    //                 "vision",
-    //                 "blips_with_corners",
-    //                 StructBuffer.create(BlipWithCorners.struct));
-    //     } else {
-    //         // Stop polling.
-    //         m_reader.close();
-    //         m_reader = null;
-    //         clear();
-    //         write();
-    //     }
+    // if (enabled != null && enabled) {
+    // // Start polling for new camera input.
+    // m_reader = new CameraReader<>(
+    // "vision",
+    // "blips",
+    // StructBuffer.create(BlipWithCorners.struct));
+    // } else {
+    // // Stop polling.
+    // m_reader.close();
+    // m_reader = null;
+    // clear();
+    // write();
+    // }
     // }
 
     /** Return true if we should proceed */
@@ -76,8 +76,8 @@ public class CameraVisualizer {
             // should enable
             m_reader = new CameraReader<>(
                     "vision",
-                    "blips_with_corners",
-                    StructBuffer.create(BlipWithCorners.struct));
+                    "blips",
+                    StructBuffer.create(Blip.struct));
             return true;
         } else {
             // currently enabled
@@ -118,15 +118,15 @@ public class CameraVisualizer {
      * Consume all the pending input and add it to the list for each camera.
      */
     private void read() {
-        for (CameraReader.Record<BlipWithCorners> record : m_reader.getRecords()) {
+        for (CameraReader.Record<Blip> record : m_reader.getRecords()) {
             Camera cam = record.camera();
             List<Pose2d> poses = m_poses.computeIfAbsent(
                     cam, x -> new ArrayList<>());
-            for (BlipWithCorners blip : record.values()) {
-                poses.add(pose(cam, blip.getX0(), blip.getY0()));
-                poses.add(pose(cam, blip.getX1(), blip.getY1()));
-                poses.add(pose(cam, blip.getX2(), blip.getY2()));
-                poses.add(pose(cam, blip.getX3(), blip.getY3()));
+            for (Blip blip : record.values()) {
+                poses.add(pose(cam, blip.x0, blip.y0));
+                poses.add(pose(cam, blip.x1, blip.y1));
+                poses.add(pose(cam, blip.x2, blip.y2));
+                poses.add(pose(cam, blip.x3, blip.y3));
             }
             if (DEBUG)
                 System.out.printf("blips %d\n", record.values().length);
@@ -160,13 +160,14 @@ public class CameraVisualizer {
      * Inverts the vertical coordinate, since the field widget is x-right, y-up
      * and the camera is x-right y-down.
      * 
+     * Expects the widget to have size 2.
+     * 
      * @param u pixel "u", camera horizontal, positive right
      * @param v pixel "v" , camera vertical, positive down
      */
     private Pose2d pose(Camera camera, double u, double v) {
-        Intrinsic K = Intrinsic.get(camera);
-        double x = u;
-        double y = 2 * K.cy() - v;
+        double x = u + 1;
+        double y = -v + 1;
         return new Pose2d(x, y, Rotation2d.ZERO);
 
     }

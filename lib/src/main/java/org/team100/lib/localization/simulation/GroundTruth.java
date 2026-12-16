@@ -30,8 +30,6 @@ public class GroundTruth {
     private final SwerveModuleCollection m_modules;
     private final TimeInterpolatableBuffer100<StateSE2> m_estimates;
     private final SideEffect m_cache;
-    private final BlipSimulator m_blipSim;
-    private final SimulatedTargetWriter m_targetSim;
 
     // this only ever walks forward in time so we can just use
     // mutable fields instead of the full history with a key
@@ -55,11 +53,6 @@ public class GroundTruth {
         // the side-effect is updating the history and then publishing sightings
         m_cache = Cache.ofSideEffect(this::update);
 
-        // Simulated camera uses the ground truth because the real cameras are not aware
-        // of the pose estimate.
-        m_blipSim = BlipSimulator.get(layout, m_estimates::get);
-        m_targetSim = SimulatedTargetWriter.get(simLog, m_estimates::get);
-
         previousTimestamp = Takt.get();
         previousEstimate = initialEstimate;
         previousMeasurement = initialMeasurement;
@@ -81,10 +74,6 @@ public class GroundTruth {
                 timestamp,
                 newMeasurement);
         m_estimates.put(timestamp, newEstimate);
-
-        // Publish the simulated tag and target sightings.
-        m_blipSim.run();
-        m_targetSim.run();
 
         previousTimestamp = timestamp;
         previousEstimate = newEstimate;

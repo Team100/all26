@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import java.util.Arrays;
 
 import org.junit.jupiter.api.Test;
+import org.team100.lib.camera.Camera;
 import org.team100.lib.camera.Offset;
 import org.team100.lib.localization.map.FieldTag100;
 import org.team100.lib.testing.TestUtil;
@@ -42,29 +43,18 @@ public class CornersFromPoseTest {
         TestUtil.verify(new Translation3d(-0.058, 0.082, 0.942), c0);
     }
 
-    @Test
-    void test0() {
-        CornersFromPose c = new CornersFromPose(() -> 0.0);
-        double[] pts = c.corners(
-                new Transform3d(0, 0, 1, new Rotation3d(0, 1, 0)));
-        assertArrayEquals(new double[] {
-                -0.042, 0.077,
-                0.048, 0.089,
-                0.048, -0.089,
-                -0.042, -0.077 }, pts, 1e-3);
-    }
-
     /** Exactly 1m ahead, no rotation */
     @Test
     void test2() {
         // zero noise for test.
         CornersFromPose c = new CornersFromPose(() -> 0.0);
-        // for now fake the camera pose
+        // tag at z=1, 
         Transform3d tagPose = new Transform3d(0, 0, 1,
-                new Rotation3d(0, 0, -1).rotateBy(Offset.TAG));
+                new Rotation3d(0, 0, 0).rotateBy(Offset.TAG));
+        Camera camera = Camera.SIM0;
         Pose3d cameraPose = new Pose3d().plus(Offset.get(camera).offset());
         FieldTag100 tag = new FieldTag100(0, new Pose3d().plus(Offset.get(camera).offset()).plus(tagPose));
-        double[] pts = c.corners(camera, cameraPose, tag);
+        double[] pts = c.corners(cameraPose, tag);
         if (DEBUG)
             System.out.println(Arrays.toString(pts));
         assertArrayEquals(new double[] {
@@ -72,21 +62,17 @@ public class CornersFromPoseTest {
                 0.08255, 0.08255,
                 0.08255, -0.08255,
                 -0.08255, -0.08255 }, pts, 1e-6);
-        double[] ctr = c.center(camera, cameraPose, tag);
-        assertArrayEquals(new double[] { 550, 550 }, ctr, 1.0);
     }
 
     @Test
     void test0a() {
-        // sim0 k is (935,935,0,550,550)
-        Camera camera = Camera.SIM0;
         // zero noise for test.
         CornersFromPose c = new CornersFromPose(() -> 0.0);
+        // camera here is looking "up" (along Z) in WPI terms.
+        // tag is in the YZ plane, so the lower part is not visible
         double[] pts = c.corners(
-                camera,
                 new Pose3d(),
-                new FieldTag100(0, new Pose3d(0.6, 0, 1, new Rotation3d(0, 0, 0))));
-        // tag is not fully in view
+                new FieldTag100(0, new Pose3d(1, 0, 1, new Rotation3d(0, 0, 0))));
         assertNull(pts);
     }
 

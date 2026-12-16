@@ -3,8 +3,9 @@ package org.team100.lib.camera;
 import java.util.List;
 
 import org.team100.lib.localization.gtsam.Geometry;
+import org.team100.lib.localization.gtsam.Vision;
 import org.team100.lib.localization.map.FieldTag100;
-import org.team100.lib.localization.network.BlipWithCorners;
+import org.team100.lib.localization.network.Blip;
 import org.team100.lib.uncertainty.NoisyTransform3d;
 import org.team100.lib.util.CDF;
 import org.team100.lib.util.Stats;
@@ -70,7 +71,7 @@ public class GtsamOffsetSolver {
     public GtsamOffsetSolver(double size) {
         m_poseKey = Key.X(0);
         m_posePrior = new Pose3();
-        m_pixelNoise = Isotropic.Sigma(2, 0.5);
+        m_pixelNoise = Isotropic.Sigma(2, 1e-3);
         m_posePriorNoise = Isotropic.Sigma(6, 100.0);
         // tag at the origin with +x normal pointing along world -x.
         FieldTag100 tag = new FieldTag100(1, size,
@@ -92,31 +93,19 @@ public class GtsamOffsetSolver {
      * 
      * @param blips list of sightings of the same tag by the same camera.
      */
-    public Result solve(Camera cam, List<BlipWithCorners> blips) {
+    public Result solve(List<Blip> blips) {
         Values values = new Values();
         values.insert(m_poseKey, m_posePrior);
 
         NonlinearFactorGraph graph = new NonlinearFactorGraph();
         graph.add(PriorFactor.PriorFactorPose3(m_poseKey, m_posePrior, m_posePriorNoise));
 
-        Intrinsic intrinsic = Intrinsic.get(cam);
-        Distortion distortion = Distortion.get(cam);
-
         shared_ptr<Cal3DS2> K = Cal3DS2.shared(
-                intrinsic.fx(),
-                intrinsic.fy(),
-                0,
-                intrinsic.cx(),
-                intrinsic.cy(),
-                distortion.k1(),
-                distortion.k2(),
-                distortion.p1(),
-                distortion.p2(),
-                1e-5);
+                1, 1, 0, 0, 0, 0, 0, 0, 0, 1e-5);
 
         int n = 0;
 
-        for (BlipWithCorners blip : blips) {
+        for (Blip blip : blips) {
             float[] corners = blip.getCorners();
             for (int cornerIndex = 0; cornerIndex < 4; ++cornerIndex) {
                 Translation3d li = m_landmarks[cornerIndex];
@@ -152,10 +141,10 @@ public class GtsamOffsetSolver {
         Stats stats = new Stats();
         Stats rmsStats = new Stats();
 
-        Cal3DS2 cal = Geometry.toCal3DS2(cam);
+        Cal3DS2 cal = Vision.CALIBRATED;
         PinholeCamera<Cal3DS2> camera = PinholeCamera.PinholeCameraCal3DS2(resultPose, cal);
 
-        for (BlipWithCorners blip : blips) {
+        for (Blip blip : blips) {
             float[] corners = blip.getCorners();
             for (int cornerIndex = 0; cornerIndex < 4; ++cornerIndex) {
                 Translation3d li = m_landmarks[cornerIndex];

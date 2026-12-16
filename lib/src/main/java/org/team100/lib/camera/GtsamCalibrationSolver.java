@@ -2,7 +2,7 @@ package org.team100.lib.camera;
 
 import java.util.List;
 
-import org.team100.lib.localization.network.BlipWithCorners;
+import org.team100.lib.localization.network.Blip;
 import org.team100.lib.network.CameraReader;
 import org.team100.lib.util.CDF;
 import org.team100.lib.util.Stats;
@@ -106,7 +106,7 @@ public class GtsamCalibrationSolver {
 
     public Result solve(
             NoisyCalibration prior,
-            List<CameraReader.Record<BlipWithCorners>> records) {
+            List<CameraReader.Record<Blip>> records) {
         if (DEBUG)
             System.out.println("*** solve");
         NonlinearFactorGraph graph = new NonlinearFactorGraph();
@@ -121,12 +121,12 @@ public class GtsamCalibrationSolver {
         int n = 0;
 
         for (int recordIndex = 0; recordIndex < records.size(); ++recordIndex) {
-            CameraReader.Record<BlipWithCorners> frame = records.get(recordIndex);
+            CameraReader.Record<Blip> frame = records.get(recordIndex);
             Key poseKey = Key.X(recordIndex);
             graph.add(PriorFactor.PriorFactorPose3(poseKey, m_posePrior, m_posePriorNoise));
             values.insert(poseKey, m_posePrior);
-            for (BlipWithCorners blip : frame.values()) {
-                int tagId = blip.getId();
+            for (Blip blip : frame.values()) {
+                int tagId = blip.id;
                 float[] corners = blip.getCorners();
                 Translation3d[] landmarks = CalibrationTarget.landmarks(ORIGIN, tagId);
                 for (int cornerIndex = 0; cornerIndex < 4; ++cornerIndex) {
@@ -162,14 +162,14 @@ public class GtsamCalibrationSolver {
         Stats stats = new Stats();
         Stats rmsStats = new Stats();
         for (int recordIndex = 0; recordIndex < records.size(); ++recordIndex) {
-            CameraReader.Record<BlipWithCorners> frame = records.get(recordIndex);
+            CameraReader.Record<Blip> frame = records.get(recordIndex);
             Key poseKey = Key.X(recordIndex);
 
             Pose3 resultPose = result.atPose3(poseKey);
             PinholeCamera<Cal3DS2> camera = PinholeCamera.PinholeCameraCal3DS2(resultPose, resultCal);
 
-            for (BlipWithCorners blip : frame.values()) {
-                int tagId = blip.getId();
+            for (Blip blip : frame.values()) {
+                int tagId = blip.id;
                 Translation3d[] landmarks = CalibrationTarget.landmarks(ORIGIN, tagId);
                 float[] corners = blip.getCorners();
                 for (int cornerIndex = 0; cornerIndex < 4; ++cornerIndex) {

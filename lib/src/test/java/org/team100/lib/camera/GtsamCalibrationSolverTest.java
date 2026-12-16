@@ -5,7 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
-import org.team100.lib.localization.network.BlipWithCorners;
+import org.team100.lib.localization.TestBlips;
+import org.team100.lib.localization.network.Blip;
 import org.team100.lib.network.CameraReader;
 
 public class GtsamCalibrationSolverTest {
@@ -22,18 +23,18 @@ public class GtsamCalibrationSolverTest {
         Camera camera = Camera.SIM0;
 
         // one camera frame
-        BlipWithCorners blip1 = new BlipWithCorners(0, 0, 550, 550, 300, 800, 700, 700, 700, 400, 300, 300, null);
-        BlipWithCorners[] blips = new BlipWithCorners[] {
+        Blip blip1 = TestBlips.BLIP_1_OBLIQUE;
+        Blip[] blips = new Blip[] {
                 blip1, blip1, blip1, blip1, blip1, blip1, blip1, blip1, blip1, blip1 };
-        CameraReader.Record<BlipWithCorners> record1 = new CameraReader.Record<>(camera, blips);
+        CameraReader.Record<Blip> record1 = new CameraReader.Record<>(camera, blips);
 
         // another camera frame
-        BlipWithCorners blip2 = new BlipWithCorners(0, 0, 550, 550, 300, 800, 800, 800, 700, 400, 400, 400, null);
-        BlipWithCorners[] blips2 = new BlipWithCorners[] {
+        Blip blip2 = TestBlips.BLIP_1_OBLIQUE_2;
+        Blip[] blips2 = new Blip[] {
                 blip2, blip2, blip2, blip2, blip2, blip2, blip2, blip2, blip2, blip2 };
-        CameraReader.Record<BlipWithCorners> record2 = new CameraReader.Record<>(camera, blips2);
+        CameraReader.Record<Blip> record2 = new CameraReader.Record<>(camera, blips2);
 
-        List<CameraReader.Record<BlipWithCorners>> records = List.of(record1, record2);
+        List<CameraReader.Record<Blip>> records = List.of(record1, record2);
         GtsamCalibrationSolver.Result result = solver.solve(prior, records);
         NoisyCalibration cal = result.result();
         assertEquals(80, result.n());

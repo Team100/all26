@@ -35,23 +35,16 @@ public class AprilTagVisualizer {
 
     /** Maximum age of the sights we publish for diagnosis. */
     private static final double HISTORY_DURATION = 1.0;
-    private final CameraReader<Blip> m_reader;
     private final AprilTagVisualizationTranslator m_translator;
     private final TrailingHistory<Pose3d> m_allTags;
     private final StructArrayLogger<Pose2d> m_log_allTags;
     private final NamedChooser<Boolean> m_enable;
-    private CameraReader<BlipWithCorners> m_reader;
+    private CameraReader<Blip> m_reader;
 
     public AprilTagVisualizer(
             LoggerFactory fieldLogger,
-            DoubleFunction<StateSE2> history,
-            AprilTagFieldLayoutWithCorrectOrientation layout,
-            Supplier<Optional<Alliance>> alliance) {
-        LoggerFactory log = parent.type(this);
-        m_reader = new CameraReader<>("vision", "blips",
-                StructBuffer.create(Blip.struct));
-        m_translator = new AprilTagVisualizationTranslator(
-                log, history, layout, alliance);
+            DoubleFunction<StateSE2> history) {
+        m_translator = new AprilTagVisualizationTranslator(history);
         m_allTags = new TrailingHistory<>();
         m_log_allTags = fieldLogger.structArrayLogger(Level.DEBUG, "all tags", Pose2d.struct);
 
@@ -70,7 +63,7 @@ public class AprilTagVisualizer {
     // // Start polling for new camera input.
     // m_reader = new CameraReader<>(
     // "vision",
-    // "blips_with_corners",
+    // "blips",
     // StructBuffer.create(BlipWithCorners.struct));
     // } else {
     // // Stop polling.
@@ -97,8 +90,8 @@ public class AprilTagVisualizer {
             // should enable
             m_reader = new CameraReader<>(
                     "vision",
-                    "blips_with_corners",
-                    StructBuffer.create(BlipWithCorners.struct));
+                    "blips",
+                    StructBuffer.create(Blip.struct));
             m_allTags.evict(Double.MAX_VALUE);
             m_log_allTags.log(() -> new Pose2d[0]);
             return true;

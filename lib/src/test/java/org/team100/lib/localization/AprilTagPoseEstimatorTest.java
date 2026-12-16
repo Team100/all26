@@ -12,19 +12,27 @@ import org.wpilib.vision.apriltag.AprilTagPoseEstimator;
 public class AprilTagPoseEstimatorTest {
     private static final boolean DEBUG = false;
 
-    /** Remind myself what the WPI code does. */
+    /**
+     * Remind myself what the WPI code does.
+     * 
+     * What it does is, it returns the Apriltag pose estimate unmodified.
+     * 
+     * In Apriltag-land, the tag normal is Z, "into the page".
+     */
     @Test
     void test0() {
         AprilTagPoseEstimator.Config conf = new AprilTagPoseEstimator.Config(
-                0.1635, 935, 935, 550, 550);
+                0.1635, 1, 1, 0, 0);
         AprilTagPoseEstimator estimator = new AprilTagPoseEstimator(conf);
-        // corners in the middle
-        double[] corners = new double[] { 500, 600, 600, 600, 600, 500, 500, 500 };
+        // this is tag corners where the tag is squarely facing the camera
+        double[] corners = {
+                -0.08255, 0.08255,
+                0.08255, 0.08255,
+                0.08255, -0.08255,
+                -0.08255, -0.08255 };
         double[] homography = PoseFromCorners.getOpenCvHomographyArray(corners);
         Transform3d est = estimator.estimate(homography, corners);
-        // the wpi apriltag thing returns a pose in z-forward, like the
-        // camera really does, and with the positive normal into the page.
-        TestUtil.verify(new Transform3d(0, 0, 1.529, Rotation3d.ZERO), est);
+        TestUtil.verify(new Transform3d(0, 0, 0.990, Rotation3d.ZERO), est);
     }
 
     /** Figure out how change of basis works. */

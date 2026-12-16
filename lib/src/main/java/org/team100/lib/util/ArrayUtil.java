@@ -35,4 +35,22 @@ public class ArrayUtil {
         return j.toString();
     }
 
+    /** true if any x > y */
+    public static boolean anygt(double[] x, double y) {
+        for (double d : x) {
+            if (d > y)
+                return true;
+        }
+        return false;
+    }
+
+    /** true if any abs(x) > y */
+    public static boolean anyabsgt(double[] x, double y) {
+        for (double d : x) {
+            if (Math.abs(d) > y)
+                return true;
+        }
+        return false;
+    }
+
 }

@@ -1,8 +1,5 @@
 package org.team100.lib.localization.gtsam;
 
-import org.team100.lib.camera.Camera;
-import org.team100.lib.camera.Distortion;
-import org.team100.lib.camera.Intrinsic;
 import org.team100.lib.util.Math100;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Pose3d;
@@ -17,7 +14,6 @@ import org.wpilib.math.linalg.Matrix;
 import org.wpilib.math.numbers.N3;
 import org.wpilib.math.util.Nat;
 
-import gtsam.Cal3DS2;
 import gtsam.Matrix3;
 import gtsam.Point2;
 import gtsam.Point3;
@@ -86,17 +82,6 @@ public class Geometry {
             System.out.println(R);
         }
         return new Rotation3d(R);
-    }
-
-    public static Cal3DS2 toCal3DS2(Intrinsic i, Distortion d) {
-        return new Cal3DS2(
-                i.fx(), i.fy(), 0, i.cx(), i.cy(), d.k1(), d.k2(), d.p1(), d.p2());
-    }
-
-    public static Cal3DS2 toCal3DS2(Camera cam) {
-        Intrinsic i = Intrinsic.get(cam);
-        Distortion d = Distortion.get(cam);
-        return toCal3DS2(i, d);
     }
 
     public static Pose2 interpolate(Pose2 a, Pose2 b, double s) {

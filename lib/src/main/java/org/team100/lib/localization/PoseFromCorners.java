@@ -6,10 +6,9 @@ import org.opencv.calib3d.Calib3d;
 import org.opencv.core.Mat;
 import org.opencv.core.MatOfPoint2f;
 import org.opencv.core.Point;
-import org.team100.lib.camera.Camera;
 import org.team100.lib.camera.Offset;
 import org.team100.lib.localization.map.AllTags;
-import org.team100.lib.localization.network.BlipWithCorners;
+import org.team100.lib.localization.network.Blip;
 import org.team100.lib.util.ArrayUtil;
 import org.wpilib.math.geometry.Transform3d;
 import org.wpilib.vision.apriltag.AprilTagPoseEstimator;
@@ -36,27 +35,33 @@ public class PoseFromCorners {
             new Point(1, -1),
             new Point(-1, -1));
 
-
     public PoseFromCorners() {
     }
 
     /**
-     * Compute the pose based on the NORMALIZED UNDISTORTED corners.
+     * Compute the tag pose in the camera frame,
+     * based on the NORMALIZED UNDISTORTED corners.
      * 
-     * This yields the tag pose in the camera frame, where the lens is pointing
-     * along the +z axis, and the tag normal is "out of the page" along the +x axis.
+     * The camera lens points along the camera frame +z axis, and the returned tag pose
+     *  normal is "out of the page" along the tag-frame +x axis.
      */
-    Transform3d pose(Camera camera, int id, double[] corners) {
+    Transform3d pose(int id, double[] corners) {
+        if (ArrayUtil.anyabsgt(corners, 3))
+            throw new IllegalArgumentException("corners must be normalized");
         double[] homography = getOpenCvHomographyArray(corners);
 
         AprilTagPoseEstimator.Config conf = new AprilTagPoseEstimator.Config(
                 AllTags.SIZE_FOR_ID(id), 1, 1, 0, 0);
         AprilTagPoseEstimator estimator = new AprilTagPoseEstimator(conf);
 
-        // this method produces stderr noise but works better.
-        return estimator.estimate(homography, corners).plus(Offset.TAG_TRANSFORM);
-        // this method produces really bad results, like really bad.
-        // return estimator.estimateHomography(homography).plus(Offset.TAG_TRANSFORM);
+        // This method produces really bad results, like really bad.
+        // Transform3d estimate = estimator.estimateHomography(homography);
+        // Because WPILib haven't turned off DEBUG in the Apriltag lib, this estimator
+        // prints to stderr a lot. but it makes better poses than the method above.
+        Transform3d estimate = estimator.estimate(homography, corners);
+
+        // the returned estimate is "z into the page" but we want "x out of the page".
+        return estimate.plus(Offset.TAG_TRANSFORM);
     }
 
     /**
@@ -65,11 +70,11 @@ public class PoseFromCorners {
      * This yields the tag pose in the camera frame, where the lens is pointing
      * along the +z axis, and the tag normal is "out of the page" along the +x axis.
      */
-    public Transform3d pose(Camera camera, BlipWithCorners blip) {
-        int id = blip.getId();
+    public Transform3d pose(Blip blip) {
+        int id = blip.id;
         float[] corners = blip.getCorners();
         double[] dCorners = ArrayUtil.toDouble(corners);
-        return pose(camera, id, dCorners);
+        return pose(id, dCorners);
     }
 
     static double[] getOpenCvHomographyArray(double[] corners) {

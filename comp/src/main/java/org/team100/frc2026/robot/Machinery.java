@@ -34,8 +34,8 @@ import org.team100.lib.localization.gtsam.SLAMEstimator;
 import org.team100.lib.localization.map.FieldSymmetry;
 import org.team100.lib.localization.map.FieldTag100;
 import org.team100.lib.localization.map.FieldTagMap;
+import org.team100.lib.localization.simulation.BlipSimulator;
 import org.team100.lib.localization.simulation.GroundTruth;
-import org.team100.lib.localization.simulation.SimulatedTagCornerDetector;
 import org.team100.lib.localization.simulation.StateError;
 import org.team100.lib.localization.visualization.AprilTagVisualizer;
 import org.team100.lib.logging.LoggerFactory;
@@ -234,7 +234,7 @@ public class Machinery implements AutoCloseable {
                 }
                 return IterUtil.concat(layout.all(), orbiting.get());
             };
-            SimulatedTagCornerDetector.get(alltags, m_groundTruth::get);
+            BlipSimulator.get(alltags, m_groundTruth::get);
             SimulatedTargetWriter.get(symmetry, m_groundTruth::get);
             new StateError(logger, m_groundTruth::get, () -> m_drive.getState(Takt.get()));
         } else {

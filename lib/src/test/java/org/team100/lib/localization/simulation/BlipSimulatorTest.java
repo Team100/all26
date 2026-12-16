@@ -15,6 +15,7 @@ import org.team100.lib.localization.map.FieldTag100;
 import org.team100.lib.localization.map.FieldTagMap;
 import org.team100.lib.state.StateSE2;
 import org.team100.lib.testing.TestUtil;
+import org.wpilib.hardware.hal.AllianceStationID;
 import org.wpilib.hardware.hal.HAL;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Pose3d;
@@ -27,8 +28,10 @@ import org.wpilib.math.linalg.MatBuilder;
 import org.wpilib.math.linalg.Vector;
 import org.wpilib.math.numbers.N3;
 import org.wpilib.math.util.Nat;
+import org.wpilib.simulation.DriverStationSim;
 
-public class SimulatedTagCornerDetectorTest {
+public class BlipSimulatorTest {
+    private static final boolean DEBUG = false;
     private static final double DELTA = 0.001;
 
     @BeforeEach
@@ -69,10 +72,7 @@ public class SimulatedTagCornerDetectorTest {
         FieldTagMap layout = new FieldTagMap("2025-reefscape.json");
         StateSE2 state = new StateSE2(new Pose2d(2.6576, 4.0259, Rotation2d.ZERO));
         // right in front of tag 7
-        SimulatedTagCornerDetector sim = new SimulatedTagCornerDetector(
-                cameras,
-                layout,
-                x -> new StateSE2(new Pose2d(2.6576, 4.0259, Rotation2d.ZERO)));
+        BlipSimulator sim = new BlipSimulator(cameras, layout::all, x -> state);
         // sim uses alliance from driver station
         DriverStationSim.setAllianceStationId(AllianceStationID.RED_1);
         DriverStationSim.notifyNewData();
@@ -81,86 +81,73 @@ public class SimulatedTagCornerDetectorTest {
 
     @Test
     void testProjection1() {
-        // camera at origin
-        Pose3d cameraPose3d = new Pose3d();
-        // tag in front
-        Pose3d tagPose = new Pose3d(1, 0, 0, new Rotation3d());
-        Transform3d tagInCamera = SimulatedTagCornerDetector.tagInCamera(
-                () -> 0.0, cameraPose3d, tagPose);
-        assertEquals(1, tagInCamera.getTranslation().getX(), DELTA);
+        // camera at origin, z bore down +x
+        Pose3d cameraPose3d = new Pose3d(0, 0, 0, Offset.FIXR);
+        // tag at x=1, facing -x (towards the camera)
+        Pose3d tagPose = new Pose3d(1, 0, 0, new Rotation3d(0, 0, Math.PI));
+        Transform3d tagInCamera = BlipSimulator.tagInCamera(
+                cameraPose3d, new FieldTag100(1, tagPose));
+        // tag appears 1m from camera.
+        assertEquals(0, tagInCamera.getTranslation().getX(), DELTA);
         assertEquals(0, tagInCamera.getTranslation().getY(), DELTA);
         assertEquals(1, tagInCamera.getTranslation().getZ(), DELTA);
-        // tag axis is rotated relative to camera axis
-        assertEquals(0, tagInCamera.getRotation().getX(), DELTA); // roll
-        assertEquals(Math.PI / 2, tagInCamera.getRotation().getY(), DELTA); // pitch
-        assertEquals(-Math.PI / 2, tagInCamera.getRotation().getZ(), DELTA); // yaw
+        // rotation from camera +z towards world +x, to tag +x towards world -x
+        assertEquals(0, tagInCamera.getRotation().getX(), DELTA);
+        assertEquals(1.571, tagInCamera.getRotation().getY(), DELTA);
+        assertEquals(-1.571, tagInCamera.getRotation().getZ(), DELTA);
+
+        // tag in camera is the correct pose
+        Pose3d tag = cameraPose3d.plus(tagInCamera);
+        TestUtil.verify(tagPose, tag);
     }
 
     @Test
     void testProjection2() {
         // camera offset in y
-        Pose3d cameraPose3d = new Pose3d(0, 1, 0, new Rotation3d());
-        // tag in front
-        Pose3d tagPose = new Pose3d(1, 0, 0, new Rotation3d());
-        Transform3d tagInCamera = SimulatedTagCornerDetector.tagInCamera(
-                () -> 0.0, cameraPose3d, tagPose);
+        Pose3d cameraPose3d = new Pose3d(0, 1, 0, Offset.FIXR);
+        // tag still in front
+        Pose3d tagPose = new Pose3d(1, 0, 0, new Rotation3d(0, 0, Math.PI));
+        Transform3d tagInCamera = BlipSimulator.tagInCamera(
+                cameraPose3d, new FieldTag100(1, tagPose));
         assertEquals(1, tagInCamera.getTranslation().getX(), DELTA);
         assertEquals(0, tagInCamera.getTranslation().getY(), DELTA);
         assertEquals(1, tagInCamera.getTranslation().getZ(), DELTA);
-        // tag is rotated relative to camera
-        assertEquals(0, tagInCamera.getRotation().getX(), DELTA); // roll
-        assertEquals(Math.PI / 2, tagInCamera.getRotation().getY(), DELTA); // pitch
-        assertEquals(-Math.PI / 2, tagInCamera.getRotation().getZ(), DELTA); // yaw
+        // rotation the same as above
+        assertEquals(0, tagInCamera.getRotation().getX(), DELTA);
+        assertEquals(1.571, tagInCamera.getRotation().getY(), DELTA);
+        assertEquals(-1.571, tagInCamera.getRotation().getZ(), DELTA);
     }
 
     @Test
     void testProjection3() {
         // camera pan left 45
-        Pose3d cameraPose3d = new Pose3d(0, 0, 0, new Rotation3d(0, 0, Math.PI / 4));
+        Pose3d cameraPose3d = new Pose3d(0, 0, 0, new Rotation3d(0, 0, Math.PI / 4))
+                .plus(Offset.FIX);
         // tag in front
-        Pose3d tagPose = new Pose3d(1, 0, 0, new Rotation3d());
-        Transform3d tagInCamera = SimulatedTagCornerDetector.tagInCamera(
-                () -> 0.0, cameraPose3d, tagPose);
-        assertEquals(0.707, tagInCamera.getTranslation().getX(), DELTA);
-        assertEquals(-0.707, tagInCamera.getTranslation().getY(), DELTA);
-        assertEquals(0, tagInCamera.getTranslation().getZ(), DELTA);
-        assertEquals(0, tagInCamera.getRotation().getX(), DELTA); // roll
-        assertEquals(0, tagInCamera.getRotation().getY(), DELTA); // pitch
-        assertEquals(-Math.PI / 4, tagInCamera.getRotation().getZ(), DELTA); // yaw
-    }
-
-    @Test
-    void testProjection4() {
-        // camera pan left 45
-        Pose3d cameraPose3d = new Pose3d(0, 0, 0, new Rotation3d(0, 0, Math.PI / 4));
-        // tag rotated
-        Pose3d tagPose = new Pose3d(1, 0, 1, new Rotation3d(1, 2, 3));
-        // note this is looking at the tag from behind
-        Transform3d tagInCamera = SimulatedTagCornerDetector.tagInCamera(
-                () -> 0.0, cameraPose3d, tagPose);
-        // position is not affectted by tag rotation
+        Pose3d tagPose = new Pose3d(1, 0, 0, new Rotation3d(0, 0, Math.PI));
+        Transform3d tagInCamera = BlipSimulator.tagInCamera(
+                cameraPose3d, new FieldTag100(1, tagPose));
         assertEquals(0.707, tagInCamera.getTranslation().getX(), DELTA);
         assertEquals(0, tagInCamera.getTranslation().getY(), DELTA);
         assertEquals(0.707, tagInCamera.getTranslation().getZ(), DELTA);
-        // rotation to obtain the tag normal
-        assertEquals(-Math.PI / 2, tagInCamera.getRotation().getX(), DELTA); // roll
-        assertEquals(Math.PI / 4, tagInCamera.getRotation().getY(), DELTA); // pitch
-        assertEquals(Math.PI, tagInCamera.getRotation().getZ(), DELTA); // yaw
+        assertEquals(-1.571, tagInCamera.getRotation().getX(), DELTA);
+        assertEquals(0.785, tagInCamera.getRotation().getY(), DELTA);
+        assertEquals(3.142, tagInCamera.getRotation().getZ(), DELTA);
     }
 
     @Test
     void testFrustum() {
         // normalized coordinates here are (1,1), which is outside the FOV.
-        assertFalse(SimulatedTagCornerDetector.visible(
-                new Transform3d(new Translation3d(1, 1, 1), new Rotation3d())));
+        assertFalse(BlipSimulator.visible(
+                new Transform3d(new Translation3d(1, 1, 1), new Rotation3d(0, 0, Math.PI))));
 
         // normalized coordinates are (0.5, 0.5) which is visible.
-        assertTrue(SimulatedTagCornerDetector.visible(
-                new Transform3d(new Translation3d(1, 0.5, 0.5), new Rotation3d())));
+        assertTrue(BlipSimulator.visible(
+                new Transform3d(new Translation3d(0.5, 0.5, 1), new Rotation3d(0, 0, Math.PI))));
 
         // frustum faces forwards only.
-        assertFalse(SimulatedTagCornerDetector.visible(
-                new Transform3d(new Translation3d(-1, 0.5, 0.5), new Rotation3d())));
+        assertFalse(BlipSimulator.visible(
+                new Transform3d(new Translation3d(0.5, 0.5, -1), new Rotation3d(0, 0, Math.PI))));
     }
 
     @Test
@@ -178,7 +165,7 @@ public class SimulatedTagCornerDetectorTest {
         assertEquals(2.92, angle, DELTA);
 
         // facing away is invisible
-        assertFalse(SimulatedTagCornerDetector.visible(
+        assertFalse(BlipSimulator.visible(
                 new Transform3d(new Translation3d(1, 0, 0), new Rotation3d(0, 0, 2))));
     }
 
@@ -255,26 +242,26 @@ public class SimulatedTagCornerDetectorTest {
 
     @Test
     void testCloseEnough() {
-        assertTrue(SimulatedTagCornerDetector.closeEnough(
+        assertTrue(BlipSimulator.closeEnough(
                 new Transform3d(0, 0, 1, Offset.TAG)));
-        assertFalse(SimulatedTagCornerDetector.closeEnough(
+        assertFalse(BlipSimulator.closeEnough(
                 new Transform3d(0, 0, 7, Offset.TAG)));
     }
 
     @Test
     void testInFront() {
-        assertTrue(SimulatedTagCornerDetector.inFront(
+        assertTrue(BlipSimulator.inFront(
                 new Transform3d(0, 0, 1, Offset.TAG)));
-        assertFalse(SimulatedTagCornerDetector.inFront(
+        assertFalse(BlipSimulator.inFront(
                 new Transform3d(0, 0, -1, Offset.TAG)));
     }
 
     @Test
     void testFacing() {
-        assertTrue(SimulatedTagCornerDetector.facing(
+        assertTrue(BlipSimulator.facing(
                 new Transform3d(0, 0, 1, Offset.TAG)));
         // this tag is facing exactly away
-        assertFalse(SimulatedTagCornerDetector.facing(
+        assertFalse(BlipSimulator.facing(
                 new Transform3d(0, 0, 1, new Rotation3d(
                         MatBuilder.fill(Nat.N3(), Nat.N3(),
                                 0, -1, 0, //
@@ -284,9 +271,9 @@ public class SimulatedTagCornerDetectorTest {
 
     @Test
     void testInFOV() {
-        assertTrue(SimulatedTagCornerDetector.inFOV(
+        assertTrue(BlipSimulator.inFOV(
                 new Transform3d(0, 0, 1, Offset.TAG)));
-        assertFalse(SimulatedTagCornerDetector.inFOV(
+        assertFalse(BlipSimulator.inFOV(
                 new Transform3d(2, 0, 1, Offset.TAG)));
     }
 }

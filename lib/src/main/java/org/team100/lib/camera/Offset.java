@@ -15,6 +15,9 @@ import org.wpilib.math.util.Nat;
  */
 public class Offset {
     /**
+     * Rotation from world frame to camera frame, for a camera whose bore (+z)
+     * points along +x, and camera +x points along world -y.
+     * 
      * Temporary fix for old offsets which were measured with x down the barrel.
      * 
      * This is two rotations, e.g. roll 90 left, yaw 90 right, so that the camera z
@@ -33,16 +36,26 @@ public class Offset {
      */
     public static final Transform3d FIX = new Transform3d(0, 0, 0, FIXR);
     /**
-     * Rotation of a tag at the origin, facing the camera.
+     * Rotation from camera frame: z-bore, x-right, y-down.
+     * to tag facing camera: x out-of-page (along the camera bore), y-left, z-up.
+     * 
+     * Should only be relevant for "camera to tag" transforms.
      */
     public static final Rotation3d TAG = new Rotation3d(
             MatBuilder.fill(Nat.N3(), Nat.N3(), //
                     0, 1, 0, //
                     0, 0, -1, //
                     -1, 0, 0));
+    /**
+     * Rotation from camera: z-bore, x-right, y-down.
+     * to tag facing camera: x out-of-page (along the camera bore), y-left, z-up.
+     * 
+     * Should only be relevant for "tag in camera frame" or "camera to tag
+     * transform".
+     */
     public static final Transform3d TAG_TRANSFORM = new Transform3d(0, 0, 0, TAG);
     /**
-     * Default is looking along the robot +x axis
+     * Default is with the camera bore (z) looking along the robot +x axis
      */
     private static final Offset DEFAULT = new Offset(FIX);
     private static final Map<Camera, Offset> offsets;
@@ -60,7 +73,7 @@ public class Offset {
                         new Transform3d(0.795, -0.456, 0.178, new Rotation3d(0.031, 0.342, -0.113)))
                         .plus(FIX)));
 
-        ///////
+        //
         //
         // For unit tests.
         //
@@ -73,7 +86,7 @@ public class Offset {
                         new Translation3d(0, 0.1, 1),
                         new Rotation3d(0, 0, 0)).plus(FIX)));
 
-        ///////
+        //
         //
         // For simulated tag detector cameras.
         // These point in the cardinal directions.

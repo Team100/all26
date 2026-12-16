@@ -8,8 +8,6 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import org.team100.lib.camera.Distortion;
-import org.team100.lib.camera.Intrinsic;
 import org.team100.lib.camera.Offset;
 import org.team100.lib.geometry.se2.VelocitySE2;
 import org.team100.lib.localization.ImmutableSwerveHistory;
@@ -246,19 +244,15 @@ public class GtsamStateEstimatorTest {
                 new Translation3d(1, -0.1, 0.1),
                 new Translation3d(1, 0.1, 0.1) };
         Translation2d[] measurement = new Translation2d[] {
-                new Translation2d(180, 220),
-                new Translation2d(220, 220),
-                new Translation2d(220, 180),
-                new Translation2d(180, 180) };
+                new Translation2d(-0.1, 0.1),
+                new Translation2d(0.1, 0.1),
+                new Translation2d(0.1, -0.1),
+                new Translation2d(-0.1, -0.1) };
         FieldTag100 tag = new FieldTag100(
                 0,
                 0.2,
                 new Pose3d(1, 0, 0, new Rotation3d(0, 0, Math.PI)),
                 landmark);
-        Intrinsic intrinsic = new Intrinsic(new double[][] { //
-                { 200.0, 0.0, 200.0 }, //
-                { 0.0, 200.0, 200.0 }, //
-                { 0.0, 0.0, 1.0 } });
         // from x-fwd to z-bore x-right
         Transform3d offset = Offset.FIX;
         vision = List.of(new Correspondence(
@@ -266,27 +260,25 @@ public class GtsamStateEstimatorTest {
                 tag,
                 landmark,
                 measurement,
-                offset,
-                intrinsic,
-                Distortion.DEFAULT));
+                offset));
         // this update should collect the vision input and interpolate.
         h = estimator.update(0.04);
         state = h.get(0.00);
         TestUtil.verify(new Pose2d(0, 0, Rotation2d.ZERO), state.pose());
         TestUtil.verify(new VelocitySE2(0, 0, 0), state.velocity());
-        TestUtil.verify(IsotropicNoiseSE2.fromStdDev(0.269, 0.499), state.noise());
+        TestUtil.verify(IsotropicNoiseSE2.fromStdDev(0.054, 0.1), state.noise());
         state = h.get(0.01);
         TestUtil.verify(new Pose2d(0, 0, Rotation2d.ZERO), state.pose());
         TestUtil.verify(new VelocitySE2(0, 0, 0), state.velocity(), 0.01);
-        TestUtil.verify(IsotropicNoiseSE2.fromStdDev(0.269, 0.499), state.noise());
+        TestUtil.verify(IsotropicNoiseSE2.fromStdDev(0.054, 0.1), state.noise());
         state = h.get(0.02);
         TestUtil.verify(new Pose2d(0, 0, Rotation2d.ZERO), state.pose());
         TestUtil.verify(new VelocitySE2(0, 0, 0), state.velocity(), 0.01);
-        TestUtil.verify(IsotropicNoiseSE2.fromStdDev(0.269, 0.499), state.noise());
+        TestUtil.verify(IsotropicNoiseSE2.fromStdDev(0.054, 0.1), state.noise());
         state = h.get(0.04);
         TestUtil.verify(new Pose2d(0, 0, Rotation2d.ZERO), state.pose());
         TestUtil.verify(new VelocitySE2(0, 0, 0), state.velocity(), 0.01);
-        TestUtil.verify(IsotropicNoiseSE2.fromStdDev(0.269, 0.499), state.noise());
+        TestUtil.verify(IsotropicNoiseSE2.fromStdDev(0.054, 0.1), state.noise());
 
         if (DEBUG)
             estimator.dump();
@@ -343,19 +335,15 @@ public class GtsamStateEstimatorTest {
                 new Translation3d(1, 0.1, 0.1) };
         // note the "x" dimension; this indicates the robot is +y from the origin
         Translation2d[] measurement = new Translation2d[] {
-                new Translation2d(280, 220),
-                new Translation2d(320, 220),
-                new Translation2d(320, 180),
-                new Translation2d(280, 180) };
+                new Translation2d(0.2, 0.1),
+                new Translation2d(0.4, 0.1),
+                new Translation2d(0.4, -0.1),
+                new Translation2d(0.2, -0.1) };
         FieldTag100 tag = new FieldTag100(
                 0,
                 0.2,
                 new Pose3d(1, 0, 0, new Rotation3d(0, 0, Math.PI)),
                 landmark);
-        Intrinsic intrinsic = new Intrinsic(new double[][] { //
-                { 200.0, 0.0, 200.0 }, //
-                { 0.0, 200.0, 200.0 }, //
-                { 0.0, 0.0, 1.0 } });
         // from x-fwd to z-bore x-right
         Transform3d offset = Offset.FIX;
         vision = List.of(new Correspondence(
@@ -363,26 +351,24 @@ public class GtsamStateEstimatorTest {
                 tag,
                 landmark,
                 measurement,
-                offset,
-                intrinsic,
-                Distortion.DEFAULT));
+                offset));
         h = estimator.update(0.04);
         state = h.get(0.00);
-        TestUtil.verify(new Pose2d(0.0, 0.5, Rotation2d.ZERO), state.pose());
+        TestUtil.verify(new Pose2d(0.0, 0.3, Rotation2d.ZERO), state.pose());
         TestUtil.verify(new VelocitySE2(0, 0, 0), state.velocity());
-        TestUtil.verify(IsotropicNoiseSE2.fromStdDev(0.115, 0.136), state.noise());
+        TestUtil.verify(IsotropicNoiseSE2.fromStdDev(0.031, 0.043), state.noise());
         state = h.get(0.01);
-        TestUtil.verify(new Pose2d(0.0, 0.5,  Rotation2d.ZERO), state.pose());
-        TestUtil.verify(new VelocitySE2(0.000, 0.000, 0.000), state.velocity(), 0.008);
-        TestUtil.verify(IsotropicNoiseSE2.fromStdDev(0.115, 0.136), state.noise());
+        TestUtil.verify(new Pose2d(0.0, 0.3, Rotation2d.ZERO), state.pose());
+        TestUtil.verify(new VelocitySE2(0.000, 0.000, 0.000), state.velocity(), 0.01);
+        TestUtil.verify(IsotropicNoiseSE2.fromStdDev(0.031, 0.043), state.noise());
         state = h.get(0.02);
-        TestUtil.verify(new Pose2d(0.0, 0.5,  Rotation2d.ZERO), state.pose());
-        TestUtil.verify(new VelocitySE2(0.000, 0.000, 0.000), state.velocity(), 0.008);
-        TestUtil.verify(IsotropicNoiseSE2.fromStdDev(0.115, 0.136), state.noise());
+        TestUtil.verify(new Pose2d(0.0, 0.3, Rotation2d.ZERO), state.pose());
+        TestUtil.verify(new VelocitySE2(0.000, 0.000, 0.000), state.velocity(), 0.01);
+        TestUtil.verify(IsotropicNoiseSE2.fromStdDev(0.031, 0.043), state.noise());
         state = h.get(0.04);
-        TestUtil.verify(new Pose2d(0.0, 0.5,  Rotation2d.ZERO), state.pose());
-        TestUtil.verify(new VelocitySE2(0.000, 0.000, 0.000), state.velocity(), 0.008);
-        TestUtil.verify(IsotropicNoiseSE2.fromStdDev(0.115, 0.136), state.noise());
+        TestUtil.verify(new Pose2d(0.0, 0.3, Rotation2d.ZERO), state.pose());
+        TestUtil.verify(new VelocitySE2(0.000, 0.000, 0.000), state.velocity(), 0.01);
+        TestUtil.verify(IsotropicNoiseSE2.fromStdDev(0.031, 0.043), state.noise());
         if (DEBUG)
             estimator.dump();
 
@@ -400,7 +386,7 @@ public class GtsamStateEstimatorTest {
         Key x = Key.X(0);
         Translation3d landmark = new Translation3d(1, 0, 0);
         // note vision signal here does not match the pose
-        Translation2d measurement = new Translation2d(300, 200);
+        Translation2d measurement = new Translation2d(0.1, 0.0);
         // this is a GTSAM offset
         Transform3d offset = new Transform3d(
                 new Translation3d(),
@@ -408,18 +394,14 @@ public class GtsamStateEstimatorTest {
                         0, 0, 1, //
                         -1, 0, 0, //
                         0, -1, 0)));
-        Intrinsic intrinsic = new Intrinsic(new double[][] { //
-                { 200.0, 0.0, 200.0 }, //
-                { 0.0, 200.0, 200.0 }, //
-                { 0.0, 0.0, 1.0 } });
-        shared_ptr<Diagonal> PX_NOISE = Diagonal.Sigmas(new Vector2(2, 2));
+        shared_ptr<Diagonal> PX_NOISE = Diagonal.Sigmas(new Vector2(2e-3, 2e-3));
 
         shared_ptr<PlanarProjectionFactor1> ptr = PlanarProjectionFactor1.newPlanarProjectionFactor1(
                 x,
                 Geometry.toPoint3(landmark),
                 Geometry.toPoint2(measurement),
                 Geometry.toPose3(offset),
-                Geometry.toCal3DS2(intrinsic, Distortion.DEFAULT),
+                Vision.CALIBRATED,
                 PX_NOISE);
 
         Pose2 pose = new Pose2();
@@ -428,7 +410,7 @@ public class GtsamStateEstimatorTest {
         PlanarProjectionFactor1 factor = ptr.get();
         Vector2 err1 = factor.evaluateError(pose, H);
         // significant error
-        assertEquals(-100, err1.at(0), 0.001);
+        assertEquals(-0.1, err1.at(0), 0.001);
         assertEquals(0, err1.at(1), 0.001);
 
         Values v = new Values();

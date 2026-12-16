@@ -5,14 +5,13 @@ import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
 
-import org.team100.lib.camera.Distortion;
-import org.team100.lib.camera.Intrinsic;
 import org.team100.lib.experiments.Experiment;
 import org.team100.lib.experiments.Experiments;
 import org.wpilib.math.geometry.Transform3d;
 import org.wpilib.math.geometry.Translation2d;
 import org.wpilib.math.geometry.Translation3d;
 
+import gtsam.Cal3DS2;
 import gtsam.FixedLagSmoother.KeyTimestampMap;
 import gtsam.Key;
 import gtsam.NonlinearFactorGraph;
@@ -25,24 +24,33 @@ import gtsam.noiseModel.Robust;
 import gtsam.noiseModel.mEstimator.Huber;
 
 public class Vision {
+
+    /**
+     * Calibration for "calibrated camera" with unit focal length, zero center, and
+     * no distortion.
+     */
+    public static final Cal3DS2 CALIBRATED = new Cal3DS2(1, 1, 0, 0, 0, 0, 0);
     // The camera itself is good to a pixel; the apriltag detector
     // might be good to a few pixels, depending on the lens, and the
     // lens calibration might be good to a pixel.
     // TODO: look carefully at camera accuracy
     // TODO: add noise near the edges.
+    // note normalized pixel noise scales with focal length
     static final shared_ptr<Diagonal> PX_NOISE_LOW = Diagonal.Sigmas(
-            new Vector2(2, 2));
+            new Vector2(2e-3, 2e-3));
 
     // Pixel noise.
+    // note normalized pixel noise scales with focal length
     static final shared_ptr<Diagonal> PX_NOISE_HIGH = Diagonal.Sigmas(
-            new Vector2(20, 20));
+            new Vector2(2e-2, 2e-2));
 
     // Huber loss is quadratic for small values (like least-squares) but
     // linear for large values (to avoid overweighing them).
     // https://en.wikipedia.org/wiki/Huber_loss
+    // note normalized pixel noise scales with focal length
     static final shared_ptr<Robust> PX_NOISE = Robust.Create(
             Huber.Create(2),
-            Diagonal.Sigmas(new Vector2(2, 2)));
+            Diagonal.Sigmas(new Vector2(2e-3, 2e-3)));
 
     /**
      * @return A list of microsecond timestamps that need pose values, timestamps,
@@ -75,8 +83,6 @@ public class Vision {
         Translation2d[] measurement = corner.measurements;
         // z axis is pointing down the bore, x to the right.
         Transform3d offset = corner.offset;
-        Intrinsic intrinsic = corner.intrinsic;
-        Distortion distortion = corner.distortion;
 
         for (int i = 0; i < 4; ++i) {
             newFactors.add(PlanarProjectionFactor1.newPlanarProjectionFactor1(
@@ -84,7 +90,7 @@ public class Vision {
                     Geometry.toPoint3(landmark[i]),
                     Geometry.toPoint2(measurement[i]),
                     Geometry.toPose3(offset),
-                    Geometry.toCal3DS2(intrinsic, distortion),
+                    Vision.CALIBRATED,
                     noise()));
         }
     }
