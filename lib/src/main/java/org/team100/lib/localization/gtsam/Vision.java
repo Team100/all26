@@ -16,6 +16,7 @@ import gtsam.FixedLagSmoother.KeyTimestampMap;
 import gtsam.Key;
 import gtsam.NonlinearFactorGraph;
 import gtsam.PlanarProjectionFactor1;
+import gtsam.PlanarProjectionFactor4;
 import gtsam.Values;
 import gtsam.Vector2;
 import gtsam.shared_ptr;
@@ -73,6 +74,30 @@ public class Vision {
 
     /** Add a planar projection factor for each corner. */
     private static void projection(
+            Correspondence corner,
+            NonlinearFactorGraph newFactors,
+            Values newValues,
+            KeyTimestampMap newTimestamps) {
+        double timestamp = corner.timestampSec;
+        Key x = Keys.poseKey(timestamp);
+        Translation3d[] landmark = corner.landmarks;
+        Translation2d[] measurement = corner.measurements;
+        // z axis is pointing down the bore, x to the right.
+        Transform3d offset = corner.offset;
+
+        for (int i = 0; i < 4; ++i) {
+            // use CalibratedCamera.
+            newFactors.add(PlanarProjectionFactor4.newPlanarProjectionFactor4(
+                    x,
+                    Geometry.toPoint3(landmark[i]),
+                    Geometry.toPoint2(measurement[i]),
+                    Geometry.toPose3(offset),
+                    noise()));
+        }
+    }
+
+    /** Add a planar projection factor for each corner. */
+    private static void projection1(
             Correspondence corner,
             NonlinearFactorGraph newFactors,
             Values newValues,

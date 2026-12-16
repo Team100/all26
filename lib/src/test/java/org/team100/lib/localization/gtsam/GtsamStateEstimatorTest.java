@@ -38,6 +38,7 @@ import org.wpilib.tunable.TunableRegistry;
 import gtsam.Key;
 import gtsam.Matrix;
 import gtsam.PlanarProjectionFactor1;
+import gtsam.PlanarProjectionFactor4;
 import gtsam.Pose2;
 import gtsam.Values;
 import gtsam.Vector2;
@@ -418,6 +419,82 @@ public class GtsamStateEstimatorTest {
         double err2 = factor.error(v);
         // significant error
         assertEquals(1250, err2, 0.001);
+    }
+
+    @Test
+    void testVisionCalibrated() {
+        Key x = Key.X(0);
+        Translation3d landmark = new Translation3d(1, 0, 0);
+        // note vision signal here does not match the pose
+        Translation2d measurement = new Translation2d(0.1, 0.0);
+        // this is a GTSAM offset
+        Transform3d offset = new Transform3d(
+                new Translation3d(),
+                new Rotation3d(MatBuilder.fill(Nat.N3(), Nat.N3(), //
+                        0, 0, 1, //
+                        -1, 0, 0, //
+                        0, -1, 0)));
+        shared_ptr<Diagonal> PX_NOISE = Diagonal.Sigmas(new Vector2(2e-3, 2e-3));
+
+        shared_ptr<PlanarProjectionFactor4> ptr = PlanarProjectionFactor4.newPlanarProjectionFactor4(
+                x,
+                Geometry.toPoint3(landmark),
+                Geometry.toPoint2(measurement),
+                Geometry.toPose3(offset),
+                PX_NOISE);
+
+        Pose2 pose = new Pose2();
+        Matrix H = new Matrix();
+
+        PlanarProjectionFactor4 factor = ptr.get();
+        Vector2 err1 = factor.evaluateError(pose, H);
+        // significant error
+        assertEquals(-0.1, err1.at(0), 0.001);
+        assertEquals(0, err1.at(1), 0.001);
+
+        Values v = new Values();
+        v.insert(x, new Pose2());
+        double err2 = factor.error(v);
+        // significant error
+        assertEquals(1250, err2, 0.001);
+    }
+
+    @Test
+    void testVisionCalibrated2() {
+        Key x = Key.X(0);
+        Translation3d landmark = new Translation3d(1, 0, 0);
+        // note vision signal here does match the pose
+        Translation2d measurement = new Translation2d(0.0, 0.0);
+        // this is a GTSAM offset
+        Transform3d offset = new Transform3d(
+                new Translation3d(),
+                new Rotation3d(MatBuilder.fill(Nat.N3(), Nat.N3(), //
+                        0, 0, 1, //
+                        -1, 0, 0, //
+                        0, -1, 0)));
+        shared_ptr<Diagonal> PX_NOISE = Diagonal.Sigmas(new Vector2(2e-3, 2e-3));
+
+        shared_ptr<PlanarProjectionFactor4> ptr = PlanarProjectionFactor4.newPlanarProjectionFactor4(
+                x,
+                Geometry.toPoint3(landmark),
+                Geometry.toPoint2(measurement),
+                Geometry.toPose3(offset),
+                PX_NOISE);
+
+        Pose2 pose = new Pose2();
+        Matrix H = new Matrix();
+
+        PlanarProjectionFactor4 factor = ptr.get();
+        Vector2 err1 = factor.evaluateError(pose, H);
+        // zero error
+        assertEquals(0, err1.at(0), 0.001);
+        assertEquals(0, err1.at(1), 0.001);
+
+        Values v = new Values();
+        v.insert(x, new Pose2());
+        double err2 = factor.error(v);
+        // zero error
+        assertEquals(0, err2, 0.001);
     }
 
 }
