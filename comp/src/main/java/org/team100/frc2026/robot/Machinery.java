@@ -36,6 +36,7 @@ import org.team100.lib.localization.map.FieldTag100;
 import org.team100.lib.localization.map.FieldTagMap;
 import org.team100.lib.localization.simulation.BlipSimulator;
 import org.team100.lib.localization.simulation.GroundTruth;
+import org.team100.lib.localization.simulation.HandheldBlipSimulator;
 import org.team100.lib.localization.simulation.StateError;
 import org.team100.lib.localization.visualization.AprilTagVisualizer;
 import org.team100.lib.logging.LoggerFactory;
@@ -156,6 +157,7 @@ public class Machinery implements AutoCloseable {
                 gyro.white_noise(),
                 gyro.bias_noise());
         Gtsam3dStateEstimator gtsam3dEstimate = new Gtsam3dStateEstimator(
+                driveLog,
                 Takt.get(),
                 gyro::getYawNWU,
                 swerveLocal::positions,
@@ -226,15 +228,10 @@ public class Machinery implements AutoCloseable {
         if (RobotBase.isSimulation()) {
             m_groundTruth = new GroundTruth(m_swerveKinodynamics, m_modules);
             new RobotPoseVisualization(fieldLogger, m_groundTruth::get, "ground truth");
-            HandheldTag handheldTag = new HandheldTag();
             OrbitingCalibrationTarget orbiting = new OrbitingCalibrationTarget(m_groundTruth::get);
-            Supplier<Iterable<FieldTag100>> alltags = () -> {
-                if (Experiments.INSTANCE.enabled(Experiment.SimulateHandheldTag)) {
-                    return handheldTag.get();
-                }
-                return IterUtil.concat(layout.all(), orbiting.get());
-            };
+            Supplier<Iterable<FieldTag100>> alltags = () -> IterUtil.concat(layout.all(), orbiting.get());
             BlipSimulator.get(alltags, m_groundTruth::get);
+            new HandheldBlipSimulator();
             SimulatedTargetWriter.get(symmetry, m_groundTruth::get);
             new StateError(logger, m_groundTruth::get, () -> m_drive.getState(Takt.get()));
         } else {

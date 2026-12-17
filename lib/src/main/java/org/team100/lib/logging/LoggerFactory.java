@@ -38,6 +38,7 @@ import org.team100.lib.uncertainty.IsotropicNoiseSE2;
 import org.team100.lib.uncertainty.NoisyTransform3d;
 import org.team100.lib.uncertainty.VariableR1;
 import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Pose3d;
 import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.geometry.Rotation3d;
 import org.wpilib.math.geometry.Transform3d;
@@ -113,7 +114,7 @@ public class LoggerFactory {
         return a + "/" + b;
     }
 
-    ///////////////////
+    /////////////////
 
     private boolean allow(Level level) {
         Level allowed = m_level.get();
@@ -124,7 +125,7 @@ public class LoggerFactory {
         return allowed.admit(level);
     }
 
-    //////////////////
+    ////////////////
     //
     // logger inner classes
     //
@@ -348,6 +349,30 @@ public class LoggerFactory {
 
     public Pose2dLogger pose2dLogger(Level level, String leaf) {
         return new Pose2dLogger(level, leaf);
+    }
+
+    public class Pose3dLogger {
+        private final Level m_level;
+        private final Translation3dLogger m_translation3dLogger;
+        private final Rotation3dLogger m_rotation3dLogger;
+
+        Pose3dLogger(Level level, String leaf) {
+            m_level = level;
+            m_translation3dLogger = translation3dLogger(level, join(leaf, "translation"));
+            m_rotation3dLogger = rotation3dLogger(level, join(leaf, "rotation"));
+        }
+
+        public void log(Supplier<Pose3d> vals) {
+            if (!allow(m_level))
+                return;
+            Pose3d val = vals.get();
+            m_translation3dLogger.log(val::getTranslation);
+            m_rotation3dLogger.log(val::getRotation);
+        }
+    }
+
+    public Pose3dLogger pose3dLogger(Level level, String leaf) {
+        return new Pose3dLogger(level, leaf);
     }
 
     public class WindingPose2dLogger {

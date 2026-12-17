@@ -79,6 +79,7 @@ public class Vision {
             Values newValues,
             KeyTimestampMap newTimestamps) {
         double timestamp = corner.timestampSec;
+        // Pose2 key
         Key x = Keys.poseKey(timestamp);
         Translation3d[] landmark = corner.landmarks;
         Translation2d[] measurement = corner.measurements;
@@ -86,7 +87,7 @@ public class Vision {
         Transform3d offset = corner.offset;
 
         for (int i = 0; i < 4; ++i) {
-            // use CalibratedCamera.
+            // Use CalibratedCamera.
             newFactors.add(PlanarProjectionFactor4.newPlanarProjectionFactor4(
                     x,
                     Geometry.toPoint3(landmark[i]),
@@ -97,12 +98,14 @@ public class Vision {
     }
 
     /** Add a planar projection factor for each corner. */
+    @SuppressWarnings("unused")
     private static void projection1(
             Correspondence corner,
             NonlinearFactorGraph newFactors,
             Values newValues,
             KeyTimestampMap newTimestamps) {
         double timestamp = corner.timestampSec;
+        // Pose2 key
         Key x = Keys.poseKey(timestamp);
         Translation3d[] landmark = corner.landmarks;
         Translation2d[] measurement = corner.measurements;
@@ -110,6 +113,7 @@ public class Vision {
         Transform3d offset = corner.offset;
 
         for (int i = 0; i < 4; ++i) {
+            // Admits non-unity calibration if desired.
             newFactors.add(PlanarProjectionFactor1.newPlanarProjectionFactor1(
                     x,
                     Geometry.toPoint3(landmark[i]),

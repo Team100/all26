@@ -90,7 +90,13 @@ public class Geometry {
                 Math100.interpolate(a.x(), b.x(), s),
                 Math100.interpolate(a.y(), b.y(), s),
                 Math100.interpolate(a.theta(), b.theta(), s));
+    }
 
+    public static Pose3 interpolate(Pose3 a, Pose3 b, double s) {
+        // TODO: interpolate with a twist
+        Rot3 r = a.rotation().slerp(s, b.rotation());
+        Point3 t = Point3.interpolate(a.translation(), b.translation(), s);
+        return new Pose3(r, t);
     }
 
 }

@@ -117,6 +117,10 @@ public class BlipSimulator {
             // Real robot, but without simulated cameras.
             return;
         }
+        if (Experiments.INSTANCE.enabled(Experiment.SimulateHandheldTag)) {
+            // Don't simulate real tags if we're using the hand-held simulator.
+            return;
+        }
 
         // Loop through all cameras.
         for (Map.Entry<Camera, StructArrayPublisher<Blip>> entry : m_publishers.entrySet()) {

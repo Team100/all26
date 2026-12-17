@@ -3,6 +3,7 @@ package org.team100.lib.localization.gtsam;
 import gtsam.Key;
 import gtsam.KeyVector;
 import gtsam.Pose2;
+import gtsam.Pose3;
 import gtsam.Symbol;
 import gtsam.Values;
 
@@ -71,6 +72,13 @@ public class GtsamUtil {
         if (x == null)
             return new Pose2();
         return m_result.atPose2(x);
+    }
+
+    static Pose3 lastPose3(Values m_result) {
+        Key x = lastKey(m_result, 'x');
+        if (x == null)
+            return new Pose3();
+        return m_result.atPose3(x);
     }
 
     static double lastBias(Values m_result) {
