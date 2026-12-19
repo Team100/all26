@@ -30,6 +30,7 @@ public class Priors {
 
     /** Bias prior is very soft, we have no idea. */
     private static shared_ptr<Diagonal> biasPriorSigma = Diagonal.Sigmas(new Vector1(1));
+    private static shared_ptr<Diagonal> biasPriorSigma3d = Diagonal.Sigmas(new Vector3(1, 1, 1));
 
     /** Bias should be very smooth. */
     private static shared_ptr<Diagonal> biasSmootherSigma = Diagonal.Sigmas(new Vector1(0.1));
@@ -51,6 +52,10 @@ public class Priors {
 
     static void biasPrior(NonlinearFactorGraph m_newFactors, Key b, double bias) {
         m_newFactors.add(PriorFactor.PriorFactorDouble(b, bias, biasPriorSigma));
+    }
+
+    static void biasPrior3d(NonlinearFactorGraph m_newFactors, Key b, Vector3 bias) {
+        m_newFactors.add(PriorFactor.PriorFactorVector3(b, bias, biasPriorSigma3d));
     }
 
     static void biasSmoother(NonlinearFactorGraph m_newFactors, Key b, double bias) {

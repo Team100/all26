@@ -1,6 +1,7 @@
 package org.team100.lib.sensor.gyro;
 
 import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.geometry.Rotation3d;
 
 /**
  * Three-axis gyro, NWU.
@@ -54,4 +55,7 @@ public interface Gyro {
 
     /** Roll in radians, NWU, positive-right. */
     Rotation2d getRollNWU();
+
+    /** 3d rotation in the gyro reference frame. Note there may be an offset! */
+    Rotation3d getRotation3d();
 }

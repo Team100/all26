@@ -22,7 +22,6 @@ import org.team100.lib.subsystems.swerve.module.state.SwerveModulePositions;
 import org.team100.lib.uncertainty.IsotropicNoiseSE2;
 import org.team100.lib.uncertainty.NoisyStateSE2;
 import org.team100.lib.util.DiscreteTimeInterpolatableBuffer100;
-import org.team100.lib.util.Math100;
 import org.wpilib.framework.RobotBase;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Rotation2d;
@@ -38,11 +37,8 @@ import gtsam.Marginals;
 import gtsam.Matrix;
 import gtsam.NonlinearFactor;
 import gtsam.NonlinearFactorGraph;
-import gtsam.PlanarGyroFactor;
-import gtsam.PlanarGyroFactor.PlanarGyroBiasFactor;
 import gtsam.PlanarGyroFactor.PlanarGyroParams;
 import gtsam.Pose2;
-import gtsam.Rot2;
 import gtsam.Symbol;
 import gtsam.Values;
 import gtsam.Vector;
@@ -79,7 +75,7 @@ public class GtsamStateEstimator implements StateEstimator {
 
     private final Odometry m_odometry;
 
-    private final DiscreteTimeInterpolatableBuffer100<OdoGyroMeasurement> m_measurements;
+    private final DiscreteTimeInterpolatableBuffer100<OdoGyroMeasurement<Rotation2d>> m_measurements;
     // TODO: make the gyro params much softer initially, and then tighten
     // in order to correctly calibrate a nonzero drift rate.
     private shared_ptr<PlanarGyroParams> m_params;
@@ -118,7 +114,7 @@ public class GtsamStateEstimator implements StateEstimator {
 
         // we keep a measurement history because some of the
         // factors are "between" factors.
-        OdoGyroMeasurement initialMeasurement = new OdoGyroMeasurement(
+        OdoGyroMeasurement<Rotation2d> initialMeasurement = new OdoGyroMeasurement<>(
                 m_gyro.get(), positions.get());
         m_measurements = new DiscreteTimeInterpolatableBuffer100<>(
                 LAG_US, (long) (initialTimestampSec * 1e6), initialMeasurement);
@@ -222,8 +218,8 @@ public class GtsamStateEstimator implements StateEstimator {
             // There is no value for this time.
 
             // We want a gyro/odo measurement bracket we can use for interpolation.
-            Entry<Long, OdoGyroMeasurement> before = m_measurements.lowerEntry(tus);
-            Entry<Long, OdoGyroMeasurement> after = m_measurements.higherEntry(tus);
+            Entry<Long, OdoGyroMeasurement<Rotation2d>> before = m_measurements.lowerEntry(tus);
+            Entry<Long, OdoGyroMeasurement<Rotation2d>> after = m_measurements.higherEntry(tus);
             boolean noBefore = before == null || !m_result.exists(Keys.poseKey(before.getKey()));
             boolean noAfter = after == null || !m_result.exists(Keys.poseKey(after.getKey()));
 
@@ -266,7 +262,7 @@ public class GtsamStateEstimator implements StateEstimator {
             long t0us = before.getKey();
             long t1us = after.getKey();
             long dtUs0 = tus - t0us;
-            long dtUs1 = t1us - tus;
+            // long dtUs1 = t1us - tus;
             long span = t1us - t0us;
             double s = (double) (dtUs0) / (double) (span);
 
@@ -281,9 +277,9 @@ public class GtsamStateEstimator implements StateEstimator {
             m_newTimestamps.put(x, (double) (tus / 1e6));
 
             // Interpolated measurement for this timestamp
-            OdoGyroMeasurement lerp = m_measurements.get(tus);
-            OdoGyroMeasurement m0 = before.getValue();
-            OdoGyroMeasurement m1 = after.getValue();
+            OdoGyroMeasurement<Rotation2d> lerp = m_measurements.get(tus);
+            OdoGyroMeasurement<Rotation2d> m0 = before.getValue();
+            OdoGyroMeasurement<Rotation2d> m1 = after.getValue();
 
             // Odometry factors using the interpolated measurement.
             m_newFactors.add(m_odometry.getOdometryFactor(m_kinematics,
@@ -299,30 +295,30 @@ public class GtsamStateEstimator implements StateEstimator {
             // TODO: REMOVE ALL THE BIAS INTERPOLATION HERE, IT IS NOT NEEDED.
 
             // Add new bias value, which is used by the factors below.
-            Key b = Keys.biasKey(tus);
-            Key b0 = Keys.biasKey(t0us);
-            Key b1 = Keys.biasKey(t1us);
+            // Key b = Keys.biasKey(tus);
+            // Key b0 = Keys.biasKey(t0us);
+            // Key b1 = Keys.biasKey(t1us);
 
             // Interpolate estimates for the initial value.
-            double bias0 = m_result.atDouble(b0);
-            double bias1 = m_result.atDouble(b1);
-            double bias = Math100.interpolate(bias0, bias1, s);
-            m_newValues.insert(b, bias);
-            m_newTimestamps.put(b, (double) (tus / 1e6));
+            // double bias0 = m_result.atDouble(b0);
+            // double bias1 = m_result.atDouble(b1);
+            // double bias = Math100.interpolate(bias0, bias1, s);
+            // m_newValues.insert(b, bias);
+            // m_newTimestamps.put(b, (double) (tus / 1e6));
 
             // Gyro factors using the interpolated measurement
-            Rot2 dr0 = new Rot2(lerp.gyro().minus(m0.gyro()).getRadians());
-            Rot2 dr1 = new Rot2(m1.gyro().minus(lerp.gyro()).getRadians());
-            m_newFactors.add(PlanarGyroFactor.FromRotation(
-                    x0, x, b0, m_params, dr0, dtUs0));
-            m_newFactors.add(PlanarGyroFactor.FromRotation(
-                    x, x1, b, m_params, dr1, dtUs1));
+            // Rot2 dr0 = new Rot2(lerp.gyro().minus(m0.gyro()).getRadians());
+            // Rot2 dr1 = new Rot2(m1.gyro().minus(lerp.gyro()).getRadians());
+            // m_newFactors.add(PlanarGyroFactor.FromRotation(
+            // x0, x, b0, m_params, dr0, dtUs0));
+            // m_newFactors.add(PlanarGyroFactor.FromRotation(
+            // x, x1, b, m_params, dr1, dtUs1));
 
             // Interpolate gyro bias factors.
-            m_newFactors.add(PlanarGyroBiasFactor.makeSharedPlanarGyroBiasFactor(
-                    b0, b, m_params));
-            m_newFactors.add(PlanarGyroBiasFactor.makeSharedPlanarGyroBiasFactor(
-                    b, b1, m_params));
+            // m_newFactors.add(PlanarGyroBiasFactor.makeSharedPlanarGyroBiasFactor(
+            // b0, b, m_params));
+            // m_newFactors.add(PlanarGyroBiasFactor.makeSharedPlanarGyroBiasFactor(
+            // b, b1, m_params));
         }
     }
 
@@ -431,7 +427,7 @@ public class GtsamStateEstimator implements StateEstimator {
         m_vision.truncate();
         m_measurements.reset(
                 (long) (timestamp * 1e6),
-                new OdoGyroMeasurement(
+                new OdoGyroMeasurement<>(
                         m_gyro.get(),
                         m_positions.get()));
 

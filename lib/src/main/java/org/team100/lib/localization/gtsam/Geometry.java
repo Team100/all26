@@ -11,6 +11,8 @@ import org.wpilib.math.geometry.Translation3d;
 import org.wpilib.math.geometry.Twist2d;
 import org.wpilib.math.linalg.MatBuilder;
 import org.wpilib.math.linalg.Matrix;
+import org.wpilib.math.linalg.VecBuilder;
+import org.wpilib.math.linalg.Vector;
 import org.wpilib.math.numbers.N3;
 import org.wpilib.math.util.Nat;
 
@@ -99,4 +101,15 @@ public class Geometry {
         return new Pose3(r, t);
     }
 
+    public static Vector3 toVector3(Vector<N3> v) {
+        return new Vector3(v.get(0), v.get(1), v.get(2));
+    }
+
+    public static Vector<N3> toVectorN3(Vector3 v) {
+        return VecBuilder.fill(v.at(0), v.at(1), v.at(2));
+    }
+
+    public static double[] toArray(Vector3 v) {
+        return new double[] { v.at(0), v.at(1), v.at(2) };
+    }
 }

@@ -109,7 +109,7 @@ public class Odometry {
             Values m_result,
             shared_ptr<PlanarGyroParams> m_params,
             double t1,
-            DiscreteTimeInterpolatableBuffer100<OdoGyroMeasurement> m_measurements,
+            DiscreteTimeInterpolatableBuffer100<OdoGyroMeasurement<Rotation2d>> m_measurements,
             NonlinearFactorGraph factors,
             Values newValues,
             KeyTimestampMap newTimestamps) {
@@ -119,7 +119,7 @@ public class Odometry {
         // Record the new measurement.
         Rotation2d yaw1 = m_gyro.get();
         SwerveModulePositions pos1 = m_positions.get();
-        OdoGyroMeasurement m1 = new OdoGyroMeasurement(yaw1, pos1);
+        OdoGyroMeasurement<Rotation2d> m1 = new OdoGyroMeasurement<>(yaw1, pos1);
         m_measurements.put(t1us, m1);
 
         // Keys for the new time.
@@ -131,7 +131,7 @@ public class Odometry {
         newTimestamps.put(b1, t1);
 
         // Add values for the new timestamp.
-        Entry<Long, OdoGyroMeasurement> m = m_measurements.lowerEntry(t1us);
+        Entry<Long, OdoGyroMeasurement<Rotation2d>> m = m_measurements.lowerEntry(t1us);
         if (m == null) {
             // There is no previous state.
             // This should only happen for the initial update.
@@ -172,7 +172,7 @@ public class Odometry {
         // Priors.biasSmoother(factors, b0, bias0);
 
         // Measurement at previous time.
-        OdoGyroMeasurement m0 = m.getValue();
+        OdoGyroMeasurement<Rotation2d> m0 = m.getValue();
 
         // Factor linking the previous odometry-derived pose to the new pose.
         factors.add(getOdometryFactor(m_kinematics, x0, x1, m0.odo(), pos1));

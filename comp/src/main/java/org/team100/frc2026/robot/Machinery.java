@@ -12,12 +12,9 @@ import org.team100.frc2026.subsystems.IntakeExtend;
 import org.team100.frc2026.subsystems.Shooter;
 import org.team100.frc2026.targeting.Targeter;
 import org.team100.lib.camera.CameraVisualizer;
-import org.team100.lib.camera.HandheldTag;
 import org.team100.lib.camera.OrbitingCalibrationTarget;
 import org.team100.lib.coherence.Takt;
 import org.team100.lib.config.CurrentLimit;
-import org.team100.lib.experiments.Experiment;
-import org.team100.lib.experiments.Experiments;
 import org.team100.lib.geometry.se2.VelocitySE2;
 import org.team100.lib.indicator.Beeper;
 import org.team100.lib.localization.StateEstimator;
@@ -70,6 +67,7 @@ import org.wpilib.driverstation.MatchState;
 import org.wpilib.framework.RobotBase;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.geometry.Transform3d;
 import org.wpilib.math.geometry.Translation2d;
 
 /**
@@ -156,10 +154,13 @@ public class Machinery implements AutoCloseable {
                 m_swerveKinodynamics.getKinematics(),
                 gyro.white_noise(),
                 gyro.bias_noise());
+        // TODO: a real gyro offset
+        Transform3d gyroOffset = new Transform3d();
         Gtsam3dStateEstimator gtsam3dEstimate = new Gtsam3dStateEstimator(
                 driveLog,
                 Takt.get(),
-                gyro::getYawNWU,
+                gyroOffset,
+                gyro::getRotation3d,
                 swerveLocal::positions,
                 cornerReader,
                 m_swerveKinodynamics.getKinematics());

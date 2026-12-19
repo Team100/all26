@@ -1,6 +1,7 @@
 package org.team100.lib.sensor.gyro;
 
 import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.geometry.Rotation3d;
 
 public class MockGyro implements Gyro {
     public Rotation2d rotation = Rotation2d.ZERO;
@@ -34,5 +35,10 @@ public class MockGyro implements Gyro {
     @Override
     public Rotation2d getRollNWU() {
         return Rotation2d.ZERO;
+    }
+
+    @Override
+    public Rotation3d getRotation3d() {
+        return new Rotation3d(0, 0, rotation.getRadians());
     }
 }

@@ -93,9 +93,9 @@ public class OdometryEstimator {
     public LocalizerEstimate estimate(
             double previousTimestamp,
             LocalizerEstimate previousEstimate,
-            OdoGyroMeasurement previousMeasurement,
+            OdoGyroMeasurement<Rotation2d> previousMeasurement,
             double timestamp,
-            OdoGyroMeasurement newMeasurement) {
+            OdoGyroMeasurement<Rotation2d> newMeasurement) {
         double dt = timestamp - previousTimestamp;
         if (dt < 0.0001) {
             return previousEstimate;

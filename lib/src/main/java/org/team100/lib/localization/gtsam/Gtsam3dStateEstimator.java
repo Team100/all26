@@ -5,6 +5,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Optional;
 import java.util.TreeMap;
 import java.util.function.Supplier;
 
@@ -14,6 +15,7 @@ import org.team100.lib.localization.OdoGyroMeasurement;
 import org.team100.lib.localization.StateEstimator;
 import org.team100.lib.logging.Level;
 import org.team100.lib.logging.LoggerFactory;
+import org.team100.lib.logging.LoggerFactory.DoubleArrayLogger;
 import org.team100.lib.logging.LoggerFactory.DoubleLogger;
 import org.team100.lib.logging.LoggerFactory.LongLogger;
 import org.team100.lib.logging.LoggerFactory.Pose3dLogger;
@@ -24,7 +26,8 @@ import org.team100.lib.uncertainty.IsotropicNoiseSE2;
 import org.team100.lib.uncertainty.NoisyStateSE2;
 import org.team100.lib.util.DiscreteTimeInterpolatableBuffer100;
 import org.wpilib.math.geometry.Pose2d;
-import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.geometry.Rotation3d;
+import org.wpilib.math.geometry.Transform3d;
 
 import gtsam.BatchFixedLagSmoother;
 import gtsam.FixedLagSmoother;
@@ -35,12 +38,15 @@ import gtsam.KeyVector;
 import gtsam.LevenbergMarquardtParams;
 import gtsam.Marginals;
 import gtsam.Matrix;
+import gtsam.Matrix3;
 import gtsam.NonlinearFactor;
 import gtsam.NonlinearFactorGraph;
 import gtsam.Pose3;
+import gtsam.PreintegratedRotationParams;
 import gtsam.Symbol;
 import gtsam.Values;
 import gtsam.Vector;
+import gtsam.Vector3;
 import gtsam.shared_ptr;
 
 /**
@@ -57,14 +63,17 @@ public class Gtsam3dStateEstimator implements StateEstimator {
     private static final double LAG_SECONDS = 0.2;
     private static final long LAG_US = (long) (LAG_SECONDS * 1e6);
 
-    private final Supplier<Rotation2d> m_gyro;
+    // note use of 3d rotations
+    private final Supplier<Rotation3d> m_gyro;
     private final Supplier<SwerveModulePositions> m_positions;
     private final CornerSource m_vision;
     private final SwerveDriveKinematics100 m_kinematics;
     private final Odometry3d m_odometry;
 
-    private final DiscreteTimeInterpolatableBuffer100<OdoGyroMeasurement> m_measurements;
+    private final DiscreteTimeInterpolatableBuffer100<OdoGyroMeasurement<Rotation3d>> m_measurements;
     // private shared_ptr<PlanarGyroParams> m_params;
+    private final shared_ptr<PreintegratedRotationParams> m_params;
+    private final DoubleArrayLogger m_log_gyro_bias;
     private final LongLogger m_log_iterations;
     private final DoubleLogger m_log_et;
     private final Pose3dLogger m_log_pose3d;
@@ -80,11 +89,13 @@ public class Gtsam3dStateEstimator implements StateEstimator {
     public Gtsam3dStateEstimator(
             LoggerFactory parent,
             double initialTimestampSec,
-            Supplier<Rotation2d> gyro,
+            Transform3d gyroOffset,
+            Supplier<Rotation3d> gyro,
             Supplier<SwerveModulePositions> positions,
             CornerSource vision,
             SwerveDriveKinematics100 kinematics) {
         LoggerFactory log = parent.type(this);
+        m_log_gyro_bias = log.doubleArrayLogger(Level.TRACE, "gyro bias");
         m_log_pose3d = log.pose3dLogger(Level.TRACE, "pose3d");
         m_log_iterations = log.longLogger(Level.TRACE, "iterations");
         m_log_et = log.doubleLogger(Level.COMP, "elapsed time");
@@ -96,13 +107,23 @@ public class Gtsam3dStateEstimator implements StateEstimator {
         m_odometry = new Odometry3d(
                 m_kinematics, m_gyro, m_positions);
 
-        OdoGyroMeasurement initialMeasurement = new OdoGyroMeasurement(
+        OdoGyroMeasurement<Rotation3d> initialMeasurement = new OdoGyroMeasurement<>(
                 m_gyro.get(), positions.get());
         m_measurements = new DiscreteTimeInterpolatableBuffer100<>(
                 LAG_US, (long) (initialTimestampSec * 1e6), initialMeasurement);
 
         // m_params = PlanarGyroParams.makeSharedPlanarGyroParams(
         // whiteNoise, biasNoise);
+
+        // this is "white noise" or "ARW". Elsewhere we compute the actual noise
+        // using the sample period, but gtsam does that for us, and wants the
+        // "continuous time" measurement.
+        Matrix3 kMeasuredOmegaCovariance = Matrix3.identity().times(5e-4);
+        // note we want to use the sensor offset; in 2d we just need the sensor to be
+        // horizontal but in 3d the other two axes matter.
+        Pose3 gyroOffsetPose3 = Geometry.toPose3(gyroOffset);
+        m_params = PreintegratedRotationParams.newPreintegratedRotationParams(
+                kMeasuredOmegaCovariance, Optional.empty(), Optional.of(gyroOffsetPose3));
 
         reset(0, new NoisyStateSE2(
                 new StateSE2(Pose2d.ZERO, VelocitySE2.ZERO),
@@ -122,7 +143,7 @@ public class Gtsam3dStateEstimator implements StateEstimator {
         long t0 = System.nanoTime();
 
         m_odometry.odoGyro(
-                m_result, timestamp, m_measurements,
+                m_result, m_params, timestamp, m_measurements,
                 m_newFactors, m_newValues, m_newTimestamps);
 
         Collection<Long> timestamps = Vision3d.vision(
@@ -197,8 +218,8 @@ public class Gtsam3dStateEstimator implements StateEstimator {
             // There is no value for this time.
 
             // We want a gyro/odo measurement bracket we can use for interpolation.
-            Entry<Long, OdoGyroMeasurement> before = m_measurements.lowerEntry(tus);
-            Entry<Long, OdoGyroMeasurement> after = m_measurements.higherEntry(tus);
+            Entry<Long, OdoGyroMeasurement<Rotation3d>> before = m_measurements.lowerEntry(tus);
+            Entry<Long, OdoGyroMeasurement<Rotation3d>> after = m_measurements.higherEntry(tus);
             boolean noBefore = before == null || !m_result.exists(Keys.poseKey(before.getKey()));
             boolean noAfter = after == null || !m_result.exists(Keys.poseKey(after.getKey()));
 
@@ -256,9 +277,9 @@ public class Gtsam3dStateEstimator implements StateEstimator {
             m_newTimestamps.put(x, (double) (tus / 1e6));
 
             // Interpolated measurement for this timestamp
-            OdoGyroMeasurement lerp = m_measurements.get(tus);
-            OdoGyroMeasurement m0 = before.getValue();
-            OdoGyroMeasurement m1 = after.getValue();
+            OdoGyroMeasurement<Rotation3d> lerp = m_measurements.get(tus);
+            OdoGyroMeasurement<Rotation3d> m0 = before.getValue();
+            OdoGyroMeasurement<Rotation3d> m1 = after.getValue();
 
             // Odometry factors using the interpolated measurement.
             m_newFactors.add(m_odometry.getOdometryFactor(m_kinematics,
@@ -309,7 +330,7 @@ public class Gtsam3dStateEstimator implements StateEstimator {
             Marginals marginals = Marginals.QR(factors, m_result);
 
             TreeMap<Double, NoisyStateSE2> states = new TreeMap<>();
-            // TreeMap<Double, Double> biases = new TreeMap<>();
+            TreeMap<Double, Vector3> biases = new TreeMap<>();
             // all keys of all types known by the model
             KeyVector keys = m_result.keys();
             // extract the poses from the model
@@ -337,22 +358,22 @@ public class Gtsam3dStateEstimator implements StateEstimator {
                             states.put(timestamp, estimate);
                         }
                     }
-                    // case 'b' -> {
-                    // // if (m_result.exists(key)) {
-                    // // // double b = m_result.atDouble(key);
-                    // // // biases.put(timestamp, b);
-                    // // }
-                    // }
+                    case 'b' -> {
+                        if (m_result.exists(key)) {
+                            Vector3 b = m_result.atVector3(key);
+                            biases.put(timestamp, b);
+                        }
+                    }
                     default -> {
                         continue;
                     }
                 }
             }
             // Log the most-recent bias.
-            // Entry<Double, Double> lastBias = biases.lastEntry();
-            // if (lastBias != null) {
-            // // m_log_gyro_bias.log(() -> lastBias.getValue());
-            // }
+            Entry<Double, Vector3> lastBias = biases.lastEntry();
+            if (lastBias != null) {
+                m_log_gyro_bias.log(() -> Geometry.toArray(lastBias.getValue()));
+            }
             // Infer the velocities by walking through the timestamps
             // TODO: maybe the consumer can do this if they care?
             List<Map.Entry<Double, NoisyStateSE2>> resultList = new ArrayList<>();
@@ -409,7 +430,7 @@ public class Gtsam3dStateEstimator implements StateEstimator {
         m_vision.truncate();
         m_measurements.reset(
                 (long) (timestamp * 1e6),
-                new OdoGyroMeasurement(
+                new OdoGyroMeasurement<>(
                         m_gyro.get(),
                         m_positions.get()));
 
@@ -423,7 +444,7 @@ public class Gtsam3dStateEstimator implements StateEstimator {
         m_newTimestamps = new FixedLagSmoother.KeyTimestampMap();
 
         Key x0 = Keys.poseKey(timestamp);
-        // Key b0 = Keys.biasKey(timestamp);
+        Key b0 = Keys.biasKey(timestamp);
 
         Pose2d pose2dPrior = state.pose();
         Pose3 posePrior = new Pose3(Geometry.toPose2(pose2dPrior));
@@ -434,9 +455,9 @@ public class Gtsam3dStateEstimator implements StateEstimator {
         m_newTimestamps.put(x0, timestamp);
 
         //
-        // Priors.biasPrior(m_newFactors, b0, 0.0);
-        // m_newValues.insert(b0, 0);
-        // m_newTimestamps.put(b0, timestamp);
+        Priors.biasPrior3d(m_newFactors, b0, new Vector3(0, 0, 0));
+        m_newValues.insert(b0, new Vector3(0, 0, 0));
+        m_newTimestamps.put(b0, timestamp);
 
         try {
             m_smoother.update(m_newFactors, m_newValues, m_newTimestamps);

@@ -13,6 +13,7 @@ import org.team100.lib.subsystems.swerve.kinodynamics.SwerveKinodynamics;
 import org.team100.lib.subsystems.swerve.module.SwerveModuleCollection;
 import org.team100.lib.subsystems.swerve.module.state.SwerveModuleStates;
 import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.geometry.Rotation3d;
 import org.wpilib.math.kinematics.ChassisVelocities;
 
 /**
@@ -26,7 +27,7 @@ public class SimulatedGyro implements Gyro {
     // with a high bias, the bias noise also needs to be kinda high
     // in order to adjust quickly: the initial value is zero.
     // TODO: this value is plainly much too high, figure out why the
-    // solver is not 
+    // solver is not
     // private static final double BIAS_NOISE = 1;
     private static final double BIAS_NOISE = 1e-5;
     private final Random m_rand;
@@ -133,5 +134,10 @@ public class SimulatedGyro implements Gyro {
     @Override
     public Rotation2d getRollNWU() {
         return Rotation2d.ZERO;
+    }
+
+    @Override
+    public Rotation3d getRotation3d() {
+        return new Rotation3d(0, 0, getYawNWU().getRadians());
     }
 }

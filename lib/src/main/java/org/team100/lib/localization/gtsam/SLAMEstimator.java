@@ -73,7 +73,7 @@ public class SLAMEstimator implements StateEstimator {
 
     private final Odometry m_odometry;
 
-    private final DiscreteTimeInterpolatableBuffer100<OdoGyroMeasurement> m_measurements;
+    private final DiscreteTimeInterpolatableBuffer100<OdoGyroMeasurement<Rotation2d>> m_measurements;
     // TODO: make the gyro params much softer initially, and then tighten
     // in order to correctly calibrate a nonzero drift rate.
     private shared_ptr<PlanarGyroParams> m_params;
@@ -116,7 +116,7 @@ public class SLAMEstimator implements StateEstimator {
 
         // we keep a measurement history because some of the
         // factors are "between" factors.
-        OdoGyroMeasurement initialMeasurement = new OdoGyroMeasurement(
+        OdoGyroMeasurement<Rotation2d> initialMeasurement = new OdoGyroMeasurement<>(
                 m_gyro.get(), positions.get());
         m_measurements = new DiscreteTimeInterpolatableBuffer100<>(
                 LAG_US, (long) (initialTimestamp * 1e6), initialMeasurement);
@@ -221,8 +221,8 @@ public class SLAMEstimator implements StateEstimator {
             // There is no value for this time.
 
             // We want a gyro/odo measurement bracket we can use for interpolation.
-            Entry<Long, OdoGyroMeasurement> before = m_measurements.lowerEntry(tus);
-            Entry<Long, OdoGyroMeasurement> after = m_measurements.higherEntry(tus);
+            Entry<Long, OdoGyroMeasurement<Rotation2d>> before = m_measurements.lowerEntry(tus);
+            Entry<Long, OdoGyroMeasurement<Rotation2d>> after = m_measurements.higherEntry(tus);
             boolean noBefore = before == null || !m_result.exists(Keys.poseKey(before.getKey()));
             boolean noAfter = after == null || !m_result.exists(Keys.poseKey(after.getKey()));
 
@@ -280,9 +280,9 @@ public class SLAMEstimator implements StateEstimator {
             m_newTimestamps.put(poseKey, (double) (tus / 1e6));
 
             // Interpolated measurement for this timestamp
-            OdoGyroMeasurement lerp = m_measurements.get(tus);
-            OdoGyroMeasurement m0 = before.getValue();
-            OdoGyroMeasurement m1 = after.getValue();
+            OdoGyroMeasurement<Rotation2d> lerp = m_measurements.get(tus);
+            OdoGyroMeasurement<Rotation2d> m0 = before.getValue();
+            OdoGyroMeasurement<Rotation2d> m1 = after.getValue();
 
             // Odometry factors using the interpolated measurement.
             m_newFactors.add(m_odometry.getOdometryFactor(m_kinematics,
@@ -437,7 +437,7 @@ public class SLAMEstimator implements StateEstimator {
         m_vision.truncate();
         m_measurements.reset(
                 (long) (timestamp * 1e6),
-                new OdoGyroMeasurement(
+                new OdoGyroMeasurement<>(
                         m_gyro.get(),
                         m_positions.get()));
 

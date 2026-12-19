@@ -17,6 +17,8 @@ import org.team100.lib.uncertainty.IsotropicNoiseSE2;
 import org.team100.lib.uncertainty.NoisyStateSE2;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.geometry.Rotation3d;
+import org.wpilib.math.geometry.Transform3d;
 import org.wpilib.tunable.MockTunableBackend;
 import org.wpilib.tunable.TunableRegistry;
 
@@ -34,7 +36,7 @@ public class Gtsam3dStateEstimatorTest {
         TunableRegistry.registerBackend("", new MockTunableBackend());
     }
 
-    private Rotation2d yaw;
+    private Rotation3d rot;
     private SwerveModulePositions positions;
     private List<Correspondence> vision;
 
@@ -53,13 +55,14 @@ public class Gtsam3dStateEstimatorTest {
 
     @Test
     void test0() {
-        yaw = Rotation2d.ZERO;
+        rot = Rotation3d.ZERO;
         positions = SwerveModulePositions.ZERO;
         vision = List.of();
         Gtsam3dStateEstimator estimator = new Gtsam3dStateEstimator(
                 log,
                 0,
-                () -> yaw,
+                new Transform3d(),
+                () -> rot,
                 () -> positions,
                 new Source(),
                 kinodynamics.getKinematics());
