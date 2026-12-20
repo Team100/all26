@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+import org.team100.lib.geometry.s2.Unit3d;
 import org.team100.lib.targeting.network.Target;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Rotation2d;
@@ -67,6 +68,7 @@ public class SimulatedObjectDetector {
         Translation3d translation = noteInCameraCoordinates.getTranslation();
         Vector<N3> noteVec = translation.toVector();
         Rotation3d rot = new Rotation3d(zVec, noteVec);
+        Unit3d unit3d = new Unit3d(translation.getX(), translation.getY(), translation.getZ());
         if (Math.abs(rot.getY()) >= VFOV_HALF
                 && Math.abs(rot.getZ()) >= HFOV_HALF) {
             if (DEBUG) {
@@ -75,9 +77,9 @@ public class SimulatedObjectDetector {
             return Optional.empty();
         }
         if (DEBUG) {
-            System.out.printf("rot %s\n", rot);
+            System.out.printf("unit3d %s\n", unit3d);
         }
-        return Optional.of(new Target(timeUs, rot, (float) translation.getNorm()));
+        return Optional.of(new Target(timeUs, unit3d, (float) translation.getNorm()));
     }
 
     /**

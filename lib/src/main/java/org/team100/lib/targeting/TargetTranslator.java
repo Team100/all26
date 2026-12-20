@@ -38,7 +38,7 @@ public class TargetTranslator {
             // server timestamp in sec
             double timeSec = (double) target.getTimestamp() / 1e6;
             if (DEBUG)
-                System.out.printf("sight %s\n", target.sight());
+                System.out.printf("sight %s\n", target.bearing());
             Pose2d robotPose = m_history.apply(timeSec).pose();
             if (DEBUG)
                 System.out.printf("pose %s\n", robotPose);

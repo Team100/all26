@@ -9,6 +9,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.team100.lib.camera.Camera;
 import org.team100.lib.coherence.Takt;
+import org.team100.lib.geometry.s2.Unit3d;
 import org.team100.lib.logging.LoggerFactory;
 import org.team100.lib.logging.TestLoggerFactory;
 import org.team100.lib.logging.primitive.TestPrimitiveLogger;
@@ -16,7 +17,6 @@ import org.team100.lib.state.StateSE2;
 import org.team100.lib.targeting.network.Target;
 import org.team100.lib.targeting.simulation.SimulatedTargetWriter;
 import org.team100.lib.testing.Timeless;
-import org.wpilib.math.geometry.Rotation3d;
 import org.wpilib.math.geometry.Translation2d;
 import org.wpilib.networktables.NetworkTableInstance;
 import org.wpilib.networktables.StructArrayPublisher;
@@ -61,7 +61,7 @@ public class TargetsTest implements Timeless {
         long time = (long) (timestampS * 1000000.0);
 
         // tilt down 45
-        Rotation3d bearing = new Rotation3d(-Math.PI / 4, 0, 0);
+        Unit3d bearing = new Unit3d(0, 1, 1);
         float range = 1;
         pub.set(new Target[] { new Target(time, bearing, range) });
 

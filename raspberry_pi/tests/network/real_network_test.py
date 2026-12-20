@@ -5,6 +5,7 @@ import ntcore
 
 from app.config.identity import Identity
 from app.network.blip import Blip
+from app.network.fix import Fix
 from app.network.real_network import RealNetwork
 
 
@@ -34,34 +35,14 @@ class RealNetworkTest(unittest.TestCase):
                 Blip(
                     0,
                     0,
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                    1,
-                    1,
-                    0,
-                    0,
-                    0,
-                    0,
-                    2,
-                    2,
-                    0,
-                    0,
-                    0,
-                    0,
-                    3,
-                    3,
-                    0,
-                    0,
-                    0,
-                    0,
+                    Fix(0, 0, 0, 0, 0, 0, 0),
+                    Fix(0, 1, 1, 0, 0, 0, 0),
+                    Fix(0, 2, 2, 0, 0, 0, 0),
+                    Fix(0, 3, 3, 0, 0, 0, 0),
                 )
             ]
         )
-        blips = sub.get()
+        blips: list[Blip] = sub.get()
         self.assertEqual(1, len(blips))
-        self.assertEqual(1.0, blips[0].x1)
+        self.assertEqual(1.0, blips[0].fix1.x)
         done.set()

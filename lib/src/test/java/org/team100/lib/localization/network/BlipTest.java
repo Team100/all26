@@ -26,7 +26,7 @@ public class BlipTest {
         assertEquals(1, b1.timestamp);
         assertEquals(2, b1.id);
         // ...
-        assertEquals(26, b1.c322);
+        assertEquals(26, b1.fix3.c22);
 
     }
 

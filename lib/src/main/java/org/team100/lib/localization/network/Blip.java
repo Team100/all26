@@ -3,9 +3,7 @@ package org.team100.lib.localization.network;
 import org.wpilib.math.geometry.Translation2d;
 
 /**
- * Mirrors raspberry_pi Blip.
- * 
- * Includes corner pixels (x,y).
+ * Fixes corresponding to AprilTag corner pixels.
  */
 public class Blip {
     /**
@@ -18,45 +16,14 @@ public class Blip {
     /** Apriltag id number */
     public final int id;
 
-    /** Lower-left x. */
-    public final float x0;
-    /** Lower-left y. */
-    public final float y0;
-    // lower-left covariance
-    public final float c011;
-    public final float c012;
-    public final float c021;
-    public final float c022;
-
-    /** Lower-right x. */
-    public final float x1;
-    /** Lower-right y. */
-    public final float y1;
-    // lower-right covariance
-    public final float c111;
-    public final float c112;
-    public final float c121;
-    public final float c122;
-
-    /** Upper-right x. */
-    public final float x2;
-    /** Upper-right y. */
-    public final float y2;
-    // upper-right covariance
-    public final float c211;
-    public final float c212;
-    public final float c221;
-    public final float c222;
-
-    /** Upper-left x. */
-    public final float x3;
-    /** Upper-left y. */
-    public final float y3;
-    // upper-left covariance
-    public final float c311;
-    public final float c312;
-    public final float c321;
-    public final float c322;
+    /** Lower-left */
+    public final Fix fix0;
+    /** Lower-right */
+    public final Fix fix1;
+    /** Upper-right */
+    public final Fix fix2;
+    /** Upper-left */
+    public final Fix fix3;
 
     public Blip(long timestamp, int id,
             float x0, float y0,
@@ -69,39 +36,19 @@ public class Blip {
             float c311, float c312, float c321, float c322) {
         this.timestamp = timestamp;
         this.id = id;
-        this.x0 = x0;
-        this.y0 = y0;
-        this.c011 = c011;
-        this.c012 = c012;
-        this.c021 = c021;
-        this.c022 = c022;
-        this.x1 = x1;
-        this.y1 = y1;
-        this.c111 = c111;
-        this.c112 = c112;
-        this.c121 = c121;
-        this.c122 = c122;
-        this.x2 = x2;
-        this.y2 = y2;
-        this.c211 = c211;
-        this.c212 = c212;
-        this.c221 = c221;
-        this.c222 = c222;
-        this.x3 = x3;
-        this.y3 = y3;
-        this.c311 = c311;
-        this.c312 = c312;
-        this.c321 = c321;
-        this.c322 = c322;
+        this.fix0 = new Fix(timestamp, x0, y0, c011, c012, c021, c022);
+        this.fix1 = new Fix(timestamp, x1, y1, c111, c112, c121, c122);
+        this.fix2 = new Fix(timestamp, x2, y2, c211, c212, c221, c322);
+        this.fix3 = new Fix(timestamp, x3, y3, c311, c312, c321, c322);
     }
 
     /** Translation of each corner, normalized, undistorted. */
     public Translation2d[] pixels() {
         return new Translation2d[] {
-                new Translation2d(x0, y0),
-                new Translation2d(x1, y1),
-                new Translation2d(x2, y2),
-                new Translation2d(x3, y3)
+                new Translation2d(fix0.x, fix0.y),
+                new Translation2d(fix1.x, fix1.y),
+                new Translation2d(fix2.x, fix2.y),
+                new Translation2d(fix3.x, fix3.y)
         };
     }
 
@@ -111,7 +58,11 @@ public class Blip {
      * Lower left first,then counter-clockwise.
      */
     public float[] getCorners() {
-        return new float[] { x0, y0, x1, y1, x2, y2, x3, y3 };
+        return new float[] {
+                fix0.x, fix0.y,
+                fix1.x, fix1.y,
+                fix2.x, fix2.y,
+                fix3.x, fix3.y };
     }
 
     @Override

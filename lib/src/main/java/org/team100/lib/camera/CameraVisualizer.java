@@ -123,10 +123,10 @@ public class CameraVisualizer {
             List<Pose2d> poses = m_poses.computeIfAbsent(
                     cam, x -> new ArrayList<>());
             for (Blip blip : record.values()) {
-                poses.add(pose(cam, blip.x0, blip.y0));
-                poses.add(pose(cam, blip.x1, blip.y1));
-                poses.add(pose(cam, blip.x2, blip.y2));
-                poses.add(pose(cam, blip.x3, blip.y3));
+                poses.add(pose(cam, blip.fix0.x, blip.fix0.y));
+                poses.add(pose(cam, blip.fix1.x, blip.fix1.y));
+                poses.add(pose(cam, blip.fix2.x, blip.fix2.y));
+                poses.add(pose(cam, blip.fix3.x, blip.fix3.y));
             }
             if (DEBUG)
                 System.out.printf("blips %d\n", record.values().length);

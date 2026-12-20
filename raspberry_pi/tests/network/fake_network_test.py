@@ -2,6 +2,7 @@ import unittest
 
 from app.network.blip import Blip
 from app.network.fake_network import FakeNetwork
+from app.network.fix import Fix
 
 
 class FakeNetworkTest(unittest.TestCase):
@@ -19,32 +20,12 @@ class FakeNetworkTest(unittest.TestCase):
                 Blip(
                     0,
                     0,
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                    1,
-                    1,
-                    0,
-                    0,
-                    0,
-                    0,
-                    2,
-                    2,
-                    0,
-                    0,
-                    0,
-                    0,
-                    3,
-                    3,
-                    0,
-                    0,
-                    0,
-                    0,
+                    Fix(0, 0, 0, 0, 0, 0, 0),
+                    Fix(0, 1, 1, 0, 0, 0, 0),
+                    Fix(0, 2, 2, 0, 0, 0, 0),
+                    Fix(0, 3, 3, 0, 0, 0, 0),
                 )
             ]
         )
         b: Blip = network.blips[0]
-        self.assertEqual(1, b.x1)
+        self.assertEqual(1, b.fix1.x)

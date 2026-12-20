@@ -56,7 +56,7 @@ class AprilTags(MonoAnalysis):
             if tag.hamming() > 0:
                 continue
 
-            center = tag.center()
+            # center = tag.center()
             corners = tag.corners()
 
             t0 = self._proj.normalize(corners[0:2])

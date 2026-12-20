@@ -1,22 +1,21 @@
 package org.team100.lib.targeting.network;
 
+import org.team100.lib.geometry.s2.Unit3d;
 import org.team100.lib.network.Synced;
-import org.wpilib.math.geometry.Rotation3d;
 
 public class Target implements Synced {
     private final long timestamp;
-    // TODO: replace this type with DirectionR3.
-    private final Rotation3d sight;
+    private final Unit3d bearing;
     private final float range;
 
     /**
      * @param timestamp microseconds
-     * @param sight     bearing to target
-     * @param range     range to target, meters
+     * @param bearing   bearing to target as a normalized translation
+     * @param range     range to target, normalized to unit focal length.
      */
-    public Target(long timestamp, Rotation3d sight, float range) {
+    public Target(long timestamp, Unit3d bearing, float range) {
         this.timestamp = timestamp;
-        this.sight = sight;
+        this.bearing = bearing;
         this.range = range;
     }
 
@@ -29,9 +28,10 @@ public class Target implements Synced {
      * This used to be based on "x-bore" coordinates, but now it uses "z-bore",
      * like the apriltags coordinates, so that we can use the same offset.
      * so a positive y in x-bore would be a negative x in z-bore.
+     * A bearing straight ahead would be (0, 0, 1).
      */
-    public Rotation3d sight() {
-        return sight;
+    public Unit3d bearing() {
+        return bearing;
     }
 
     public float range() {

@@ -21,8 +21,8 @@ class NapaTest(unittest.TestCase):
 
         self.assertEqual(1, len(network.blips))
         b = network.blips[0]
-        self.assertAlmostEqual(-0.270, b.x0, delta=0.001)
-        self.assertAlmostEqual(0.248, b.y0, delta=0.001)
+        self.assertAlmostEqual(-0.270, b.fix0.x, delta=0.001)
+        self.assertAlmostEqual(0.248, b.fix0.y, delta=0.001)
 
     def test_big_sharp90(self) -> None:
         """This image is rotated."""
@@ -35,8 +35,8 @@ class NapaTest(unittest.TestCase):
 
         self.assertEqual(1, len(network.blips))
         b = network.blips[0]
-        self.assertAlmostEqual(-0.271, b.x0, delta=0.001)
-        self.assertAlmostEqual(-0.289, b.y0, delta=0.001)
+        self.assertAlmostEqual(-0.271, b.fix0.x, delta=0.001)
+        self.assertAlmostEqual(-0.289, b.fix0.y, delta=0.001)
 
     def test_big_sharp_y(self) -> None:
         """This image uses the "perspective" transform in gimp."""
@@ -49,8 +49,8 @@ class NapaTest(unittest.TestCase):
 
         self.assertEqual(1, len(network.blips))
         b = network.blips[0]
-        self.assertAlmostEqual(-0.176, b.x0, delta=0.001)
-        self.assertAlmostEqual(0.249, b.y0, delta=0.001)
+        self.assertAlmostEqual(-0.176, b.fix0.x, delta=0.001)
+        self.assertAlmostEqual(0.249, b.fix0.y, delta=0.001)
 
     def test_scale1(self) -> None:
         network = FakeNetwork()
@@ -60,8 +60,8 @@ class NapaTest(unittest.TestCase):
 
         self.assertEqual(1, len(network.blips))
         b = network.blips[0]
-        self.assertAlmostEqual(-0.135, b.x0, delta=0.001)
-        self.assertAlmostEqual(0.124, b.y0, delta=0.001)
+        self.assertAlmostEqual(-0.135, b.fix0.x, delta=0.001)
+        self.assertAlmostEqual(0.124, b.fix0.y, delta=0.001)
 
     def test_scale2(self) -> None:
         network = FakeNetwork()
@@ -71,8 +71,8 @@ class NapaTest(unittest.TestCase):
 
         self.assertEqual(1, len(network.blips))
         b = network.blips[0]
-        self.assertAlmostEqual(-0.068, b.x0, delta=0.001)
-        self.assertAlmostEqual(0.061, b.y0, delta=0.001)
+        self.assertAlmostEqual(-0.068, b.fix0.x, delta=0.001)
+        self.assertAlmostEqual(0.061, b.fix0.y, delta=0.001)
 
     def test_scale3(self) -> None:
         network = FakeNetwork()
@@ -82,8 +82,8 @@ class NapaTest(unittest.TestCase):
 
         self.assertEqual(1, len(network.blips))
         b = network.blips[0]
-        self.assertAlmostEqual(-0.034, b.x0, delta=0.001)
-        self.assertAlmostEqual(0.031, b.y0, delta=0.001)
+        self.assertAlmostEqual(-0.034, b.fix0.x, delta=0.001)
+        self.assertAlmostEqual(0.031, b.fix0.y, delta=0.001)
 
     def test_scale4(self) -> None:
         network = FakeNetwork()
@@ -93,8 +93,8 @@ class NapaTest(unittest.TestCase):
 
         self.assertEqual(1, len(network.blips))
         b = network.blips[0]
-        self.assertAlmostEqual(-0.017, b.x0, delta=0.001)
-        self.assertAlmostEqual(0.015, b.y0, delta=0.001)
+        self.assertAlmostEqual(-0.017, b.fix0.x, delta=0.001)
+        self.assertAlmostEqual(0.015, b.fix0.y, delta=0.001)
 
     def test_scale5(self) -> None:
         """It's kind of amazing that this one works.
@@ -106,8 +106,8 @@ class NapaTest(unittest.TestCase):
 
         self.assertEqual(1, len(network.blips))
         b = network.blips[0]
-        self.assertAlmostEqual(-0.009, b.x0, delta=0.001)
-        self.assertAlmostEqual(0.007, b.y0, delta=0.001)
+        self.assertAlmostEqual(-0.009, b.fix0.x, delta=0.001)
+        self.assertAlmostEqual(0.007, b.fix0.y, delta=0.001)
 
     def test_scale6(self) -> None:
         """This is too small."""
@@ -127,8 +127,8 @@ class NapaTest(unittest.TestCase):
 
         self.assertEqual(1, len(network.blips))
         b = network.blips[0]
-        self.assertAlmostEqual(-0.579, b.x0, delta=0.001)
-        self.assertAlmostEqual(0.300, b.y0, delta=0.001)
+        self.assertAlmostEqual(-0.579, b.fix0.x, delta=0.001)
+        self.assertAlmostEqual(0.300, b.fix0.y, delta=0.001)
 
     def test_zero_tags_found(self) -> None:
         network = FakeNetwork()

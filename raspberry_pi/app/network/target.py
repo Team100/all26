@@ -1,7 +1,8 @@
 import dataclasses
 
-from wpimath.geometry import Translation3d
 from wpiutil import wpistruct
+
+from app.network.unit3d import Unit3d
 
 
 @wpistruct.make_wpistruct  # type:ignore
@@ -12,7 +13,7 @@ class Target:
     timestamp: wpistruct.int64
     """Server time in microseconds."""
 
-    bearing: Translation3d
+    bearing: Unit3d
     """Direction to the target, as a normalized translation.
     Camera-relative: Z-ahead, X-right, Y-down."""
 

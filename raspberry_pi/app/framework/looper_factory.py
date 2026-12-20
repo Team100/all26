@@ -30,7 +30,7 @@ from app.projection.mrcal import MrcalFactory
 
 class LooperFactory:
     """Create a list of loopers to run based on identity.
-    
+
     This is where most configuration should happen.
     """
 

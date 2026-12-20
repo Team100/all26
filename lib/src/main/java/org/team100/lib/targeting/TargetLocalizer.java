@@ -35,22 +35,22 @@ public class TargetLocalizer {
     public static List<Translation2d> cameraRotsToFieldRelativeArray(
             Pose2d robotPose,
             Transform3d cameraInRobotCoordinates,
-            Target[] sights) {
+            Target[] targets) {
         if (DEBUG) {
             System.out.print("cameraRotsToFieldRelativeArray\n");
         }
 
-        ArrayList<Translation2d> Tnotes = new ArrayList<>();
-        for (Target sight : sights) {
+        ArrayList<Translation2d> result = new ArrayList<>();
+        for (Target target : targets) {
             if (DEBUG) {
-                System.out.printf("rotation %s\n", sight);
+                System.out.printf("rotation %s\n", target);
             }
             cameraRotToFieldRelative(
                     robotPose,
                     cameraInRobotCoordinates,
-                    sight).ifPresent(Tnotes::add);
+                    target).ifPresent(result::add);
         }
-        return Tnotes;
+        return result;
     }
 
     /**
@@ -59,7 +59,7 @@ public class TargetLocalizer {
     public static Optional<Translation2d> cameraRotToFieldRelative(
             Pose2d robotPose,
             Transform3d cameraInRobotCoordinates,
-            Target sight) {
+            Target target) {
         if (DEBUG) {
             System.out.print("cameraRotToFieldRelative\n");
             System.out.printf("cameraInRobotCoordinates %s\n", cameraInRobotCoordinates);
@@ -73,7 +73,7 @@ public class TargetLocalizer {
         // if (note.getY() < cameraInRobotCoordinates.getRotation().getY()) {
         //
         Optional<Translation2d> opt = sightToRobotRelative(
-                cameraInRobotCoordinates, sight);
+                cameraInRobotCoordinates, target);
         if (opt.isEmpty()) {
             if (DEBUG) {
                 System.out.print("empty\n");
@@ -96,8 +96,8 @@ public class TargetLocalizer {
      */
     public static Optional<Translation2d> sightToRobotRelative(
             Transform3d cameraInRobotCoordinates,
-            Target sight) {
-        Transform3d robotToTarget = sightInRobotCoords(cameraInRobotCoordinates, sight);
+            Target target) {
+        Transform3d robotToTarget = sightInRobotCoords(cameraInRobotCoordinates, target);
         if (DEBUG)
             System.out.printf("robotToTarget %s\n", robotToTarget);
         return sightInRobotCoordsToTranslation2d(robotToTarget);
@@ -109,14 +109,16 @@ public class TargetLocalizer {
      */
     public static Transform3d sightInRobotCoords(
             Transform3d cameraInRobotCoordinates,
-            Target sight) {
+            Target target) {
         // the camera offset is z-bore, and the sight is z-bore, but we want the
         // robot-relative sight to be x-bore, so we can compare it to the robot zero.
         if (DEBUG) {
             System.out.printf("cameraInRobot %s\n", cameraInRobotCoordinates);
-            System.out.printf("sight %s\n", sight);
+            System.out.printf("target %s\n", target);
         }
-        Transform3d sightTransform = new Transform3d(0, 0, 0, sight.sight());
+        Transform3d sightTransform = new Transform3d(
+                0, 0, 0,
+                target.bearing().rotationFromZ());
         return cameraInRobotCoordinates.plus(sightTransform).plus(FIX);
     }
 

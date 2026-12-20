@@ -9,13 +9,13 @@ import cv2
 import numpy as np
 from cv2.typing import MatLike, Moments
 from numpy.typing import NDArray
-from wpimath.geometry import Translation3d
 
 from app.analysis.analysis_protocol import ColorAnalysis
-from app.camera.camera_protocol import Camera
 from app.dashboard.display_util import DisplayUtil
 from app.network.network_protocol import Network
 from app.network.target import Target
+from app.network.unit3d import Unit3d
+from app.projection.projection_protocol import Projection
 
 # GREEN TARGET VALUES
 # object_lower = np.array((40, 50, 100))
@@ -43,7 +43,7 @@ class Blobs(ColorAnalysis):
 
     def __init__(
         self,
-        cam: Camera,
+        proj: Projection,
         network: Network,
         object_lower: NDArray[np.int32],
         object_higher: NDArray[np.int32],
@@ -59,7 +59,7 @@ class Blobs(ColorAnalysis):
         :object_higher: ([H, S, V]) upper bound
         """
         print(f"[{datetime.now()}] " + "*** ColorAnalysis: Blobs")
-        self._proj = cam.get_projection()
+        self._proj = proj
         self._object_lower = object_lower
         self._object_higher = object_higher
         self._target_sender = network.get_target_sender()
@@ -165,13 +165,7 @@ class Blobs(ColorAnalysis):
             if DEBUG:
                 print(f"xprime {xprime} yprime {yprime}")
 
-            final = np.array([xprime, yprime, 1], dtype=np.float64)
-            norm = np.linalg.norm(final)
-            if norm < 1e-9:
-                final = np.array([0, 0, 0])
-            else:
-                final = final / norm
-            bearing = Translation3d(final)
+            bearing = Unit3d(xprime, yprime, 1)
             targets.append(Target(int(servertime), bearing, range_1))
 
             if img_display is not None:

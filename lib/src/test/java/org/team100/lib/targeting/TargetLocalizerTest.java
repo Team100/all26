@@ -8,6 +8,7 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 import org.team100.lib.camera.Offset;
+import org.team100.lib.geometry.s2.Unit3d;
 import org.team100.lib.targeting.network.Target;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Rotation2d;
@@ -32,7 +33,7 @@ class TargetLocalizerTest {
             Transform3d camera = new Transform3d(new Translation3d(0, 0, 1), new Rotation3d()).plus(Offset.FIX);
             // sight on bore
             Target[] rots = new Target[] {
-                    new Target(0, new Rotation3d(0, 0, 0), 1)
+                    new Target(0, new Unit3d(0, 0, 1), 1)
             };
             List<Translation2d> translations = TargetLocalizer.cameraRotsToFieldRelativeArray(
                     robotPose, camera, rots);
@@ -45,12 +46,7 @@ class TargetLocalizerTest {
             // camera level
             Transform3d camera = new Transform3d(new Translation3d(0, 0, 1), new Rotation3d()).plus(Offset.FIX);
             // sight down 45
-            Target[] rots = new Target[] {
-                    new Target(
-                            0,
-                            new Rotation3d(VecBuilder.fill(0, 0, 1), VecBuilder.fill(0, 1, 1)),
-                            (float) Math.sqrt(2))
-            };
+            Target[] rots = new Target[] { new Target(0, new Unit3d(0, 1, 1), (float) Math.sqrt(2)) };
             List<Translation2d> translations = TargetLocalizer.cameraRotsToFieldRelativeArray(
                     robotPose, camera, rots);
             assertEquals(1, translations.size());
@@ -65,10 +61,7 @@ class TargetLocalizerTest {
             // camera level
             Transform3d camera = new Transform3d(new Translation3d(0, 0, 1), new Rotation3d()).plus(Offset.FIX);
             // sight down 45, left 45
-            Target[] rots = new Target[] {
-                    new Target(0,
-                            new Rotation3d(VecBuilder.fill(0, 0, 1), VecBuilder.fill(-1, 1, 1)), 1)
-            };
+            Target[] rots = new Target[] { new Target(0, new Unit3d(-1, 1, 1), 1) };
             List<Translation2d> translations = TargetLocalizer.cameraRotsToFieldRelativeArray(
                     robotPose, camera, rots);
             assertEquals(1, translations.size());
@@ -85,9 +78,7 @@ class TargetLocalizerTest {
             // camera level
             Transform3d camera = new Transform3d(new Translation3d(0, 0, 1), new Rotation3d()).plus(Offset.FIX);
             // sight down 45
-            Target sight = new Target(0,
-                    new Rotation3d(VecBuilder.fill(0, 0, 1), VecBuilder.fill(0, 1, 1)),
-                    1);
+            Target sight = new Target(0, new Unit3d(0, 1, 1), 1);
             Optional<Translation2d> target = TargetLocalizer.sightToRobotRelative(camera, sight);
             assertTrue(target.isPresent());
             Translation2d t = target.get();
@@ -99,7 +90,7 @@ class TargetLocalizerTest {
             Transform3d camera = new Transform3d(new Translation3d(0, 0, 1), new Rotation3d(0, Math.PI / 4, 0))
                     .plus(Offset.FIX);
             // sight on-bore
-            Target sight = new Target(0, new Rotation3d(), 1);
+            Target sight = new Target(0, new Unit3d(0, 0, 1), 1);
             Optional<Translation2d> target = TargetLocalizer.sightToRobotRelative(camera, sight);
             assertTrue(target.isPresent());
             Translation2d t = target.get();
@@ -111,7 +102,7 @@ class TargetLocalizerTest {
             Transform3d camera = new Transform3d(new Translation3d(0, 0, 1), new Rotation3d(1, Math.PI / 4, 0))
                     .plus(Offset.FIX);
             // sight on-bore
-            Target sight = new Target(0, new Rotation3d(), 1);
+            Target sight = new Target(0, new Unit3d(0, 0, 1), 1);
             Optional<Translation2d> target = TargetLocalizer.sightToRobotRelative(camera, sight);
             assertTrue(target.isPresent());
             Translation2d t = target.get();
@@ -144,7 +135,7 @@ class TargetLocalizerTest {
             // camera level
             Transform3d camera = new Transform3d(0, 0, 1, new Rotation3d(0, 0, 0)).plus(Offset.FIX);
             // sight on-bore
-            Target sight = new Target(0, new Rotation3d(), 1);
+            Target sight = new Target(0, new Unit3d(0, 0, 1), 1);
             Transform3d robotRelative = TargetLocalizer.sightInRobotCoords(camera, sight);
             assertEquals(0, robotRelative.getX(), DELTA);
             assertEquals(0, robotRelative.getY(), DELTA);
@@ -159,7 +150,7 @@ class TargetLocalizerTest {
             // camera down 45
             Transform3d camera = new Transform3d(0, 0, 1, new Rotation3d(0, Math.PI / 4, 0)).plus(Offset.FIX);
             // sight on-bore
-            Target sight = new Target(0, new Rotation3d(), 1);
+            Target sight = new Target(0, new Unit3d(0, 0, 1), 1);
             Transform3d robotRelative = TargetLocalizer.sightInRobotCoords(camera, sight);
             assertEquals(0, robotRelative.getX(), DELTA);
             assertEquals(0, robotRelative.getY(), DELTA);
@@ -173,7 +164,7 @@ class TargetLocalizerTest {
             // camera down 90, facing the floor
             Transform3d camera = new Transform3d(0, 0, 1, new Rotation3d(0, Math.PI / 2, 0)).plus(Offset.FIX);
             // sight is on bore
-            Target sight = new Target(0, new Rotation3d(), 1);
+            Target sight = new Target(0, new Unit3d(0, 0, 1), 1);
             Transform3d robotRelative = TargetLocalizer.sightInRobotCoords(camera, sight);
             assertEquals(0, robotRelative.getX(), DELTA);
             assertEquals(0, robotRelative.getY(), DELTA);
@@ -189,9 +180,7 @@ class TargetLocalizerTest {
             // camera is pitched down 90, facing the floor
             Transform3d camera = new Transform3d(0, 0, 1, new Rotation3d(0, Math.PI / 2, 0)).plus(Offset.FIX);
             // sight left 45
-            Target sight = new Target(0,
-                    new Rotation3d(VecBuilder.fill(0, 0, 1), VecBuilder.fill(-1, 0, 1)),
-                    (float) Math.sqrt(2));
+            Target sight = new Target(0, new Unit3d(-1, 0, 1), (float) Math.sqrt(2));
             Transform3d robotRelative = TargetLocalizer.sightInRobotCoords(camera, sight);
             assertEquals(0, robotRelative.getX(), DELTA);
             assertEquals(0, robotRelative.getY(), DELTA);
@@ -208,9 +197,7 @@ class TargetLocalizerTest {
             // camera down 45
             Transform3d camera = new Transform3d(0, 0, 1, new Rotation3d(0, Math.PI / 4, 0)).plus(Offset.FIX);
             // sight left 45
-            Target sight = new Target(0,
-                    new Rotation3d(VecBuilder.fill(0, 0, 1), VecBuilder.fill(-1, 0, 1)),
-                    (float) Math.sqrt(2));
+            Target sight = new Target(0, new Unit3d(-1, 0, 1), (float) Math.sqrt(2));
             Transform3d robotRelative = TargetLocalizer.sightInRobotCoords(camera, sight);
             assertEquals(0, robotRelative.getX(), DELTA);
             assertEquals(0, robotRelative.getY(), DELTA);
@@ -227,8 +214,7 @@ class TargetLocalizerTest {
             // but the camera is not rotated so the actual angles are different
             Transform3d camera = new Transform3d(0, 0, 1, new Rotation3d(0, 0, 0)).plus(Offset.FIX);
             // sight is down and to the left
-            Target sight = new Target(0,
-                    new Rotation3d(VecBuilder.fill(0, 0, 1), VecBuilder.fill(-1, 1, 1)), 1);
+            Target sight = new Target(0, new Unit3d(-1, 1, 1), 1);
             Transform3d robotRelative = TargetLocalizer.sightInRobotCoords(camera, sight);
             // robot relative translation is the same as the camera translation
             assertEquals(0, robotRelative.getX(), DELTA);
@@ -245,10 +231,7 @@ class TargetLocalizerTest {
             // camera is rolled 90 and pitched down 45
             Transform3d camera = new Transform3d(0, 0, 1, new Rotation3d(Math.PI / 2, Math.PI / 4, 0)).plus(Offset.FIX);
             // in camera sight is down 45 which means left 45 in the rotated frame
-            Target sight = new Target(
-                    0,
-                    new Rotation3d(VecBuilder.fill(0, 0, 1), VecBuilder.fill(0, 1, 1)),
-                    (float) Math.sqrt(2));
+            Target sight = new Target(0, new Unit3d(0, 1, 1), (float) Math.sqrt(2));
             Transform3d robotRelative = TargetLocalizer.sightInRobotCoords(camera, sight);
             // robot relative translation is the same as the camera translation
             assertEquals(0, robotRelative.getX(), DELTA);
@@ -269,9 +252,7 @@ class TargetLocalizerTest {
             // camera 45 down
             Transform3d camera = new Transform3d(0, 0, 1, new Rotation3d(0, Math.PI / 4, 0)).plus(Offset.FIX);
             // sight 45 left
-            Target sight = new Target(0,
-                    new Rotation3d(VecBuilder.fill(0, 0, 1), VecBuilder.fill(-1, 0, 1)),
-                    (float) Math.sqrt(2));
+            Target sight = new Target(0, new Unit3d(-1, 0, 1), (float) Math.sqrt(2));
             Translation2d t = TargetLocalizer.sightToRobotRelative(camera, sight).get();
             // bore is pointing at x=1
             assertEquals(1, t.getX(), DELTA);
@@ -282,9 +263,7 @@ class TargetLocalizerTest {
             // camera level
             Transform3d camera = new Transform3d(0, 0, 1, new Rotation3d(0, 0, 0)).plus(Offset.FIX);
             // target is down and to the left
-            Target sight = new Target(0,
-                    new Rotation3d(VecBuilder.fill(0, 0, 1), VecBuilder.fill(-1, 1, 1)),
-                    (float) Math.sqrt(2));
+            Target sight = new Target(0, new Unit3d(-1, 1, 1), (float) Math.sqrt(2));
             Translation2d t = TargetLocalizer.sightToRobotRelative(camera, sight).get();
             assertEquals(1, t.getX(), DELTA);
             assertEquals(1, t.getY(), DELTA);
@@ -293,9 +272,7 @@ class TargetLocalizerTest {
             // camera level
             Transform3d camera = new Transform3d(0, 0, 1, new Rotation3d(0, 0, 0)).plus(Offset.FIX);
             // target is down and to the left
-            Target sight = new Target(0,
-                    new Rotation3d(VecBuilder.fill(0, 0, 1), VecBuilder.fill(-1, 0.5, 1)),
-                    (float) Math.sqrt(2));
+            Target sight = new Target(0, new Unit3d(-1, 0.5, 1), (float) Math.sqrt(2));
             Translation2d t = TargetLocalizer.sightToRobotRelative(camera, sight).get();
             // shallow angle means further away.
             assertEquals(2, t.getX(), DELTA);
@@ -305,9 +282,7 @@ class TargetLocalizerTest {
             // camera 90 down, facing the floor
             Transform3d camera = new Transform3d(0, 0, 1, new Rotation3d(0, Math.PI / 2, 0)).plus(Offset.FIX);
             // sight is to the left
-            Target sight = new Target(0,
-                    new Rotation3d(VecBuilder.fill(0, 0, 1), VecBuilder.fill(-1, 0, 1)),
-                    (float) Math.sqrt(2));
+            Target sight = new Target(0, new Unit3d(-1, 0, 1), (float) Math.sqrt(2));
             Translation2d t = TargetLocalizer.sightToRobotRelative(camera, sight).get();
             assertEquals(0, t.getX(), DELTA);
             // camera altitude is 1, sight is 45 off bore, so Y is 1
@@ -325,8 +300,7 @@ class TargetLocalizerTest {
         }
         {
             Transform3d camera = new Transform3d(0, 0, 1, new Rotation3d(0, -Math.PI / 4, 0)).plus(Offset.FIX);
-            Target sight = new Target(0,
-                    new Rotation3d(0, 0, Math.PI / 4), 1);
+            Target sight = new Target(0, new Unit3d(0, 0, 1), 1);
             Optional<Translation2d> t = TargetLocalizer.sightToRobotRelative(camera, sight);
             assertTrue(t.isEmpty());
         }
