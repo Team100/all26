@@ -54,12 +54,12 @@ class Napa(MonoAnalysis):
 
             corners = tag.corners()
 
-            t0 = self._proj.normalize(corners[0:2])
-            t1 = self._proj.normalize(corners[2:4])
-            t2 = self._proj.normalize(corners[4:6])
-            t3 = self._proj.normalize(corners[6:8])
+            f0 = self._proj.fix(servertime, corners[0:2])
+            f1 = self._proj.fix(servertime, corners[2:4])
+            f2 = self._proj.fix(servertime, corners[4:6])
+            f3 = self._proj.fix(servertime, corners[6:8])
 
-            blips.append(Blip.get(int(servertime), tag.id(), t0, t1, t2, t3))
+            blips.append(Blip(tag.id(), f0, f1, f2, f3))
 
             if img_display is not None:
                 DisplayUtil.tag(img_display, tag)

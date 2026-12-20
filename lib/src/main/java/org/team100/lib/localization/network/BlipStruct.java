@@ -18,7 +18,7 @@ public class BlipStruct implements Struct<Blip> {
 
     @Override
     public int getSize() {
-        return INT64_SIZE + INT32_SIZE
+        return INT32_SIZE
                 + Fix.struct.getSize()
                 + Fix.struct.getSize()
                 + Fix.struct.getSize()
@@ -27,7 +27,7 @@ public class BlipStruct implements Struct<Blip> {
 
     @Override
     public String getSchema() {
-        return "int64 timestamp; int32 id; "
+        return "int32 id; "
                 + "Fix fix0; "
                 + "Fix fix1; "
                 + "Fix fix2; "
@@ -41,32 +41,21 @@ public class BlipStruct implements Struct<Blip> {
 
     @Override
     public Blip unpack(ByteBuffer bb) {
-        long timestamp = bb.getLong();
         int id = bb.getInt();
         Fix fix0 = Fix.struct.unpack(bb);
         Fix fix1 = Fix.struct.unpack(bb);
         Fix fix2 = Fix.struct.unpack(bb);
         Fix fix3 = Fix.struct.unpack(bb);
-
-        return new Blip(
-                timestamp, id, fix0.x, fix0.y,
-                fix0.c11, fix0.c12, fix0.c21, fix0.c22,
-                fix1.x, fix1.y,
-                fix1.c11, fix1.c12, fix1.c21, fix1.c22,
-                fix2.x, fix2.y,
-                fix2.c11, fix2.c12, fix2.c21, fix2.c22,
-                fix3.x, fix3.y,
-                fix3.c11, fix3.c12, fix3.c21, fix3.c22);
+        return new Blip(id, fix0, fix1, fix2, fix3);
     }
 
     @Override
     public void pack(ByteBuffer bb, Blip value) {
-        bb.putLong(value.timestamp);
-        bb.putInt(value.id);
-        Fix.struct.pack(bb, value.fix0);
-        Fix.struct.pack(bb, value.fix1);
-        Fix.struct.pack(bb, value.fix2);
-        Fix.struct.pack(bb, value.fix3);
+        bb.putInt(value.getId());
+        Fix.struct.pack(bb, value.getFix0());
+        Fix.struct.pack(bb, value.getFix1());
+        Fix.struct.pack(bb, value.getFix2());
+        Fix.struct.pack(bb, value.getFix3());
     }
 
 }

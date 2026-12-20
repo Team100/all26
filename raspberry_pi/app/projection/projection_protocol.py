@@ -4,6 +4,8 @@ import numpy as np
 from cv2.typing import MatLike
 from numpy.typing import NDArray
 
+from app.network.fix import Fix
+
 
 class Projection(Protocol):
     """Interface spec for camera projection models."""
@@ -52,6 +54,25 @@ class Projection(Protocol):
 
         The covariances end up looking quite small since the focal length
         is usually measured in many hundreds."""
+        ...
+
+    def fix(self, servertime: int, p: tuple[float, float]) -> Fix:
+        """Return a normalized Fix corresponding to the supplied point.
+
+        A Fix contains the normalized coordinates:
+
+            x = (u-cx)/fx
+            y = (v-cy)/fy
+
+        And the normalized covariance matrix for the point.
+
+        For our cameras most values end up between -1 and 1.
+
+        The covariances end up looking quite small since the focal length
+        is usually measured in many hundreds.
+
+        :servertime:  microseconds from Sync
+        :p:           pixels from the undistorted frame"""
         ...
 
 

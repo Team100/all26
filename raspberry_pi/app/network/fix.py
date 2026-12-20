@@ -27,9 +27,18 @@ class Fix:
     """
 
     timestamp: wpistruct.int64
+    """ Server time in microseconds, synchronized using Sync, so it is assumed to be
+    exactly in sync with the real server time; there are no additional offsets.
+    """
     x: float
+    """Undistorted normalized x (horizontal, positive-right)"""
     y: float
+    """Undistorted normalized y (vertical, positive-down)"""
     c11: float
+    """Variance of x"""
     c12: float
+    """Covariance between x and y"""
     c21: float
+    """Covariance between x and y"""
     c22: float
+    """Variance of y"""

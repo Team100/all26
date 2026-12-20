@@ -46,13 +46,13 @@ public class FixStruct implements Struct<Fix> {
 
     @Override
     public void pack(ByteBuffer bb, Fix value) {
-        bb.putLong(value.timestamp);
-        bb.putFloat(value.x);
-        bb.putFloat(value.y);
-        bb.putFloat(value.c11);
-        bb.putFloat(value.c12);
-        bb.putFloat(value.c21);
-        bb.putFloat(value.c22);
+        bb.putLong(value.getTimestamp());
+        bb.putFloat(value.getX());
+        bb.putFloat(value.getY());
+        bb.putFloat(value.getC11());
+        bb.putFloat(value.getC12());
+        bb.putFloat(value.getC21());
+        bb.putFloat(value.getC22());
     }
 
 }

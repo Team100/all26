@@ -51,6 +51,10 @@ public class Geometry {
         return new Point2(t.getX(), t.getY());
     }
 
+    public static Point2 toPoint2(double[] p) {
+        return new Point2(p[0], p[1]);
+    }
+
     public static Pose3 toPose3(Transform3d t) {
         return new Pose3(toRot3(t.getRotation()), toPoint3(t.getTranslation()));
     }

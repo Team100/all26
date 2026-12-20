@@ -70,9 +70,8 @@ public class BlipTranslator {
         List<VisionMeasurement> measurements = new ArrayList<>();
         for (int i = 0; i < blips.length; ++i) {
             Blip blip = blips[i];
-
-            int id = blip.id;
-            double blipTimeSec = (double) blip.timestamp / 1e6;
+            int id = blip.getId();
+            double blipTimeSec = (double) blip.meanTimestamp() / 1e6;
             Optional<Pose3d> tagInFieldOpt = m_layout.getTagPose(id);
             if (!tagInFieldOpt.isPresent()) {
                 // This can happen when using the calibration target.

@@ -126,7 +126,7 @@ public class GtsamCalibrationSolver {
             graph.add(PriorFactor.PriorFactorPose3(poseKey, m_posePrior, m_posePriorNoise));
             values.insert(poseKey, m_posePrior);
             for (Blip blip : frame.values()) {
-                int tagId = blip.id;
+                int tagId = blip.getId();
                 float[] corners = blip.getCorners();
                 Translation3d[] landmarks = CalibrationTarget.landmarks(ORIGIN, tagId);
                 for (int cornerIndex = 0; cornerIndex < 4; ++cornerIndex) {
@@ -169,7 +169,7 @@ public class GtsamCalibrationSolver {
             PinholeCamera<Cal3DS2> camera = PinholeCamera.PinholeCameraCal3DS2(resultPose, resultCal);
 
             for (Blip blip : frame.values()) {
-                int tagId = blip.id;
+                int tagId = blip.getId();
                 Translation3d[] landmarks = CalibrationTarget.landmarks(ORIGIN, tagId);
                 float[] corners = blip.getCorners();
                 for (int cornerIndex = 0; cornerIndex < 4; ++cornerIndex) {

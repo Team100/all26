@@ -168,7 +168,7 @@ public class OffsetCalibrator {
                     camera, (c) -> new HashMap<>());
             for (int i = 0; i < blips.length; ++i) {
                 Blip blip = blips[i];
-                int tagId = blip.id;
+                int tagId = blip.getId();
                 // ignore the calibration target tags (since there are so many).
                 if (tagId >= 100)
                     continue;

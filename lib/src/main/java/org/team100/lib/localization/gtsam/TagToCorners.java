@@ -9,9 +9,8 @@ import org.team100.lib.camera.Offset;
 import org.team100.lib.localization.map.FieldTag100;
 import org.team100.lib.localization.map.FieldTagMap;
 import org.team100.lib.localization.network.Blip;
+import org.team100.lib.localization.network.Fix;
 import org.wpilib.math.geometry.Transform3d;
-import org.wpilib.math.geometry.Translation2d;
-import org.wpilib.math.geometry.Translation3d;
 
 public class TagToCorners {
     private final FieldTagMap m_layout;
@@ -26,9 +25,8 @@ public class TagToCorners {
 
         List<Correspondence> corners = new ArrayList<>();
         for (Blip blip : blips) {
-            double blipTimeSec = (double) blip.timestamp / 1e6;
-            int id = blip.id;
-            Translation2d[] pixels = blip.pixels();
+            int id = blip.getId();
+            Fix[] all = blip.all();
 
             Optional<FieldTag100> tagOpt = m_layout.getTag(id);
             if (tagOpt.isEmpty()) {
@@ -36,13 +34,10 @@ public class TagToCorners {
                 continue;
             }
             FieldTag100 tag = tagOpt.get();
-            Translation3d[] landmarks = tag.corners();
 
             corners.add(new Correspondence(
-                    blipTimeSec,
                     tag,
-                    landmarks,
-                    pixels,
+                    all,
                     offset));
         }
         return corners;

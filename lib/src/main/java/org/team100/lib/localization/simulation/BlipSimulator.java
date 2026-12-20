@@ -16,6 +16,7 @@ import org.team100.lib.experiments.Experiment;
 import org.team100.lib.experiments.Experiments;
 import org.team100.lib.localization.map.FieldTag100;
 import org.team100.lib.localization.network.Blip;
+import org.team100.lib.localization.network.Fix;
 import org.team100.lib.state.StateSE2;
 import org.wpilib.framework.RobotBase;
 import org.wpilib.math.geometry.Pose2d;
@@ -208,16 +209,11 @@ public class BlipSimulator {
         float[] c = tofloat(corners);
 
         return new Blip(
-                timeUs,
                 tag.getID(),
-                c[0], c[1],
-                1e-6f, 0, 0, 1e-6f,
-                c[2], c[3],
-                1e-6f, 0, 0, 1e-6f,
-                c[4], c[5],
-                1e-6f, 0, 0, 1e-6f,
-                c[6], c[7],
-                1e-6f, 0, 0, 1e-6f);
+                new Fix(timeUs, c[0], c[1], 1e-6f, 0, 0, 1e-6f),
+                new Fix(timeUs, c[2], c[3], 1e-6f, 0, 0, 1e-6f),
+                new Fix(timeUs, c[4], c[5], 1e-6f, 0, 0, 1e-6f),
+                new Fix(timeUs, c[6], c[7], 1e-6f, 0, 0, 1e-6f));
 
     }
 

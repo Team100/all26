@@ -12,6 +12,7 @@ import org.team100.lib.experiments.Experiment;
 import org.team100.lib.experiments.Experiments;
 import org.team100.lib.localization.map.FieldTag100;
 import org.team100.lib.localization.network.Blip;
+import org.team100.lib.localization.network.Fix;
 import org.wpilib.math.geometry.Pose3d;
 import org.wpilib.math.geometry.Rotation3d;
 import org.wpilib.math.geometry.Transform3d;
@@ -24,10 +25,12 @@ import org.wpilib.networktables.StructArrayPublisher;
  * This is something we routinely do in the pit, to test the localizer.
  * 
  * The planar localizer cannot do it (!) because the camera view doesn't
- * correspond to any "possible" view from the floor, so it just kinda freaks out.
+ * correspond to any "possible" view from the floor, so it just kinda freaks
+ * out.
  * 
  * The 3d localizer can do it, because it has more degrees of freedom: its 3d
- * solution puts the robot in mid-air, but then the solution is projeted onto the floor.
+ * solution puts the robot in mid-air, but then the solution is projeted onto
+ * the floor.
  */
 public class HandheldBlipSimulator {
     private static final double MEAN_DELAY = 0.085;
@@ -91,16 +94,11 @@ public class HandheldBlipSimulator {
         }
         float[] c = tofloat(corners);
         return new Blip(
-                timeUs,
                 tag.getID(),
-                c[0], c[1],
-                1e-6f, 0, 0, 1e-6f,
-                c[2], c[3],
-                1e-6f, 0, 0, 1e-6f,
-                c[4], c[5],
-                1e-6f, 0, 0, 1e-6f,
-                c[6], c[7],
-                1e-6f, 0, 0, 1e-6f);
+                new Fix(timeUs, c[0], c[1], 1e-6f, 0, 0, 1e-6f),
+                new Fix(timeUs, c[2], c[3], 1e-6f, 0, 0, 1e-6f),
+                new Fix(timeUs, c[4], c[5], 1e-6f, 0, 0, 1e-6f),
+                new Fix(timeUs, c[6], c[7], 1e-6f, 0, 0, 1e-6f));
     }
 
     float[] tofloat(double[] d) {

@@ -34,7 +34,6 @@ class RealNetworkTest(unittest.TestCase):
             [
                 Blip(
                     0,
-                    0,
                     Fix(0, 0, 0, 0, 0, 0, 0),
                     Fix(0, 1, 1, 0, 0, 0, 0),
                     Fix(0, 2, 2, 0, 0, 0, 0),

@@ -4,9 +4,17 @@ import org.team100.lib.geometry.s2.Unit3d;
 import org.team100.lib.network.Synced;
 
 public class Target implements Synced {
-    private final long timestamp;
-    private final Unit3d bearing;
-    private final float range;
+    /**
+     * Server time in microseconds.
+     * 
+     * The timestamp of a Target is synchronized using Sync, so it is assumed to be
+     * exactly in sync with the real server time; there are no additional offsets.
+     */
+    private final long m_timestamp;
+    /** Unit vector pointing in the directino of the target. */
+    private final Unit3d m_bearing;
+    /** Range to target in focal length units. */
+    private final float m_range;
 
     /**
      * @param timestamp microseconds
@@ -14,14 +22,14 @@ public class Target implements Synced {
      * @param range     range to target, normalized to unit focal length.
      */
     public Target(long timestamp, Unit3d bearing, float range) {
-        this.timestamp = timestamp;
-        this.bearing = bearing;
-        this.range = range;
+        m_timestamp = timestamp;
+        m_bearing = bearing;
+        m_range = range;
     }
 
     @Override
     public long getTimestamp() {
-        return timestamp;
+        return m_timestamp;
     }
 
     /**
@@ -31,11 +39,11 @@ public class Target implements Synced {
      * A bearing straight ahead would be (0, 0, 1).
      */
     public Unit3d bearing() {
-        return bearing;
+        return m_bearing;
     }
 
     public float range() {
-        return range;
+        return m_range;
     }
 
     public static final TargetStruct struct = new TargetStruct();

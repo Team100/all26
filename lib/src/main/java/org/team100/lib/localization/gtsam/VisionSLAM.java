@@ -6,12 +6,13 @@ import java.util.Set;
 import java.util.TreeSet;
 
 import org.team100.lib.localization.map.FieldTag100;
+import org.team100.lib.localization.network.Fix;
 import org.wpilib.math.geometry.Transform3d;
-import org.wpilib.math.geometry.Translation2d;
 import org.wpilib.math.geometry.Translation3d;
 
 import gtsam.FixedLagSmoother.KeyTimestampMap;
 import gtsam.Key;
+import gtsam.Matrix;
 import gtsam.NonlinearFactorGraph;
 import gtsam.PlanarProjectionFactor2;
 import gtsam.Point3;
@@ -24,6 +25,7 @@ import gtsam.Vector2;
 import gtsam.Vector3;
 import gtsam.shared_ptr;
 import gtsam.noiseModel.Diagonal;
+import gtsam.noiseModel.Gaussian;
 
 /**
  * Handle vision input using a factor with variable landmarks, instead of the
@@ -118,8 +120,8 @@ public class VisionSLAM {
 
             // if we've seen this timestamp before, we don't need new values and priors for
             // it.
-            double timestampSec = correspondence.timestampSec;
-            FieldTag100 tag = correspondence.tag;
+            double timestampSec = correspondence.meanTimestampSec();
+            FieldTag100 tag = correspondence.getTag();
             Key tagKey = Keys.tagKey(timestampSec, tag.getID());
             if (m_result.exists(tagKey) || newValues.exists(tagKey))
                 continue;
@@ -191,22 +193,23 @@ public class VisionSLAM {
      * Projection associates universal tag corners with the timestamped robot pose.
      */
     static void projection(
-            Correspondence corner,
+            Correspondence correspondence,
             NonlinearFactorGraph newFactors) {
-        double timestampSec = corner.timestampSec;
+        double timestampSec = correspondence.meanTimestampSec();
         // the value and timestamp for this key are created later
-        Key x = Keys.poseKey(timestampSec);
-        Translation2d[] measurement = corner.measurements;
-        Transform3d offset = corner.offset;
+        Key poseKey = Keys.poseKey(timestampSec);
+        Fix[] measurement = correspondence.getMeasurements();
+        Transform3d offset = correspondence.getOffset();
         for (int i = 0; i < 4; ++i) {
-            Key c = Keys.cornerKey(timestampSec, corner.tag.getID(), i);
+            Key landmarkKey = Keys.cornerKey(timestampSec, correspondence.getTag().getID(), i);
+            Fix fix = measurement[i];
             newFactors.add(PlanarProjectionFactor2.newPlanarProjectionFactor2(
-                    x,
-                    c,
-                    Geometry.toPoint2(measurement[i]),
+                    poseKey,
+                    landmarkKey,
+                    Geometry.toPoint2(fix.pd()),
                     Geometry.toPose3(offset),
                     Vision.CALIBRATED,
-                    PX_NOISE));
+                    Gaussian.Covariance(new Matrix(fix.covd()), false)));
         }
     }
 

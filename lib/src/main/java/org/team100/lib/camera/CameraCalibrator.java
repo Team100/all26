@@ -175,7 +175,7 @@ public class CameraCalibrator {
                 continue;
             Camera camera = record.camera();
             double time = m_time.computeIfAbsent(camera, (c) -> 0.0);
-            double frameTime = (double) allBlips[0].timestamp / 1e6;
+            double frameTime = (double) allBlips[0].meanTimestamp() / 1e6;
             // skip frames that are too soon after the last accepted frame,
             // so that the targets are in different positions.
             if (frameTime < time + 0.5)
@@ -187,7 +187,7 @@ public class CameraCalibrator {
             // Filter the list to only include calibration target tags.
             List<Blip> values = new ArrayList<>();
             for (Blip blip : allBlips) {
-                if (blip.id >= 100) {
+                if (blip.getId() >= 100) {
                     values.add(blip);
                     if (DEBUG)
                         System.out.printf("blip %s\n", blip);

@@ -56,21 +56,21 @@ class AprilTags(MonoAnalysis):
             if tag.hamming() > 0:
                 continue
 
-            # center = tag.center()
             corners = tag.corners()
 
-            t0 = self._proj.normalize(corners[0:2])
-            t1 = self._proj.normalize(corners[2:4])
-            t2 = self._proj.normalize(corners[4:6])
-            t3 = self._proj.normalize(corners[6:8])
+            f0 = self._proj.fix(servertime, corners[0:2])
+            f1 = self._proj.fix(servertime, corners[2:4])
+            f2 = self._proj.fix(servertime, corners[4:6])
+            f3 = self._proj.fix(servertime, corners[6:8])
 
             if DEBUG:
-                print(f"t0 {t0}")
-                print(f"t1 {t1}")
-                print(f"t2 {t2}")
-                print(f"t3 {t3}")
+                print(f"f0 {f0}")
+                print(f"f1 {f1}")
+                print(f"f2 {f2}")
+                print(f"f3 {f3}")
 
-            blips.append(Blip.get(int(servertime), tag.id(), t0, t1, t2, t3))
+            blips.append(Blip(tag.id(), f0, f1, f2, f3))
+            
             if img_display is not None:
                 DisplayUtil.tag(img_display, tag)
 

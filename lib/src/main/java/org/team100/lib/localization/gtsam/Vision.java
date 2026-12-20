@@ -5,25 +5,27 @@ import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
 
-import org.team100.lib.experiments.Experiment;
-import org.team100.lib.experiments.Experiments;
+import org.team100.lib.localization.network.Fix;
 import org.wpilib.math.geometry.Transform3d;
-import org.wpilib.math.geometry.Translation2d;
 import org.wpilib.math.geometry.Translation3d;
 
 import gtsam.Cal3DS2;
 import gtsam.FixedLagSmoother.KeyTimestampMap;
 import gtsam.Key;
+import gtsam.Matrix;
 import gtsam.NonlinearFactorGraph;
 import gtsam.PlanarProjectionFactor1;
 import gtsam.PlanarProjectionFactor4;
+import gtsam.Point2;
 import gtsam.Values;
 import gtsam.Vector2;
 import gtsam.shared_ptr;
 import gtsam.noiseModel.Diagonal;
+import gtsam.noiseModel.Gaussian;
 import gtsam.noiseModel.Robust;
 import gtsam.noiseModel.mEstimator.Huber;
 
+/** TODO: wrap the fix noise with Robust? */
 public class Vision {
 
     /**
@@ -59,75 +61,77 @@ public class Vision {
      */
     static Collection<Long> vision(
             Values m_result,
-            List<Correspondence> corners,
+            List<Correspondence> correspondences,
             NonlinearFactorGraph newFactors,
             Values newValues,
             KeyTimestampMap newTimestamps) {
         // Accumulate unique timestamps since they can be repeated.
         Set<Long> timestamps = new TreeSet<>();
-        for (Correspondence corner : corners) {
-            projection(corner, newFactors, newValues, newTimestamps);
-            timestamps.add((long) (corner.timestampSec * 1e6));
+        for (Correspondence corresponedence : correspondences) {
+            projection(corresponedence, newFactors, newValues, newTimestamps);
+            timestamps.add((long) (corresponedence.meanTimestampSec() * 1e6));
         }
         return timestamps;
     }
 
     /** Add a planar projection factor for each corner. */
     private static void projection(
-            Correspondence corner,
+            Correspondence correspondence,
             NonlinearFactorGraph newFactors,
             Values newValues,
             KeyTimestampMap newTimestamps) {
-        double timestamp = corner.timestampSec;
+        double timestamp = correspondence.meanTimestampSec();
         // Pose2 key
         Key x = Keys.poseKey(timestamp);
-        Translation3d[] landmark = corner.landmarks;
-        Translation2d[] measurement = corner.measurements;
+        Translation3d[] landmark = correspondence.getTag().corners();
+        Fix[] measurement = correspondence.getMeasurements();
         // z axis is pointing down the bore, x to the right.
-        Transform3d offset = corner.offset;
+        Transform3d offset = correspondence.getOffset();
 
         for (int i = 0; i < 4; ++i) {
+            Fix fix = measurement[i];
             // Use CalibratedCamera.
             newFactors.add(PlanarProjectionFactor4.newPlanarProjectionFactor4(
                     x,
                     Geometry.toPoint3(landmark[i]),
-                    Geometry.toPoint2(measurement[i]),
+                    new Point2(fix.getX(), fix.getY()),
                     Geometry.toPose3(offset),
-                    noise()));
+                    Gaussian.Covariance(new Matrix(fix.covd()), false)));
         }
     }
 
     /** Add a planar projection factor for each corner. */
     @SuppressWarnings("unused")
     private static void projection1(
-            Correspondence corner,
+            Correspondence correspondence,
             NonlinearFactorGraph newFactors,
             Values newValues,
             KeyTimestampMap newTimestamps) {
-        double timestamp = corner.timestampSec;
+        double timestamp = correspondence.meanTimestampSec();
         // Pose2 key
-        Key x = Keys.poseKey(timestamp);
-        Translation3d[] landmark = corner.landmarks;
-        Translation2d[] measurement = corner.measurements;
+        Key poseKey = Keys.poseKey(timestamp);
+        Translation3d[] landmark = correspondence.getTag().corners();
+        Fix[] measurement = correspondence.getMeasurements();
         // z axis is pointing down the bore, x to the right.
-        Transform3d offset = corner.offset;
+        Transform3d offset = correspondence.getOffset();
 
         for (int i = 0; i < 4; ++i) {
+            Fix fix = measurement[i];
             // Admits non-unity calibration if desired.
             newFactors.add(PlanarProjectionFactor1.newPlanarProjectionFactor1(
-                    x,
+                    poseKey,
                     Geometry.toPoint3(landmark[i]),
-                    Geometry.toPoint2(measurement[i]),
+                    Geometry.toPoint2(fix.pd()),
                     Geometry.toPose3(offset),
                     Vision.CALIBRATED,
-                    noise()));
+                    Gaussian.Covariance(new Matrix(fix.covd()), false)));
         }
     }
 
-    static shared_ptr<? extends gtsam.noiseModel.Base> noise() {
-        if (Experiments.INSTANCE.enabled(Experiment.HighVisionNoise))
-            return PX_NOISE_HIGH;
-        return PX_NOISE_LOW;
-    }
+    // static shared_ptr<? extends gtsam.noiseModel.Base> noise() {
+    // if (Experiments.INSTANCE.enabled(Experiment.HighVisionNoise))
+    // return PX_NOISE_HIGH;
+    // return PX_NOISE_LOW;
+    // }
 
 }

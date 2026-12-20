@@ -71,7 +71,7 @@ public class PoseFromCorners {
      * along the +z axis, and the tag normal is "out of the page" along the +x axis.
      */
     public Transform3d pose(Blip blip) {
-        int id = blip.id;
+        int id = blip.getId();
         float[] corners = blip.getCorners();
         double[] dCorners = ArrayUtil.toDouble(corners);
         return pose(id, dCorners);

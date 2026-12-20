@@ -1,9 +1,8 @@
 package org.team100.lib.localization.gtsam;
 
 import org.team100.lib.localization.map.FieldTag100;
+import org.team100.lib.localization.network.Fix;
 import org.wpilib.math.geometry.Transform3d;
-import org.wpilib.math.geometry.Translation2d;
-import org.wpilib.math.geometry.Translation3d;
 
 /**
  * For a single tag, describes the correspondence between the four tag corners
@@ -11,34 +10,48 @@ import org.wpilib.math.geometry.Translation3d;
  * some camera parameters.
  */
 public class Correspondence {
-    public final double timestampSec;
-    public final FieldTag100 tag;
-    public final Translation3d[] landmarks;
-    public final Translation2d[] measurements;
-    public final Transform3d offset;
+    private final FieldTag100 m_tag;
+    private final Fix[] m_measurements;
+    private final Transform3d m_offset;
 
     /**
-     * @param timestamp    seconds
-     * @param tag
-     * @param landmarks    in world coordinates
-     * @param measurements normalized, undistorted (u,v) camera coordinates (u-right, v-down)
+     * @param tag          includes landmarks in world coordinates
+     * @param measurements fixes for this tag
      * @param offset       from robot (x-fwd) to camera (z-bore x-right)
      */
     public Correspondence(
-            double timestamp,
             FieldTag100 tag,
-            Translation3d[] landmarks,
-            Translation2d[] measurements,
+            Fix[] measurements,
             Transform3d offset) {
-        if (landmarks.length != 4)
-            throw new IllegalArgumentException();
         if (measurements.length != 4)
             throw new IllegalArgumentException();
-        this.timestampSec = timestamp;
-        this.tag = tag;
-        this.landmarks = landmarks;
-        this.measurements = measurements;
-        this.offset = offset;
+        m_tag = tag;
+        m_measurements = measurements;
+        m_offset = offset;
     }
 
+    /**
+     * Arithmetic mean of all four timestamps, in seconds.
+     * 
+     * This is appropriate for motionless measurements, or with a global-shutter
+     * camera, or where accuracy required is low.
+     */
+    public double meanTimestampSec() {
+        return (double) (m_measurements[0].getTimestamp() +
+                m_measurements[0].getTimestamp() +
+                m_measurements[0].getTimestamp() +
+                m_measurements[0].getTimestamp()) / 4e6;
+    }
+
+    public FieldTag100 getTag() {
+        return m_tag;
+    }
+
+    public Fix[] getMeasurements() {
+        return m_measurements;
+    }
+
+    public Transform3d getOffset() {
+        return m_offset;
+    }
 }
