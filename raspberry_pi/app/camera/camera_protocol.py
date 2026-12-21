@@ -65,3 +65,9 @@ class Camera(Protocol):
         ...
 
     def _decoder(self) -> Decoder: ...
+
+    def _ns_per_row(self) -> int:
+        """For rolling-shutter camera.
+        1080 at 30 fps is 30864.
+        global-shutter camera is zero (all rows together)."""
+        ...

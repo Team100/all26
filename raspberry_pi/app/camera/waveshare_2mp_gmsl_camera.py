@@ -44,3 +44,8 @@ class Waveshare2MpGmslCamera(GMSLCamera):
     @override
     def _decoder(self) -> Decoder:
         return UyvyDecoder(self.get_size())
+
+    @override
+    def _ns_per_row(self) -> int:
+        # spec is 30 fps, 1080 rows
+        return 30864

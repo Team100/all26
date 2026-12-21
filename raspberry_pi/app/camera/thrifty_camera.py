@@ -44,3 +44,8 @@ class ThriftyCamera(V4L2Camera):
     @override
     def _decoder(self) -> Decoder:
         return MjpegDecoder(self.get_size())
+
+    @override
+    def _ns_per_row(self) -> int:
+        # 60 fps, 1304 rows
+        return 12781

@@ -18,6 +18,7 @@ class BrownConrady(ProjectionBase):
 
     def __init__(
         self,
+        ns_per_row: int,
         K: MatLike,
         dist: MatLike,
         width: int,
@@ -25,14 +26,16 @@ class BrownConrady(ProjectionBase):
         alpha: float,
     ) -> None:
         """
-        :K: intrinsic matrix
-        :dist: distortion coefficients
-        :width: sensor width in pixels
-        :height: sensor height in pixels
-        :alpha: fraction of image to keep.  0 = no black edges, 1 = all source px
+        ns_per_row: for rolling shutter
+        K: intrinsic matrix
+        dist: distortion coefficients
+        width: sensor width in pixels
+        height: sensor height in pixels
+        alpha: fraction of image to keep.  0 = no black edges, 1 = all source px
         """
         print(f"[{datetime.now()}] *** Projection: BrownConrady")
 
+        self._ns_per_row = ns_per_row
         self._mtx = K
         self._dist = dist
         R = np.eye(3)  # Only used for stereo, we don't do that.
@@ -133,6 +136,30 @@ class BrownConrady(ProjectionBase):
         covprime = np.einsum("...ij,...jk,...lk->...il", J, cov, J)
         return covprime
 
+    @override
+    def ns_per_row(self) -> int:
+        return self._ns_per_row
+
+    @override
+    def distort(self, p: tuple[float, float]) -> tuple[float, float]:
+        # p is normalized undistorted
+        op = np.array([[[p[0], p[1], 1.0]]])
+        # camera at the origin
+        rvec = np.zeros((3, 1), dtype=np.float64)
+        tvec = np.zeros((3, 1), dtype=np.float64)
+        # use *original* K here.
+        dpt, _ = cv2.projectPoints(op, rvec, tvec, self._mtx, self._dist)
+        # the result is [N,1,2] but N=1, take the last part
+        return tuple(dpt[0, 0].tolist())
+
+    @override
+    def unproject(self, p: tuple[float, float]) -> tuple[float, float, float]:
+        """For testing, very slow."""
+        q = np.array([[[p[0], p[1]]]], dtype=np.float64)
+        # (n,1,2)
+        v = cv2.undistortPoints(q, self._mtx, self._dist)
+        return (v[0, 0, 0], v[0, 0, 1], 1)
+
 
 class BrownConradyFactory(ProjectionFactory):
     def __init__(
@@ -148,10 +175,12 @@ class BrownConradyFactory(ProjectionFactory):
     @override
     def get(
         self,
+        ns_per_row: int,
         width: int,
         height: int,
     ) -> BrownConrady:
         return BrownConrady(
+            ns_per_row,
             self._K,
             self._dist,
             width,

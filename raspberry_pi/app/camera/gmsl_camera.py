@@ -127,6 +127,7 @@ class GMSLCamera(CameraBase):
         self._frame_time = Timer.time_ns()
 
         self._projection = projection_factory.get(
+            self._ns_per_row(),
             size.sensor_width,
             size.sensor_height,
         )

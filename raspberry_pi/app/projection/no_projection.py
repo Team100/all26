@@ -19,7 +19,7 @@ class NoProjection(ProjectionBase):
         self.cx = width / 2
         self.cy = height / 2
         self.fx = height
-        self.fy = height # so that fx and fy are the same
+        self.fy = height  # so that fx and fy are the same
 
     @override
     def undistort(self, img: MatLike) -> MatLike:
@@ -40,7 +40,19 @@ class NoProjection(ProjectionBase):
         N = pairs.shape[0]
         return np.broadcast_to(cov, (N, 2, 2))
 
+    @override
+    def ns_per_row(self) -> int:
+        return 0
+
+    @override
+    def distort(self, p: tuple[float, float]) -> tuple[float, float]:
+        return p
+
+    @override
+    def unproject(self, p: tuple[float, float]) -> tuple[float, float, float]:
+        return (p[0], p[1], 1)
+
 
 class NoProjectionFactory(ProjectionFactory):
-    def get(self, width: int, height: int) -> NoProjection:
+    def get(self, ns_per_row: int, width: int, height: int) -> NoProjection:
         return NoProjection(width, height)

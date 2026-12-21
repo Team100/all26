@@ -74,7 +74,9 @@ class CameraBase(Camera):
     def __init__(self, num: int, projection_factory: ProjectionFactory) -> None:
         self._num = num
         size = self.get_size()
-        self._projection = projection_factory.get(size.sensor_width, size.sensor_height)
+        self._projection = projection_factory.get(
+            self._ns_per_row(), size.sensor_width, size.sensor_height
+        )
 
     @override
     def num(self) -> int:

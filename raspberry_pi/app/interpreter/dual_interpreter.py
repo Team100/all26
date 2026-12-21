@@ -45,12 +45,14 @@ class DualInterpreter(InterpreterBase):
         # Compute delay and servertime
         #
         # Capture timestamp in boottime.
+        # This is the timestamp of the upper-left corner of the frame.
         timestamp_boottime_us = req.timestamp_boottime_us()
 
         # Microsecond age of frame.
         delay_us = Timestamps.delta_us(timestamp_boottime_us)
 
         # Capture timestamp in servertime.
+        # This is the timestamp of the upper-left corner of the frame.
         servertime: int = self._timestamps.boot_time_to_server_time(
             timestamp_boottime_us
         )

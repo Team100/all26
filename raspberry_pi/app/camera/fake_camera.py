@@ -63,6 +63,7 @@ class FakeCamera(Camera):
         self._mono: MatLike = cv2.cvtColor(self._img, cv2.COLOR_RGB2GRAY)
 
         self._projection = projection_factory.get(
+            self._ns_per_row(),
             actualsize[0],
             actualsize[1],
         )
@@ -119,3 +120,7 @@ class FakeCamera(Camera):
     @override
     def _decoder(self) -> Decoder:
         return MatDecoder()
+
+    @override
+    def _ns_per_row(self) -> int:
+        return 0

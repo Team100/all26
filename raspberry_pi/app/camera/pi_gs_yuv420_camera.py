@@ -57,3 +57,8 @@ class PiGsYuv420Camera(Picamera2Camera):
     @override
     def _decoder(self) -> Decoder:
         return Yuv420Decoder(self.get_size())
+
+    @override
+    def _ns_per_row(self) -> int:
+        # spec is 60 fps, 1088 rows
+        return 15318

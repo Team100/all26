@@ -88,3 +88,7 @@ class NoCamera(Camera):
     @override
     def _decoder(self) -> Decoder:
         return MatDecoder()
+
+    @override
+    def _ns_per_row(self) -> int:
+        return 0

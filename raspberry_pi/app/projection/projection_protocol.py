@@ -38,22 +38,30 @@ class Projection(Protocol):
         described by the Jacobian of the transform."""
         ...
 
-    def normalize(
-        self, p: tuple[float, float]
-    ) -> tuple[tuple[float, float], NDArray[np.float32]]:
-        """Normalize a point from the undistorted frame.
+    # def normalize(
+    #     self, p: tuple[float, float]
+    # ) -> tuple[tuple[float, float], NDArray[np.float32]]:
+    #     """Normalize a point from the undistorted frame.
 
-        Returns the normalized coordinates:
+    #     Returns the normalized coordinates:
 
-            x = (u-cx)/fx
-            y = (v-cy)/fy
+    #         x = (u-cx)/fx
+    #         y = (v-cy)/fy
 
-        And the normalized covariance matrix for the point.
+    #     And the normalized covariance matrix for the point.
 
-        For our cameras most values end up between -1 and 1.
+    #     For our cameras most values end up between -1 and 1.
 
-        The covariances end up looking quite small since the focal length
-        is usually measured in many hundreds."""
+    #     The covariances end up looking quite small since the focal length
+    #     is usually measured in many hundreds."""
+    #     ...
+
+    def ns_per_row(self) -> int:
+        """For calculating fix timing with rolling-shutter camera, in
+        nanoseconds per row.
+        For 1080 rows at 30 fps (e.g. the GMSL camera), this is 30864.
+        For a global-shutter camera, this is zero.
+        """
         ...
 
     def fix(self, servertime: int, p: tuple[float, float]) -> Fix:
@@ -71,17 +79,44 @@ class Projection(Protocol):
         The covariances end up looking quite small since the focal length
         is usually measured in many hundreds.
 
-        :servertime:  microseconds from Sync
-        :p:           pixels from the undistorted frame"""
+        TODO: measure delay
+
+        servertime: upper left corner microseconds from Sync.
+        p:          pixels from the undistorted frame"""
+        ...
+
+    def distort(self, p: tuple[float, float]) -> tuple[float, float]:
+        """Project the given points from undistorted frame into the
+        original distorted frame.  This is mostly useful to extract
+        the original frame timing.
+
+        p: a NORMALIZED pixel in the UNDISTORTED frame
+        return: an UNNORMALIZED pixel in the DISTORTED frame
+        """
+        ...
+
+    def unproject(self, p: tuple[float, float]) -> tuple[float, float, float]:
+        """Project the given point from the distorted frame into a 3d vector
+        of arbitrary length.
+
+        This is VERY SLOW, really only useful for tests.
+
+        p: the raw (u, v) pixel of the DISTORTED raw sensor frame
+        return: a 3d vector.  Probably you want x/z and y/z."""
         ...
 
 
 class ProjectionFactory(Protocol):
     """Allow the camera to instantiate the projector since its resolution needs
-    to match the camera sensor resolution."""
+    to match the camera sensor resolution and timing.
+
+    ns_per_row: for rolling-shutter cameras, e.g. 1080 at 30 fps is 30864, global-shutter is zero.
+    width: sensor pixels
+    height: sensor pixels"""
 
     def get(
         self,
+        ns_per_row: int,
         width: int,
         height: int,
     ) -> Projection: ...

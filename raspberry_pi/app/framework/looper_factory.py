@@ -26,6 +26,7 @@ from app.network.network_protocol import Network
 from app.network.real_network import RealNetwork
 from app.projection.brown_conrady import BrownConradyFactory
 from app.projection.mrcal import MrcalFactory
+from app.projection.projection_protocol import ProjectionFactory
 
 
 class LooperFactory:
@@ -40,6 +41,7 @@ class LooperFactory:
         network: Network = RealNetwork(identity, done)
         display = DisplayFactory.get(identity, 640, 480)
         camera: Camera
+        projection_factory: ProjectionFactory
         match identity:
             case Identity.BALL_DETECT:
                 projection_factory = BrownConradyFactory(

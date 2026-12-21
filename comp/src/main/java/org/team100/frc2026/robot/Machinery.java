@@ -25,6 +25,7 @@ import org.team100.lib.localization.fused.NudgingVisionEstimator;
 import org.team100.lib.localization.fused.OdometryEstimator;
 import org.team100.lib.localization.fused.UpdatedEstimate;
 import org.team100.lib.localization.gtsam.CornerReader;
+import org.team100.lib.localization.gtsam.Gtsam3dRollingShutterStateEstimator;
 import org.team100.lib.localization.gtsam.Gtsam3dStateEstimator;
 import org.team100.lib.localization.gtsam.GtsamStateEstimator;
 import org.team100.lib.localization.gtsam.SLAMEstimator;
@@ -164,11 +165,20 @@ public class Machinery implements AutoCloseable {
                 swerveLocal::positions,
                 cornerReader,
                 m_swerveKinodynamics.getKinematics());
+        Gtsam3dRollingShutterStateEstimator gtsam3dRollingShutterEstimate = new Gtsam3dRollingShutterStateEstimator(
+                driveLog,
+                Takt.get(),
+                gyroOffset,
+                gyro::getRotation3d,
+                swerveLocal::positions,
+                cornerReader,
+                m_swerveKinodynamics.getKinematics());
         m_proxyEstimator = new UpdatedEstimate(new StateEstimatorProxy(
                 fusedEstimate,
                 gtsamEstimate,
                 slamEstimate,
-                gtsam3dEstimate));
+                gtsam3dEstimate,
+                gtsam3dRollingShutterEstimate));
         m_drive = new SwerveDriveSubsystem(
                 driveLog,
                 m_proxyEstimator,

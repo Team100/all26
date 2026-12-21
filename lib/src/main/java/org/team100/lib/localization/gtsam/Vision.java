@@ -82,7 +82,7 @@ public class Vision {
             KeyTimestampMap newTimestamps) {
         double timestamp = correspondence.meanTimestampSec();
         // Pose2 key
-        Key x = Keys.poseKey(timestamp);
+        Key poseKey = Keys.poseKey(timestamp);
         Translation3d[] landmark = correspondence.getTag().corners();
         Fix[] measurement = correspondence.getMeasurements();
         // z axis is pointing down the bore, x to the right.
@@ -92,7 +92,7 @@ public class Vision {
             Fix fix = measurement[i];
             // Use CalibratedCamera.
             newFactors.add(PlanarProjectionFactor4.newPlanarProjectionFactor4(
-                    x,
+                    poseKey,
                     Geometry.toPoint3(landmark[i]),
                     new Point2(fix.getX(), fix.getY()),
                     Geometry.toPose3(offset),
