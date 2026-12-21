@@ -52,13 +52,13 @@ class DisplayUtil:
     @staticmethod
     def rectangle(
         image: MatLike,
-        loc: tuple[int, int],
-        size: tuple[int, int],
+        center: tuple[int, int],
+        extent: tuple[int, int],
         color: tuple[int, int, int],
     ) -> None:
         """Draws a rectangle around loc of size size"""
-        x, y = loc
-        w, l = size
-        vertex_1 = (x - w // 2, y - l // 2)
-        vertex_2 = (x + w // 2, y + l // 2)
-        cv2.rectangle(image, vertex_1, vertex_2, color, 3)
+        x, y = center
+        w, h = extent
+        upper_left = (x - w // 2, y - h // 2)
+        lower_right = (x + w // 2, y + h // 2)
+        cv2.rectangle(image, upper_left, lower_right, color, 3)

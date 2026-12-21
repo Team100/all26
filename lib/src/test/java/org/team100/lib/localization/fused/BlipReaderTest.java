@@ -39,7 +39,7 @@ class BlipReaderTest implements Timeless {
         // client instance
         NetworkTableInstance inst = NetworkTableInstance.create();
         inst.setServer("localhost");
-        inst.startClient("tag_finder24");
+        inst.startClient("BlipReaderTest");
 
         // wait for the NT thread
         Thread.sleep(100);

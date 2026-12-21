@@ -40,17 +40,7 @@ class ProjectionBase(Projection):
         u: float = p[0]
         v: float = p[1]
 
-        # Compute the servertime for this point.
-        # Servertime is the upper-left corner, so add a delay
-        # per row.
-
-        # note v is from the *undistorted* frame, so we need to
-        # redistort it to find the row in the sensor.
-
-        _, row = self.distort(p)
-
-        row_delta_ns: int = int(row * self.ns_per_row())
-        row_timestamp_us: int = servertime + row_delta_ns // 1000
+        row_timestamp_us: int = servertime + self.row_delay_us(p)
 
         # Normalize pixels using the intrinsics.
 
@@ -68,3 +58,9 @@ class ProjectionBase(Projection):
         covprime = f @ covprime @ f.transpose()
 
         return Fix(row_timestamp_us, x, y, *covprime.ravel())
+
+    @override
+    def row_delay_us(self, p: tuple[float, float]) -> int:
+        _, row = self.distort(p)
+        row_delta_ns: int = int(row * self.ns_per_row())
+        return row_delta_ns // 1000

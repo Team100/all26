@@ -12,7 +12,7 @@ class MrcalTest(unittest.TestCase):
         proj_factory = MrcalFactory("projection/mrcal/photonvision.cameramodel")
         camera = FakeCamera(load("images/big_sharp.png", (1600, 896), 0), proj_factory)
         proj = proj_factory.get(0, 1600, 896)
-        img = proj.undistort(camera._img)  # pyright: ignore[reportPrivateUsage]
+        img = proj.undistort(camera.image())
         print(img.shape)  # type: ignore
 
     def test_cov(self) -> None:

@@ -11,11 +11,16 @@ class Target:
     """Game piece target."""
 
     timestamp: wpistruct.int64
-    """Server time in microseconds."""
+    """Server time in microseconds, including rolling-shutter correction,
+    and synchronized using Sync."""
 
     bearing: Unit3d
     """Direction to the target, as a normalized translation.
     Camera-relative: Z-ahead, X-right, Y-down."""
 
-    range: float
-    """Normalized distance to the target, using unit focal length."""
+    size: float
+    """Apparent size of the target.
+    
+    Used to compute range, given the actual size.
+    For simplicity, this is actually just size in pixels divided by focal length.
+    For small angles, this is roughly the apparent angle in radians."""

@@ -27,8 +27,9 @@ class Fix:
     """
 
     timestamp: wpistruct.int64
-    """ Server time in microseconds, synchronized using Sync, so it is assumed to be
-    exactly in sync with the real server time; there are no additional offsets.
+    """ Server time in microseconds, including rolling-shutter correction, and
+    synchronized using Sync, so it is assumed to be exactly in sync with
+    the real server time; there are no additional offsets.
     """
     x: float
     """Undistorted normalized x (horizontal, positive-right)"""

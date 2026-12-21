@@ -35,7 +35,7 @@ class BlobTest(unittest.TestCase):
         object_higher = np.array((70, 255, 255))
 
         blobs = Blobs(camera.get_projection(), network, object_lower, object_higher)
-        blobs.analyze_color(camera._img, None, 0, 100)  # type: ignore
+        blobs.analyze_color(camera.image(), camera.image(), 0) 
 
         rots: list[Target] = network.targets
         self.assertEqual(1, len(rots))
@@ -55,7 +55,7 @@ class BlobTest(unittest.TestCase):
         object_higher = np.array((70, 255, 255))
 
         blobs = Blobs(camera.get_projection(), network, object_lower, object_higher)
-        blobs.analyze_color(camera._img, None, 0, 100)  # type: ignore
+        blobs.analyze_color(camera.image(), camera.image(), 0)
 
         rots: list[Target] = network.targets
         self.assertEqual(1, len(rots))
@@ -77,7 +77,7 @@ class BlobTest(unittest.TestCase):
         object_higher = np.array((70, 255, 255))
 
         blobs = Blobs(camera.get_projection(), network, object_lower, object_higher)
-        blobs.analyze_color(camera._img, None, 0, 100)  # type: ignore
+        blobs.analyze_color(camera.image(), camera.image(), 0)
 
         ## always publish even if empty
 

@@ -24,7 +24,7 @@ public class TargetStruct implements Struct<Target> {
 
     @Override
     public String getSchema() {
-        return "int64 timestamp; Unit3d sight; float range";
+        return "int64 timestamp; Unit3d sight; float size";
     }
 
     @Override
@@ -36,15 +36,15 @@ public class TargetStruct implements Struct<Target> {
     public Target unpack(ByteBuffer bb) {
         long timestamp = bb.getLong();
         Unit3d bearing = Unit3d.struct.unpack(bb);
-        float range = bb.getFloat();
-        return new Target(timestamp, bearing, range);
+        float size = bb.getFloat();
+        return new Target(timestamp, bearing, size);
     }
 
     @Override
     public void pack(ByteBuffer bb, Target value) {
         bb.putLong(value.getTimestamp());
         Unit3d.struct.pack(bb, value.bearing());
-        bb.putFloat(value.range());
+        bb.putFloat(value.size());
     }
 
 }

@@ -21,10 +21,10 @@ class BrownConradyTest(unittest.TestCase):
         )
         proj_factory = BrownConradyFactory(mtx, dist, 0.5)
         camera = FakeCamera(load("images/big_sharp.png", None, 0), proj_factory)
-        print(f"distorted img shape {camera._img.shape}")  # type: ignore
+        print(f"distorted img shape {camera.image().shape}")
         proj = proj_factory.get(0, 1408, 1088)
-        img = proj.undistort(camera._img)  # pyright: ignore[reportPrivateUsage]
-        print(f"undistorted img shape {img.shape}")  # type: ignore
+        img = proj.undistort(camera.image()) 
+        print(f"undistorted img shape {img.shape}")
 
         print(img.shape)  # type: ignore
 

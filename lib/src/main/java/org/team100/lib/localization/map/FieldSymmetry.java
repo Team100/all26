@@ -30,20 +30,44 @@ public interface FieldSymmetry {
     // TODO: maybe remove this
     Optional<Alliance> alliance();
 
+    /**
+     * Given x in standard ("blue") coordinates, return the image depending on
+     * alliance.
+     */
     Translation2d image(Translation2d x);
 
+    /**
+     * Given x in standard ("blue") coordinates, return the image depending on
+     * alliance.
+     */
     default Translation2d[] image(Translation2d[] x) {
         return Arrays.stream(x).map(
                 p -> image(p))
                 .toArray(Translation2d[]::new);
     }
 
+    /**
+     * Given x in standard ("blue") coordinates, return the image depending on
+     * alliance.
+     */
     WindingPose2d image(WindingPose2d x);
 
+    /**
+     * Given x in standard ("blue") coordinates, return the image depending on
+     * alliance.
+     */
     Pose2d image(Pose2d x);
 
+    /**
+     * Given x in standard ("blue") coordinates, return the image depending on
+     * alliance.
+     */
     DirectionSE2 image(DirectionSE2 x);
 
+    /**
+     * Given x in standard ("blue") coordinates, return the image depending on
+     * alliance.
+     */
     default WindingWaypointSE2 image(WindingWaypointSE2 x) {
         return new WindingWaypointSE2(image(x.pose()), image(x.course()), x.scale());
     }
@@ -68,11 +92,17 @@ public interface FieldSymmetry {
                 x.stream().skip(1).map(p -> image(p))).toList();
     }
 
-    /** Maps all waypoints in the list. */
+    /**
+     * Given x in standard ("blue") coordinates, return the image depending on
+     * alliance.
+     */
     default List<WindingWaypointSE2> image(List<WindingWaypointSE2> x) {
         return x.stream().map(p -> image(p)).toList();
     }
 
+    /**
+     * Field symmetry for this year.
+     */
     public static FieldSymmetry get(
             double length,
             double width,

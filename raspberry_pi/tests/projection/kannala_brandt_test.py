@@ -22,8 +22,8 @@ class KannalaBrandtTest(unittest.TestCase):
         proj_factory = KannalaBrandtFactory(mtx, dist, 0.5)
         camera = FakeCamera(load("images/big_sharp.png", None, 0), proj_factory)
         proj = proj_factory.get(0, 1408, 1088)
-        img = proj.undistort(camera._img)  # pyright: ignore[reportPrivateUsage]
-        print(img.shape)  # type: ignore
+        img = proj.undistort(camera.image())
+        print(img.shape)
 
     def test_cov(self) -> None:
         mtx = np.array(

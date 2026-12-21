@@ -37,6 +37,8 @@ public class SimulatedTargetWriter {
 
     // camera frame is from 85 ms ago
     private static final double DELAY = 0.085;
+    // target is 0.2 meters.
+    private static final double SIZE = 0.2;
 
     private final Map<Camera, StructArrayPublisher<Target>> m_publishers;
     private final List<Camera> m_cameras;
@@ -44,22 +46,22 @@ public class SimulatedTargetWriter {
     private final DoubleFunction<StateSE2> m_history;
 
     /** Array of targets. */
-    private final Supplier<Translation2d[]> m_targets;
+    private final Supplier<Translation2d[]> m_objects;
     /** Client instance, not the default. */
     private final NetworkTableInstance m_inst;
 
     public SimulatedTargetWriter(
             List<Camera> cameras,
             DoubleFunction<StateSE2> history,
-            Supplier<Translation2d[]> targets) {
+            Supplier<Translation2d[]> objects) {
         m_cameras = cameras;
         m_history = history;
-        m_targets = targets;
+        m_objects = objects;
         m_publishers = new HashMap<>();
         // Use a separate instance so that the timestamps are written correctly.
         m_inst = NetworkTableInstance.create();
         m_inst.setServer("localhost");
-        m_inst.startClient("tag_finder24");
+        m_inst.startClient("SimulatedTargetWriter");
         for (Camera camera : m_cameras) {
             // name is "objectVision/IDENTITY/targets"
             String name = "objectVision/" + camera.getSerial() + "/targets";
@@ -78,13 +80,15 @@ public class SimulatedTargetWriter {
     public static SimulatedTargetWriter get(
             FieldSymmetry symmetry,
             DoubleFunction<StateSE2> history) {
+        // For simulation, use the "lollipop" staged locations, adjusted to match the
+        // current alliance. The real targeter doesn't use alliance at all.
+        Supplier<Translation2d[]> targets = () -> symmetry.image(new Translation2d[] {
+                FieldConstants2025.CoralMark.LEFT.value,
+                FieldConstants2025.CoralMark.CENTER.value,
+                FieldConstants2025.CoralMark.RIGHT.value });
         return new SimulatedTargetWriter(
                 List.of(Camera.SIM0, Camera.SIM1, Camera.SIM2, Camera.SIM3),
-                history,
-                () -> symmetry.image(new Translation2d[] {
-                        FieldConstants2025.CoralMark.LEFT.value,
-                        FieldConstants2025.CoralMark.CENTER.value,
-                        FieldConstants2025.CoralMark.RIGHT.value }));
+                history, targets);
     }
 
     public void run() {
@@ -118,11 +122,12 @@ public class SimulatedTargetWriter {
             Camera camera,
             Pose2d cameraPose) {
         long timeUs = (long) (timestampS * 1000000.0);
-        List<Target> targets = SimulatedObjectDetector.getRotations(
+        List<Target> targets = SimulatedObjectDetector.getTargets(
                 timeUs,
                 cameraPose,
                 Offset.get(camera).offset(),
-                m_targets.get());
+                m_objects.get(),
+                SIZE);
         return targets;
     }
 

@@ -1,6 +1,7 @@
 package org.team100.lib.geometry.s2;
 
 import org.wpilib.math.geometry.Rotation3d;
+import org.wpilib.math.geometry.Translation3d;
 import org.wpilib.math.linalg.VecBuilder;
 
 /**
@@ -38,6 +39,10 @@ public class Unit3d {
         m_x = x / h;
         m_y = y / h;
         m_z = z / h;
+    }
+
+    public Unit3d(Translation3d t) {
+        this(t.getX(), t.getY(), t.getZ());
     }
 
     public double getX() {

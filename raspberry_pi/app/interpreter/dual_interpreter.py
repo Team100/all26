@@ -79,7 +79,7 @@ class DualInterpreter(InterpreterBase):
             self._analyzer_mono.analyze_mono(img_mono, img_display, servertime)
 
         if img_bgr is not None and self._analyzer_color:
-            self._analyzer_color.analyze_color(img_bgr, img_display, servertime, 800)
+            self._analyzer_color.analyze_color(img_bgr, img_display, servertime)
 
         # Send camera FPS to network.
         fps: float = req.fps()

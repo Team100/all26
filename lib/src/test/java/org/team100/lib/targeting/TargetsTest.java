@@ -46,7 +46,7 @@ public class TargetsTest implements Timeless {
         // client instance
         NetworkTableInstance inst = NetworkTableInstance.create();
         inst.setServer("localhost");
-        inst.startClient("tag_finder24");
+        inst.startClient("TargetsTest");
 
         // wait for the NT thread
         Thread.sleep(200);
@@ -62,8 +62,7 @@ public class TargetsTest implements Timeless {
 
         // tilt down 45
         Unit3d bearing = new Unit3d(0, 1, 1);
-        float range = 1;
-        pub.set(new Target[] { new Target(time, bearing, range) });
+        pub.set(new Target[] { new Target(time, bearing, 1) });
 
         // wait for NT rate-limiting
         Thread.sleep(200);

@@ -32,7 +32,7 @@ class FakeColorAnalysis(ColorAnalysis):
 
     @override
     def analyze_color(
-        self, img: MatLike, img_display: MatLike, servertime: int, min_pixels: int
+        self, img: MatLike, img_display: MatLike, servertime: int
     ) -> None:
         self.count += 1
         self.size = img.shape

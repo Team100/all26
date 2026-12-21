@@ -4,27 +4,19 @@ import org.team100.lib.geometry.s2.Unit3d;
 import org.team100.lib.network.Synced;
 
 public class Target implements Synced {
-    /**
-     * Server time in microseconds.
-     * 
-     * The timestamp of a Target is synchronized using Sync, so it is assumed to be
-     * exactly in sync with the real server time; there are no additional offsets.
-     */
     private final long m_timestamp;
-    /** Unit vector pointing in the directino of the target. */
     private final Unit3d m_bearing;
-    /** Range to target in focal length units. */
-    private final float m_range;
+    private final float m_size;
 
     /**
-     * @param timestamp microseconds
-     * @param bearing   bearing to target as a normalized translation
-     * @param range     range to target, normalized to unit focal length.
+     * @param timestamp microseconds including rolling-shutter effect
+     * @param bearing   bearing as a unit vector
+     * @param size      approximate subtended angle
      */
-    public Target(long timestamp, Unit3d bearing, float range) {
+    public Target(long timestamp, Unit3d bearing, float size) {
         m_timestamp = timestamp;
         m_bearing = bearing;
-        m_range = range;
+        m_size = size;
     }
 
     @Override
@@ -33,6 +25,8 @@ public class Target implements Synced {
     }
 
     /**
+     * Bearing expressed as a unit vector pointing in the direction of the target.
+     * 
      * This used to be based on "x-bore" coordinates, but now it uses "z-bore",
      * like the apriltags coordinates, so that we can use the same offset.
      * so a positive y in x-bore would be a negative x in z-bore.
@@ -42,8 +36,22 @@ public class Target implements Synced {
         return m_bearing;
     }
 
-    public float range() {
-        return m_range;
+    /**
+     * Apparent size of the target.
+     * 
+     * It is the size in pixels divided by the focal length.
+     * 
+     * For small angles this is roughly the subtended angle.
+     */
+    public float size() {
+        return m_size;
+    }
+
+    /**
+     * True range, given target size.
+     */
+    public double rangeMeters(double targetSizeMeters) {
+        return targetSizeMeters / m_size;
     }
 
     public static final TargetStruct struct = new TargetStruct();

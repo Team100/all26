@@ -111,7 +111,13 @@ public enum Experiment {
     /**
      * Publish *only* a single simulated tag, with an arbtrary pose.
      */
-    SimulateHandheldTag("Simulate Handheld Tag");
+    SimulateHandheldTag("Simulate Handheld Tag"),
+    /**
+     * Compute target range using the camera provided range metric,
+     * which is actually the subtended target angle. Otherwise,
+     * we compute target range assuming the targets all lie on the floor.
+     */
+    UseTargetRange("Use Target Range");
 
     /** Show this at startup */
     public final String description;

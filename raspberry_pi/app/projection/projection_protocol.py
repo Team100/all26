@@ -105,6 +105,13 @@ class Projection(Protocol):
         return: a 3d vector.  Probably you want x/z and y/z."""
         ...
 
+    def row_delay_us(self, p: tuple[float, float]) -> int:
+        """Compute delay due to rolling shutter.
+        
+        Redistort the given point to find the row in the sensor.        
+        
+        p: pixel from the undistorted frame"""
+        ...
 
 class ProjectionFactory(Protocol):
     """Allow the camera to instantiate the projector since its resolution needs

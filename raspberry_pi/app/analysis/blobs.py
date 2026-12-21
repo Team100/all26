@@ -38,6 +38,7 @@ from app.projection.projection_protocol import Projection
 
 DEBUG = False
 
+
 class Blobs(ColorAnalysis):
     """A wrapper for OpenCV target finding."""
 
@@ -64,13 +65,33 @@ class Blobs(ColorAnalysis):
         self._object_higher = object_higher
         self._target_sender = network.get_target_sender()
 
+    def contour_ok(self, moments: Moments, perimeter: float) -> bool:
+        """Check contour size and shape."""
+        area = moments["m00"]
+
+        # Ignore too-small contours
+        if area < 100:
+            return False
+
+        # Ignore too-large contours
+        if area > 300000:
+            return False
+
+        # In a circle, A = C^2/4pi
+        circle_area = perimeter * perimeter / (4 * math.pi)
+
+        # Ignore non-round contours
+        if area < 0.52 * circle_area:  # noqa: SIM103
+            return False
+
+        return True
+
     @override
     def analyze_color(
         self,
         img: MatLike,
-        img_display: MatLike | None,
+        img_display: MatLike,
         servertime: int,
-        min_pixels: int,
     ) -> None:
         """Find things in img_bgr
 
@@ -101,75 +122,60 @@ class Blobs(ColorAnalysis):
 
         # Find contours
         contours, _ = cv2.findContours(median, cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)
-        targets: list[Target] = []
 
         K = self._proj.K()
         fx = K[0, 0]
         fy = K[1, 1]
+        f = max(fx, fy)
         cx = K[0, 2]
         cy = K[1, 2]
         if DEBUG:
             print(f"fx {fx} fy {fy} cx {cx} cy {cy}")
 
+        targets: list[Target] = []
         for contour in contours:
-            # https://en.wikipedia.org/wiki/Image_moment
-            mmnts: Moments = cv2.moments(contour)
+            moments: Moments = cv2.moments(contour)
+            perimeter = cv2.arcLength(contour, True)
 
-            # reject too small (m00 is in pixels)
-            if mmnts["m00"] < min_pixels:
+            if not self.contour_ok(moments, perimeter):
                 continue
 
-            # reject if not round enough
+            area = moments["m00"]
 
-            # Roundness tolerance
 
-            roundtolo = 0.52
-
-            perimeter = cv2.arcLength(contour, True) ** 2
-
-            area = cv2.contourArea(contour)
-
-            # In a circle, the area is c^2 over 4 pi
-            fourpi = 4 * 3.14
-
-            if area < roundtolo * (perimeter / fourpi):
-                continue
-            k_area = 1.50e4
-
-            cX: int = int(mmnts["m10"] / mmnts["m00"])
-            cY: int = int(mmnts["m01"] / mmnts["m00"])
+            # Center point
+            x_moment = moments["m10"]
+            y_moment = moments["m01"]
+            cX: int = int(x_moment / area)
+            cY: int = int(y_moment / area)
 
             if DEBUG:
                 print(f"cX {cX} cY {cY}")
 
-            # Insures that range_1 always has a value
-            range_1: float = 0
-
-            # Avoid divide by zero with this check
-            if area >= min_pixels:
-                range_1 = math.sqrt(k_area / area)
-
-            low_y = 600
-
-            if low_y < cY:
-                continue
-
-            min_area = 100
-            max_area = 300000
-            if mmnts["m00"] < min_area or mmnts["m00"] > max_area:
+            # ignore very close (low in frame) targets
+            if cY > 600:
                 continue
 
             xprime: float = (cX - cx) / fx
             yprime: float = (cY - cy) / fy
 
+            row_timestamp_us: int = servertime + self._proj.row_delay_us(
+                (xprime, yprime)
+            )
+
             if DEBUG:
                 print(f"xprime {xprime} yprime {yprime}")
 
             bearing = Unit3d(xprime, yprime, 1)
-            targets.append(Target(int(servertime), bearing, range_1))
+            
+            length = math.sqrt(area)
+            # apparent size of the target; roughly the angle subtended
+            size = length / f 
+            
+            targets.append(Target(row_timestamp_us, bearing, size))
 
-            if img_display is not None:
-                DisplayUtil.contour(img_display, contour, cX, cY)
+            DisplayUtil.contour(img_display, contour, cX, cY)
 
-            # only send if there's anything to say
+        # only send if there's anything to say
+        if targets:
             self._target_sender.send(targets)

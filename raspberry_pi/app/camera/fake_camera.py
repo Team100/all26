@@ -68,6 +68,10 @@ class FakeCamera(Camera):
             actualsize[1],
         )
 
+    def image(self) -> MatLike:
+        """For testing."""
+        return self._img
+
     @override
     def get_projection(self) -> Projection:
         return self._projection
