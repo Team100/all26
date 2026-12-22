@@ -8,7 +8,6 @@ import org.team100.lib.motor.NeutralMode100;
 import org.team100.lib.sensor.position.absolute.EncoderDrive;
 import org.team100.lib.subsystems.swerve.module.WCPSwerveModule100.DriveRatio;
 import org.team100.lib.util.CanId;
-import org.team100.lib.util.RoboRioChannel;
 import org.wpilib.hardware.bus.CANPort;
 
 /**
@@ -21,42 +20,46 @@ public class SwerveModulesPractice extends SwerveModuleCollection {
             CurrentLimit driveLimit,
             CurrentLimit steerLimit) {
         super(
-                WCPSwerveModule100.getFalconDriveFalconSteer(
+                WCPSwerveModule100.getFalconDriveFalconSteerRedux(
                         log.name("Front Left"), currentLog, driveLimit, steerLimit,
                         new CanId(12), // drive
                         CANPort.CAN_S0,
                         DriveRatio.FAST,
                         new CanId(32), // steer
-                        new RoboRioChannel(6),
+                        new CanId(1), // encoder
+                        CANPort.CAN_S1,
                         0.648451,
                         EncoderDrive.INVERSE, NeutralMode100.COAST, MotorPhase.REVERSE),
-                WCPSwerveModule100.getFalconDriveFalconSteer(
+                WCPSwerveModule100.getFalconDriveFalconSteerRedux(
                         log.name("Front Right"), currentLog, driveLimit, steerLimit,
                         new CanId(11), // drive
                         CANPort.CAN_S0,
                         DriveRatio.FAST,
                         new CanId(30), // steer
-                        new RoboRioChannel(8),
+                        new CanId(2), // encoder
+                        CANPort.CAN_S1,
                         0.875511,
                         EncoderDrive.INVERSE, NeutralMode100.COAST, MotorPhase.REVERSE),
-                WCPSwerveModule100.getFalconDriveFalconSteer(
+                WCPSwerveModule100.getFalconDriveFalconSteerRedux(
                         log.name("Rear Left"), currentLog, driveLimit, steerLimit,
                         new CanId(21), // drive
                         CANPort.CAN_S0,
                         DriveRatio.FAST,
                         new CanId(31), // steer
-                        new RoboRioChannel(7),
+                        new CanId(3), // encoder
+                        CANPort.CAN_S1,
                         0.409354,
                         EncoderDrive.INVERSE, NeutralMode100.COAST, MotorPhase.REVERSE),
-                WCPSwerveModule100.getFalconDriveFalconSteer(
+                WCPSwerveModule100.getFalconDriveFalconSteerRedux(
                         log.name("Rear Right"), currentLog, driveLimit, steerLimit,
                         new CanId(22), // drive
                         CANPort.CAN_S0,
                         DriveRatio.FAST,
                         new CanId(33), // steer
-                        new RoboRioChannel(9),
+                        new CanId(4), // encoder
+                        CANPort.CAN_S1,
                         0.029534,
                         EncoderDrive.INVERSE, NeutralMode100.COAST, MotorPhase.REVERSE));
-        System.out.println("************** Falcon Drive, Falcon Steer, Duty-Cycle Encoders **************");
+        System.out.println("************** Falcon Drive, Falcon Steer, Redux Encoders **************");
     }
 }

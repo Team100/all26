@@ -104,6 +104,51 @@ mmdebstrap:
     # growpart, for team100-growroot
     - cloud-guest-utils
   customize-hooks:
+    # Pin the kernel.  The GMSL camera driver ships prebuilt modules for
+    # specific kernel versions only, and apt only offers the newest kernel.
+    # The older .debs stay in Raspberry Pi's pool, so fetch them directly
+    # (checked against these hashes, since apt's signatures don't cover them).
+    # Remove the stock kernel first: raspi-firmware only copies a kernel to
+    # /boot/firmware/kernel_2712.img if it is the newest one installed.
+    # To change versions: pick one the GMSL driver has modules for, download
+    # both .debs from the pool and update the version and hashes here.  Also
+    # replace the modules in team100-camera.d/customize.overlay/usr/lib/modules
+    # with the driver's build for that kernel, and update kver in the next hook.
+    - |-
+      set -eu
+      kver=6.18.50
+      pool=https://archive.raspberrypi.com/debian/pool/main/l/linux
+      mkdir -p $1/tmp/kernel
+      while read -r sha deb; do
+        curl -fsSL -o "$1/tmp/kernel/$deb" "$pool/$deb"
+        echo "$sha  $1/tmp/kernel/$deb" | sha256sum -c -
+      done <<EOF
+      41a73543781af93f591adddcbf1e2fcc478450784ba2a27be2f07af84ce2bbb6 linux-image-${kver}+rpt-rpi-2712_${kver}-1+rpt1_arm64.deb
+      5c46e42abccc850c209b67fb89faf0483da6db36337578e3b9c60823acce7e10 linux-base-${kver}+rpt-rpi-2712_${kver}-1+rpt1_arm64.deb
+      EOF
+      old=$(chroot $1 dpkg-query -W -f '${db:Status-Abbrev} ${Package}\n' \
+        'linux-image-*' 'linux-base-[0-9]*' | awk '$1 == "ii" {print $2}')
+      chroot $1 env DEBIAN_FRONTEND=noninteractive apt-get purge -y $old
+      chroot $1 env DEBIAN_FRONTEND=noninteractive \
+        apt-get install -y --no-install-recommends \
+        /tmp/kernel/linux-base-${kver}+rpt-rpi-2712_${kver}-1+rpt1_arm64.deb \
+        /tmp/kernel/linux-image-${kver}+rpt-rpi-2712_${kver}-1+rpt1_arm64.deb
+      rm -rf $1/tmp/kernel
+      # Fail the build unless this kernel is the one that will boot.
+      cmp $1/boot/vmlinuz-${kver}+rpt-rpi-2712 $1/boot/firmware/kernel_2712.img
+    # Register the Waveshare GMSL modules (from customize.overlay) with the
+    # pinned kernel, and fail the build if they weren't built for it.  depmod
+    # needs the version: in the chroot, uname -r is the build machine's kernel.
+    - |-
+      set -eu
+      kver=6.18.50+rpt-rpi-2712
+      test -f $1/usr/lib/modules/$kver/extra/gmsl-2mp-camera-a.ko
+      test -f $1/boot/firmware/overlays/gmsl-2mp-camera-a.dtbo
+      for ko in $1/usr/lib/modules/$kver/extra/*.ko; do
+        chroot $1 /usr/sbin/modinfo -F vermagic "${ko#$1}" | grep -q "^$kver " \
+          || { echo "$ko isn't built for $kver" >&2; exit 1; }
+      done
+      chroot $1 /usr/sbin/depmod $kver
     - printf '%s:%s\n' "$IGconf_device_user1" "$IGconf_team100_password" | chroot $1 chpasswd
     # FRC prohibits the radios.
     - |-
@@ -114,6 +159,17 @@ mmdebstrap:
         printf 'dtoverlay=disable-wifi-pi5\ndtoverlay=disable-bt-pi5\n\n'
         cat "$cfg"; } > "$cfg.new"
       mv "$cfg.new" "$cfg"
+    # Waveshare GMSL HAT, cabled to the Pi's CAM1 port (the overlay's default;
+    # add ,cam0 for CAM0).  camera_auto_detect=0 stops the firmware probing
+    # for a Raspberry Pi camera there.  The explicit [all] is needed because
+    # config.txt ends with conditional sections like [pi5] and [cm5].
+    - |-
+      set -eu
+      cfg=$1/boot/firmware/config.txt
+      sed -i 's/^camera_auto_detect=1$/camera_auto_detect=0/' "$cfg"
+      grep -qx 'camera_auto_detect=0' "$cfg"
+      if grep -q '^camera_auto_detect=1' "$cfg"; then exit 1; fi
+      printf '\n[all]\n# Team 100: Waveshare GMSL HAT\ndtoverlay=gmsl-2mp-camera-a,sensor-type=GMSL_1CH\n' >> "$cfg"
     - |-
       set -eu
       uchroot $1 "python3 -m venv --system-site-packages \$HOME/env \

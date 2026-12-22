@@ -143,7 +143,7 @@ public class WCPSwerveModule100 extends SwerveModule100 {
     /**
      * MAKE SURE THAT THE BEVELS ON THE WHEELS FOR ZEROING GO TO THE RIGHT
      */
-    public static WCPSwerveModule100 getFalconDriveFalconSteer(
+    public static WCPSwerveModule100 getFalconDriveFalconSteerRedux(
             LoggerFactory parent,
             TotalCurrentLog currentLog,
             CurrentLimit driveLimit,
@@ -152,7 +152,8 @@ public class WCPSwerveModule100 extends SwerveModule100 {
             CANPort busId,
             DriveRatio ratio,
             CanId turningMotorCanId,
-            RoboRioChannel turningEncoderChannel,
+            CanId turningEncoderCanId,
+            CANPort encoderBusId,
             double turningOffset,
             EncoderDrive encoderDrive,
             NeutralMode100 neutral,
@@ -164,14 +165,21 @@ public class WCPSwerveModule100 extends SwerveModule100 {
                 driveMotorCanId,
                 busId,
                 ratio);
+        // this reads the steering angle directly.
+        LoggerFactory turnlog = parent.name("Turning");
+        RotaryPositionSensor turningSensor = new ReduxPositionSensor(
+                turnlog,
+                turningEncoderCanId,
+                encoderBusId,
+                turningOffset,
+                encoderDrive);
         RotaryMechanism steer = steerFalcon(
                 parent.name("Turning"),
                 currentLog,
                 steerLimit,
                 turningMotorCanId,
                 busId,
-                turningEncoderChannel,
-                turningOffset,
+                turningSensor,
                 STEERING_RATIO,
                 encoderDrive,
                 neutral,
@@ -191,7 +199,8 @@ public class WCPSwerveModule100 extends SwerveModule100 {
             CANPort busId,
             DriveRatio ratio,
             CanId turningMotorCanId,
-            RoboRioChannel turningEncoderChannel,
+            CanId turningEncoderCanId,
+            CANPort encoderBusId,
             double turningOffset,
             SwerveKinodynamics kinodynamics,
             EncoderDrive encoderDrive,
@@ -204,14 +213,21 @@ public class WCPSwerveModule100 extends SwerveModule100 {
                 driveMotorCanId,
                 busId,
                 ratio);
+        // this reads the steering angle directly.
+        LoggerFactory turnlog = parent.name("Turning");
+        RotaryPositionSensor turningSensor = new ReduxPositionSensor(
+                turnlog,
+                turningEncoderCanId,
+                encoderBusId,
+                turningOffset,
+                encoderDrive);
         RotaryMechanism steer = steerFalcon(
                 parent.name("Turning"),
                 currentLog,
                 steerLimit,
                 turningMotorCanId,
                 busId,
-                turningEncoderChannel,
-                turningOffset,
+                turningSensor,
                 STEERING_RATIO,
                 encoderDrive,
                 neutral,
@@ -281,8 +297,7 @@ public class WCPSwerveModule100 extends SwerveModule100 {
             CurrentLimit limit,
             CanId turningMotorCanId,
             CANPort busId,
-            RoboRioChannel turningEncoderChannel,
-            double turningOffset,
+            RotaryPositionSensor turningSensor,
             double gearRatio,
             EncoderDrive drive,
             NeutralMode100 neutral,
@@ -304,13 +319,6 @@ public class WCPSwerveModule100 extends SwerveModule100 {
                 limit,
                 friction,
                 pid);
-
-        // this reads the steering angle directly.
-        RotaryPositionSensor turningSensor = new AS5048RotaryPositionSensor(
-                parent,
-                turningEncoderChannel,
-                turningOffset,
-                drive);
 
         Talon6Encoder builtInEncoder = turningMotor.encoder();
 
