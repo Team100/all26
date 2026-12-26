@@ -9,6 +9,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.team100.lib.camera.Camera;
 import org.team100.lib.coherence.Takt;
+import org.team100.lib.geometry.s2.Unit3d;
 import org.team100.lib.logging.LoggerFactory;
 import org.team100.lib.logging.TestLoggerFactory;
 import org.team100.lib.logging.primitive.TestPrimitiveLogger;
@@ -16,8 +17,6 @@ import org.team100.lib.state.StateSE2;
 import org.team100.lib.targeting.network.Target;
 import org.team100.lib.targeting.simulation.SimulatedTargetWriter;
 import org.team100.lib.testing.Timeless;
-
-import org.wpilib.math.geometry.Rotation3d;
 import org.wpilib.math.geometry.Translation2d;
 import org.wpilib.networktables.NetworkTableInstance;
 import org.wpilib.networktables.StructArrayPublisher;
@@ -47,7 +46,7 @@ public class TargetsTest implements Timeless {
         // client instance
         NetworkTableInstance inst = NetworkTableInstance.create();
         inst.setServer("localhost");
-        inst.startClient("tag_finder24");
+        inst.startClient("TargetsTest");
 
         // wait for the NT thread
         Thread.sleep(200);
@@ -62,7 +61,8 @@ public class TargetsTest implements Timeless {
         long time = (long) (timestampS * 1000000.0);
 
         // tilt down 45
-        pub.set(new Target[] { new Target(time, new Rotation3d(0, Math.PI / 4, 0)) });
+        Unit3d bearing = new Unit3d(0, 1, 1);
+        pub.set(new Target[] { new Target(time, bearing, 1) });
 
         // wait for NT rate-limiting
         Thread.sleep(200);
@@ -89,10 +89,9 @@ public class TargetsTest implements Timeless {
         Targets reader = new Targets(logger, logger, 100, (x) -> p);
         Thread.sleep(200);
         SimulatedTargetWriter writer = new SimulatedTargetWriter(
-                logger,
                 List.of(Camera.TEST4),
                 x -> p,
-                new Translation2d[] { new Translation2d(1, 0) });
+                () -> new Translation2d[] { new Translation2d(1, 0) });
 
         // wait for NT rate-limiting
         Thread.sleep(100);
@@ -128,10 +127,9 @@ public class TargetsTest implements Timeless {
         Targets reader = new Targets(logger, logger, 100, (x) -> p);
         Thread.sleep(100);
         SimulatedTargetWriter writer = new SimulatedTargetWriter(
-                logger,
                 List.of(Camera.TEST4, Camera.TEST5),
                 x -> p,
-                new Translation2d[] { new Translation2d(1, 0) });
+                () -> new Translation2d[] { new Translation2d(1, 0) });
 
         // wait for NT rate-limiting
         Thread.sleep(100);
@@ -170,10 +168,9 @@ public class TargetsTest implements Timeless {
         Targets reader = new Targets(logger, logger, 100, x -> p);
         Thread.sleep(100);
         SimulatedTargetWriter writer = new SimulatedTargetWriter(
-                logger,
                 List.of(Camera.TEST4),
                 x -> p,
-                new Translation2d[] {
+                () -> new Translation2d[] {
                         new Translation2d(1, 0),
                         new Translation2d(2, 0) });
 
@@ -213,10 +210,9 @@ public class TargetsTest implements Timeless {
         Targets reader = new Targets(logger, logger, 100, (x) -> p);
         Thread.sleep(50);
         SimulatedTargetWriter writer = new SimulatedTargetWriter(
-                logger,
                 List.of(Camera.TEST4, Camera.TEST5),
                 x -> p,
-                new Translation2d[] {
+                () -> new Translation2d[] {
                         new Translation2d(1, 0),
                         new Translation2d(2, 0) });
 

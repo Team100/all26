@@ -72,6 +72,7 @@ class Identity(Enum):
     SIM0 = "sim0"
     """For testing."""
     UNKNOWN = "unknown"
+    """For testing."""
     DESKTOP = "desktop"
     """For running on desktop (not pi)"""
 
@@ -85,7 +86,7 @@ class Identity(Enum):
     def get() -> "Identity":
         """Returns UNKNOWN if serial is not recognized, and in tests."""
         serial = _serial
-        print(f"[{datetime.now()}] " + "*** Coprocessor serial:", serial)
+        print(f"[{datetime.now()}] *** Coprocessor serial:", serial)
         identity: Identity = Identity(serial)
-        print(f"[{datetime.now()}] " + "*** Coprocessor identity:", identity)
+        print(f"[{datetime.now()}] *** Coprocessor identity:", identity)
         return identity

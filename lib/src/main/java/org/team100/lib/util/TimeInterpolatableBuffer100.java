@@ -1,5 +1,6 @@
 package org.team100.lib.util;
 
+import java.util.Collection;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.NavigableMap;
@@ -38,7 +39,7 @@ public class TimeInterpolatableBuffer100<T extends Interpolatable<T>> {
 
     /** For the read-only copy. */
     public TimeInterpolatableBuffer100(
-            Set<Map.Entry<Double, T>> entries,
+            Collection<Map.Entry<Double, T>> entries,
             double historyS) {
         m_pastSnapshots = new TreeMap<>();
         for (Map.Entry<Double, T> e : entries) {
@@ -143,8 +144,8 @@ public class TimeInterpolatableBuffer100<T extends Interpolatable<T>> {
     }
 
     /** Return entry for key strictly greater than t */
-    public Entry<Double, T> ceilingEntry(double t) {
-        return m_pastSnapshots.ceilingEntry(t);
+    public Entry<Double, T> higherEntry(double t) {
+        return m_pastSnapshots.higherEntry(t);
     }
 
     public int size() {
@@ -154,6 +155,10 @@ public class TimeInterpolatableBuffer100<T extends Interpolatable<T>> {
     /** Key of the most-recent snapshot. */
     public double lastKey() {
         return m_pastSnapshots.lastKey();
+    }
+
+    public Entry<Double, T> lastEntry() {
+        return m_pastSnapshots.lastEntry();
     }
 
     public Set<Map.Entry<Double, T>> entrySet() {

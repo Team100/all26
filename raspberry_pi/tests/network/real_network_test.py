@@ -2,11 +2,11 @@ import unittest
 from threading import Event
 
 import ntcore
-from wpimath.geometry import Transform3d
 
 from app.config.identity import Identity
+from app.network.blip import Blip
+from app.network.fix import Fix
 from app.network.real_network import RealNetwork
-from app.network.structs import BlipWithCorners
 
 
 class RealNetworkTest(unittest.TestCase):
@@ -22,20 +22,26 @@ class RealNetworkTest(unittest.TestCase):
         self.assertEqual(1.0, sub.get())
         done.set()
 
-    def test_send_blips_with_corners(self) -> None:
+    def test_send_blip(self) -> None:
         inst = ntcore.NetworkTableInstance.getDefault()
         inst.startServer()
-        sub = inst.getStructArrayTopic(
-            "vision/unknown/blips_with_corners", BlipWithCorners
-        ).subscribe([])
+        sub = inst.getStructArrayTopic("vision/unknown/blips", Blip).subscribe([])
 
         done = Event()
         network = RealNetwork(Identity.UNKNOWN, done)
-        sender = network.get_blip_with_corners_sender()
+        sender = network.get_blip_sender()
         sender.send(
-            [BlipWithCorners.make(0, 0, (0, 0, 1, 1, 2, 2, 3, 3), Transform3d())]
+            [
+                Blip(
+                    0,
+                    Fix(0, 0, 0, 0, 0, 0, 0),
+                    Fix(0, 1, 1, 0, 0, 0, 0),
+                    Fix(0, 2, 2, 0, 0, 0, 0),
+                    Fix(0, 3, 3, 0, 0, 0, 0),
+                )
+            ]
         )
-        blips = sub.get()
+        blips: list[Blip] = sub.get()
         self.assertEqual(1, len(blips))
-        self.assertEqual(1.0, blips[0].x1)
+        self.assertEqual(1.0, blips[0].fix1.x)
         done.set()

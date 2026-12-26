@@ -16,6 +16,7 @@ import org.team100.lib.controller.se2.ControllerSE2;
 import org.team100.lib.geometry.se2.DirectionSE2;
 import org.team100.lib.geometry.se2_universal_cover.WindingPose2d;
 import org.team100.lib.geometry.se2_universal_cover.WindingWaypointSE2;
+import org.team100.lib.localization.map.FieldSymmetry;
 import org.team100.lib.logging.LoggerFactory;
 import org.team100.lib.path.se2.PathSE2Factory;
 import org.team100.lib.subsystems.se2.commands.DriveWithTrajectoryFunction;
@@ -32,16 +33,20 @@ import org.wpilib.math.geometry.Pose2d;
 
 public class HStartIntakeOutake implements AnnotatedCommand {
     private final LoggerFactory log;
+    private final FieldSymmetry symmetry;
+
     private final Machinery machinery;
     private final TrajectorySE2Planner planner;
     private final Command command;
 
     public HStartIntakeOutake(
             LoggerFactory parent,
+            FieldSymmetry symmetry,
             SwerveKinodynamics kinodynamics,
             ControllerSE2 controller,
             Machinery machinery) {
         log = parent.name(name());
+        this.symmetry = symmetry;
         this.machinery = machinery;
 
         double bumpV = 2; // cartesian velocity over the bump
@@ -76,7 +81,8 @@ public class HStartIntakeOutake implements AnnotatedCommand {
                                         .andThen(machinery.m_intake.intake())).withTimeout(3),
 
                                 Commands.waitUntil(() -> FieldConstants2026
-                                        .isInAllianceZone(machinery.m_drive.getState().translation())),
+                                        .isInAllianceZone(symmetry.alliance(),
+                                                machinery.m_drive.getState().translation())),
                                 parallel(
                                         machinery.m_intake.stop(),
                                         machinery.m_intakeExtend.AgitationPosition(),
@@ -87,7 +93,7 @@ public class HStartIntakeOutake implements AnnotatedCommand {
 
     @Override
     public Pose2d start() {
-        return StartingPositions.CENTER_BACK.pose2d();
+        return symmetry.image(StartingPositions.CENTER_BACK.pose2d());
     }
 
     @Override
@@ -124,22 +130,26 @@ public class HStartIntakeOutake implements AnnotatedCommand {
                 new WindingWaypointSE2(new WindingPose2d(3.1, 6.3, Math.toRadians(270)), new DirectionSE2(-1, -1, 0),
                         1),
 
-                new WindingWaypointSE2(new WindingPose2d(startingPose), new DirectionSE2(1, -0.3, 0), 1)
+                new WindingWaypointSE2(StartingPositions.CENTER_BACK, new DirectionSE2(1, -0.3, 0), 1)
 
         //
         );
-        return planner.restToRest(waypoints);
+
+        return planner.restToRest(symmetry.imageExclusive(waypoints));
     }
 
     /** Runs the commands according to the condition, interrupting to transition. */
+    @SuppressWarnings("unused")
     private Command toggle(BooleanSupplier condition, Command whenTrue, Command whenFalse) {
         return repeatingSequence(whenFalse.until(condition), whenTrue.onlyWhile(condition));
     }
 
+    @SuppressWarnings("unused")
     private boolean intakeExtended() {
         return machinery.m_intakeExtend.isOut();
     }
 
+    @SuppressWarnings("unused")
     private boolean inNeutralZone() {
         return FieldConstants2026.isInNeutralZone(machinery.m_drive.getState().translation());
     }

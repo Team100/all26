@@ -23,6 +23,8 @@ public enum Experiment {
      * Useful for testing and calibration.
      */
     IgnoreVision("Ignore camera input"),
+    /** use a very soft noise model for vision input */
+    HighVisionNoise("High vision noise"),
     /**
      * Skip velocity feedforward in steering.
      * 
@@ -58,13 +60,6 @@ public enum Experiment {
      */
     IgnoreOdometry("Ignore odometry input"),
     /**
-     * Show seen tags.
-     * 
-     * Listens for camera input and paints the tags on the field. This is
-     * expensive to do, so it should be kept off for comp.
-     */
-    ShowTags("Show seen tags"),
-    /**
      * Use motor feedforward alone.
      * 
      * We almost always use outboard closed-loop control of position or
@@ -99,7 +94,7 @@ public enum Experiment {
      * Impute velocity.
      * 
      * Use consecutive poses in the history to impute a velocity estimate,
-     * instead of using the historical velocity directly.  This is to
+     * instead of using the historical velocity directly. This is to
      * explore the use of imputed velocity with GTSAM.
      */
     ImputeVelocity("Impute velocity"),
@@ -108,7 +103,21 @@ public enum Experiment {
      * 
      * Don't play music.
      */
-    Quiet("Quiet");
+    Quiet("Quiet"),
+    /**
+     * Publish simulated calibration targets orbiting the robot pose.
+     */
+    OrbitCalibration("Orbit Calibration"),
+    /**
+     * Publish *only* a single simulated tag, with an arbtrary pose.
+     */
+    SimulateHandheldTag("Simulate Handheld Tag"),
+    /**
+     * Compute target range using the camera provided range metric,
+     * which is actually the subtended target angle. Otherwise,
+     * we compute target range assuming the targets all lie on the floor.
+     */
+    UseTargetRange("Use Target Range");
 
     /** Show this at startup */
     public final String description;

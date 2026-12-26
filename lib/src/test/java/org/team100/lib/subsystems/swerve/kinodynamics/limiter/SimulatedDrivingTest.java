@@ -8,12 +8,12 @@ import org.junit.jupiter.api.Test;
 import org.team100.lib.coherence.Takt;
 import org.team100.lib.geometry.GeometryUtil;
 import org.team100.lib.geometry.se2.VelocitySE2;
-import org.team100.lib.localization.fused.AprilTagCornerReader;
+import org.team100.lib.localization.fused.BlipReader;
 import org.team100.lib.localization.fused.FusedEstimator;
 import org.team100.lib.localization.fused.NudgingVisionEstimator;
 import org.team100.lib.localization.fused.OdometryEstimator;
 import org.team100.lib.localization.fused.UpdatedEstimate;
-import org.team100.lib.localization.map.AprilTagFieldLayoutWithCorrectOrientation;
+import org.team100.lib.localization.map.FieldTagMap;
 import org.team100.lib.logging.LoggerFactory;
 import org.team100.lib.logging.TestLoggerFactory;
 import org.team100.lib.logging.primitive.TestPrimitiveLogger;
@@ -31,7 +31,6 @@ import org.team100.lib.subsystems.swerve.module.state.SwerveModulePosition100;
 import org.team100.lib.subsystems.swerve.module.state.SwerveModulePositions;
 import org.team100.lib.subsystems.swerve.module.state.SwerveModuleStates;
 import org.team100.lib.testing.Timeless;
-import org.wpilib.driverstation.MatchState;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.geometry.Twist2d;
@@ -55,9 +54,8 @@ public class SimulatedDrivingTest implements Timeless {
         gyro = new SimulatedGyro(logger, swerveKinodynamics, collection, 0);
         swerveLocal = new SwerveLocal(logger, swerveKinodynamics, collection);
 
-        AprilTagFieldLayoutWithCorrectOrientation layout = new AprilTagFieldLayoutWithCorrectOrientation();
-        AprilTagCornerReader tagReader = new AprilTagCornerReader(
-                logger, layout, MatchState::getAlliance);
+        FieldTagMap layout = new FieldTagMap();
+        BlipReader tagReader = new BlipReader(logger, layout);
         OdometryEstimator odometryEstimate = new OdometryEstimator(
                 logger,
                 swerveKinodynamics,
@@ -68,6 +66,7 @@ public class SimulatedDrivingTest implements Timeless {
         NudgingVisionEstimator visionEstimate = new NudgingVisionEstimator(logger);
 
         FusedEstimator estimate = new FusedEstimator(
+                logger,
                 Takt.get(),
                 gyro::getYawNWU,
                 swerveLocal::positions,

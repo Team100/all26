@@ -1,9 +1,13 @@
 package org.team100.frc2026;
 
+import java.nio.file.Paths;
+
 import org.team100.frc2026.auton.Autons;
 import org.team100.frc2026.robot.Binder;
 import org.team100.frc2026.robot.Machinery;
 import org.team100.frc2026.robot.Prewarmer;
+import org.team100.lib.camera.CameraCalibrator;
+import org.team100.lib.camera.OffsetCalibrator;
 import org.team100.lib.coherence.Cache;
 import org.team100.lib.coherence.Takt;
 import org.team100.lib.config.AnnotatedCommand;
@@ -24,10 +28,18 @@ import org.wpilib.command2.Commands;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.networktables.NetworkTableInstance;
 
+import gtsam.Point2;
+
 /**
  * This is the main robot class, which wires up events from TimedRobot100.
  */
 public class Robot extends TimedRobot100 {
+    static {
+        // To help find the GTSAM lib.
+        String cwd = Paths.get("").toAbsolutePath().toString();
+        System.out.println("CWD: " + cwd);
+        System.out.flush();
+    }
     private final RobotLog m_robotLog;
     private final Sync m_sync;
     private final Machinery m_machinery;
@@ -35,10 +47,21 @@ public class Robot extends TimedRobot100 {
     private final Autons m_autons;
     private final Binder m_binder;
     private final Command m_play;
+    private final OffsetCalibrator offsetCalibrator;
+    private final CameraCalibrator cameraCalibrator;
+    // private Optional<Alliance> m_alliance;
+
+    // figuring out the field logging again
+    // Field2d f = new Field2d();
+    // FieldObject2d asdf = f.getObject("asdf");
 
     public Robot() {
         Startup.start();
         CTREStartup.start();
+
+        Point2 p = new Point2(4, 5);
+        System.out.printf("GTSAM p %f %f\n", p.x(), p.y());
+
         System.out.printf("Robot class: %s\n",
                 this.getClass().getName());
         LoggerFactory log = Logging.root();
@@ -48,12 +71,35 @@ public class Robot extends TimedRobot100 {
         m_machinery = new Machinery(log, fieldLogger, m_robotLog.totalCurrentLog());
         m_binder = new Binder(log, m_machinery);
         m_autons = new Autons(log, m_machinery);
-        m_autoViz = new AutonVisualization(fieldLogger);
-        m_autons.onChange(m_autoViz::show);
+        m_autoViz = new AutonVisualization(fieldLogger, m_autons::getAnnotated);
+        // m_autons.onChange(m_autoViz::show);
+
+        // Update the auton viz if the alliance state changes (e.g. in sim)
+        // addPeriodic(this::allianceChangeAutonViz, 1);
+
+        // Play music
         m_play = Commands.repeatingSequence(m_machinery.play());
+
+        // Periodically check to see if we should run the offset calibrator.
+        offsetCalibrator = new OffsetCalibrator(log);
+        addPeriodic(offsetCalibrator::execute, 1);
+
+        // Periodically check to see if we should run the camera calibrator.
+        cameraCalibrator = new CameraCalibrator(log);
+        addPeriodic(cameraCalibrator::execute, 1);
+
+        // Try to get Java to load all the classes.
         Prewarmer.init(m_machinery);
         System.out.printf("Total Logger Keys: %d\n", Logging.keyCount());
     }
+
+    // private void allianceChangeAutonViz() {
+    // Optional<Alliance> alliance = MatchState.getAlliance();
+    // if (m_alliance == null || !alliance.equals(m_alliance)) {
+    // m_alliance = alliance;
+    // m_autoViz.show();
+    // }
+    // }
 
     /** Called in the main loop. */
     @Override
@@ -80,7 +126,7 @@ public class Robot extends TimedRobot100 {
         // System.out.printf(" Left Trigger %f\n", m_binder.m_driver.LeftTriggerAxis());
     }
 
-    ///////////////////////////////////////////////////////
+    //////////////////////////////////////////////
     //
     // INITIALIZERS, DO NOT CHANGE THESE
     //
@@ -105,7 +151,7 @@ public class Robot extends TimedRobot100 {
     public void teleopInit() {
         CommandScheduler.getInstance().cancelAll();
         // don't show the auton in teleop
-        m_autoViz.clear();
+        m_autoViz.hide();
     }
 
     // TODO: revive test mode for 2027
@@ -122,9 +168,11 @@ public class Robot extends TimedRobot100 {
         m_machinery.close();
         m_autons.close();
         m_binder.close();
+        offsetCalibrator.close();
+        cameraCalibrator.close();
     }
 
-    ///////////////////////////////////////////////////////
+    //////////////////////////////////////////////
     //
     // EXIT: CLEAN UP
     //
@@ -134,7 +182,7 @@ public class Robot extends TimedRobot100 {
         CommandScheduler.getInstance().cancelAll();
     }
 
-    ////////////////////////////////////////////////////////
+    ///////////////////////////////////////////////
     //
     // LEAVE ALL THESE EMPTY
     //
@@ -146,7 +194,7 @@ public class Robot extends TimedRobot100 {
     @Override
     public void disabledInit() {
         // show the auton again when disabling.
-        m_autoViz.show(m_autons.getAnnotated());
+        m_autoViz.show();
         // play music
         CommandScheduler.getInstance().schedule(m_play);
     }

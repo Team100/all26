@@ -11,6 +11,7 @@ import org.team100.lib.logging.LoggerFactory.Rotation2dLogger;
 import org.wpilib.hardware.imu.OnboardIMU;
 import org.wpilib.hardware.imu.OnboardIMU.MountOrientation;
 import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.geometry.Rotation3d;
 
 public class SystemcoreGyro implements Gyro {
     /**
@@ -121,5 +122,10 @@ public class SystemcoreGyro implements Gyro {
 
     private Rotation2d roll() {
         return new Rotation2d(m_imu.getAngleX());
+    }
+
+    @Override
+    public Rotation3d getRotation3d() {
+        return m_imu.getRotation3d();
     }
 }

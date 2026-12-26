@@ -2,20 +2,21 @@
   "Display": {"window": {"visible": false}},
   "FMS": {"window": {"visible": false}},
   "Joysticks": {"window": {"visible": false}},
+  "System Joysticks": {"window": {"visible": false}},
   "keyboardJoysticks": [{
     "axisConfig": [{
       "decKey": 562,
       "incKey": 550
     }, {}, {
+      "decKey": 546,
+      "incKey": 549
+    }, {
       "decKey": 568,
       "incKey": 564
-    }, {
-      "decKey": 549,
-      "incKey": 546
     }],
     "axisCount": 4,
-    "buttonCount": 8,
-    "buttonKeys": [571, 569, 548, 567, 547, 559, 558, 597],
+    "buttonCount": 10,
+    "buttonKeys": [571, 569, 548, 567, 547, 559, 558, 597, 599, 600],
     "povConfig": [{
       "keyDown": 614,
       "keyDownLeft": 613,
@@ -37,7 +38,7 @@
     }],
     "axisCount": 2,
     "buttonCount": 4,
-    "buttonKeys": [-1, -1, 599, 600],
+    "buttonKeys": [-1, -1, -1, -1],
     "povCount": 0
   }, {
     "axisConfig": [{

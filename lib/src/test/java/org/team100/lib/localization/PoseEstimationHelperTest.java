@@ -2,349 +2,66 @@ package org.team100.lib.localization;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import java.io.IOException;
-import java.nio.file.Path;
-
 import org.junit.jupiter.api.Test;
-import org.team100.lib.localization.map.AprilTagFieldLayoutWithCorrectOrientation;
-import org.team100.lib.localization.network.Blip;
-import org.wpilib.driverstation.Alliance;
-import org.wpilib.fields.Field;
-import org.wpilib.fields.Field.OriginPosition;
+import org.team100.lib.camera.Offset;
+import org.team100.lib.testing.TestUtil;
 import org.wpilib.math.geometry.Pose3d;
 import org.wpilib.math.geometry.Rotation3d;
 import org.wpilib.math.geometry.Transform3d;
 import org.wpilib.math.geometry.Translation3d;
-import org.wpilib.system.Filesystem;
-
 
 class PoseEstimationHelperTest {
     private static final boolean DEBUG = false;
     private static final double DELTA = 0.01;
 
     @Test
+    void testTransform() {
+        Pose3d a = new Pose3d(0, 0, 0, new Rotation3d(0, 0, Math.PI));
+        Pose3d b = new Pose3d(0, 0, 0, new Rotation3d(0, 0, Math.PI));
+        Transform3d aToB = new Transform3d(a, b);
+        if (DEBUG) {
+            System.out.println(aToB.getTranslation());
+            System.out.println(aToB.getRotation().toMatrix());
+        }
+        TestUtil.verify(new Transform3d(), aToB);
+    }
+
+    @Test
     void testGetRobotPoseInFieldCoords2() {
         // trivial example: if camera offset happens to match the camera global pose
         // then of course the robot global pose is the origin.
-        Transform3d cameraInRobot = new Transform3d(
-                new Translation3d(1, 1, 1),
-                new Rotation3d(0, 0, 0));
-        Pose3d tagInField = new Pose3d(2, 1, 1, new Rotation3d(0, 0, 0));
-        Transform3d tagInCamera = new Transform3d(new Translation3d(1, 0, 0), new Rotation3d());
-        Pose3d cameraInField = PoseEstimationHelper.cameraInField(tagInField, tagInCamera);
-        Pose3d robotInField = PoseEstimationHelper.robotInField(
-                cameraInField,
-                cameraInRobot);
-
-        assertEquals(0, robotInField.getX(), DELTA);
-        assertEquals(0, robotInField.getY(), DELTA);
-        assertEquals(0, robotInField.getZ(), DELTA);
-        assertEquals(0, robotInField.getRotation().getX(), DELTA);
-        assertEquals(0, robotInField.getRotation().getY(), DELTA);
-        assertEquals(0, robotInField.getRotation().getZ(), DELTA);
+        Transform3d robotToCamera = new Transform3d(
+                new Translation3d(1, 1, 1), Offset.FIXR);
+        // tag facing back at the camera
+        Pose3d tagInField = new Pose3d(2, 1, 1, new Rotation3d(0, 0, Math.PI));
+        // tag on (z) bore, 1m away, facing the camera.
+        Transform3d tagInCamera = new Transform3d(new Translation3d(0, 0, 1), Offset.TAG);
+        // since the tag is on the bore, the camera is 1m away in x
+        Pose3d fieldToCamera = PoseEstimationHelper.cameraInField(tagInField, tagInCamera);
+        if (DEBUG) {
+            System.out.println(fieldToCamera.getTranslation());
+            System.out.println(fieldToCamera.getRotation().toMatrix());
+        } // camera location with z pointing at world +x
+        TestUtil.verify(new Pose3d(1, 1, 1, Rotation3d.ZERO).transformBy(Offset.FIX), fieldToCamera);
+        Transform3d cameraToRobot = robotToCamera.inverse();
+        if (DEBUG) {
+            System.out.println(cameraToRobot);
+        }
+        Pose3d robotInField = PoseEstimationHelper.robotInField(fieldToCamera, robotToCamera);
+        TestUtil.verify(new Pose3d(), robotInField);
     }
 
     @Test
     void testGetRobotPoseInFieldCoords3() {
         Transform3d cameraInRobot = new Transform3d(
-                new Translation3d(1, 1, 1),
-                new Rotation3d(0, 0, 0));
-        Pose3d tagInField = new Pose3d(2, 1, 1, new Rotation3d(0, 0, 0));
-        Translation3d tagTranslationInCamera = new Translation3d(1, 0, 0);
-        Rotation3d tagRotationInCamera = new Rotation3d(0, 0, 0);
-        Transform3d tagInCamera = new Transform3d(
-                tagTranslationInCamera,
-                tagRotationInCamera);
+                new Translation3d(1, 1, 1), Offset.FIXR);
+        Pose3d tagInField = new Pose3d(2, 1, 1, new Rotation3d(0, 0, Math.PI));
+        Transform3d tagInCamera = new Transform3d(new Translation3d(0, 0, 1), Offset.TAG);
         Pose3d cameraInField = PoseEstimationHelper.cameraInField(tagInField, tagInCamera);
         Pose3d robotInField = PoseEstimationHelper.robotInField(cameraInField, cameraInRobot);
-        assertEquals(0, robotInField.getX(), DELTA);
-        assertEquals(0, robotInField.getY(), DELTA);
-        assertEquals(0, robotInField.getZ(), DELTA);
-        assertEquals(0, robotInField.getRotation().getX(), DELTA);
-        assertEquals(0, robotInField.getRotation().getY(), DELTA);
-        assertEquals(0, robotInField.getRotation().getZ(), DELTA);
+        TestUtil.verify(new Pose3d(), robotInField);
     }
 
-    @Test
-    void testGetRobotPoseInFieldCoords4() {
-        Transform3d cameraInRobot = new Transform3d(
-                new Translation3d(1, 1, 1),
-                new Rotation3d(0, 0, 0));
-        Pose3d tagInField = new Pose3d(2, 1, 1, new Rotation3d(0, 0, 0));
-
-        Rotation3d cameraRotationInFieldCoords = new Rotation3d();
-
-        // one meter range (Z forward)
-        // pure tilt note we don't actually use this
-
-        Blip blip = new Blip(0, 7,
-                new Transform3d(
-                        new Translation3d(0, 0, 1),
-                        new Rotation3d(0, 0, 0)));
-
-        Translation3d tagTranslationInCamera = blip.blipToTransform().getTranslation();
-        Rotation3d tagRotationInCamera = PoseEstimationHelper.tagRotationInCamera(
-                tagInField.getRotation(),
-                cameraRotationInFieldCoords);
-        Transform3d tagInCamera = new Transform3d(tagTranslationInCamera, tagRotationInCamera);
-        Pose3d cameraInField = PoseEstimationHelper.cameraInField(tagInField, tagInCamera);
-
-        Pose3d robotInField = PoseEstimationHelper.robotInField(
-                cameraInField,
-                cameraInRobot);
-        assertEquals(0, robotInField.getX(), DELTA);
-        assertEquals(0, robotInField.getY(), DELTA);
-        assertEquals(0, robotInField.getZ(), DELTA);
-        assertEquals(0, robotInField.getRotation().getX(), DELTA);
-        assertEquals(0, robotInField.getRotation().getY(), DELTA);
-        assertEquals(0, robotInField.getRotation().getZ(), DELTA);
-    }
-
-    @Test
-    void testGetRobotPoseInFieldCoordsUsingCameraRotation24() {
-        Transform3d cameraInRobot = new Transform3d(
-                new Translation3d(1, 1, 1),
-                new Rotation3d(0, 0, 0));
-        Pose3d tagInField = new Pose3d(2, 1, 1, new Rotation3d(0, 0, 0));
-
-        // one meter range (Z forward)
-        // identity rotation
-        Blip blip = new Blip(0, 5,
-                new Transform3d(
-                        new Translation3d(0, 0, 1),
-                        new Rotation3d(0, 0, 0)));
-
-        Transform3d tagInCamera = blip.blipToTransform();
-
-        Pose3d robotInField = PoseEstimationHelper.robotInField(
-                cameraInRobot,
-                tagInField,
-                tagInCamera);
-
-        assertEquals(0, robotInField.getX(), DELTA);
-        assertEquals(0, robotInField.getY(), DELTA);
-        assertEquals(0, robotInField.getZ(), DELTA);
-        assertEquals(0, robotInField.getRotation().getX(), DELTA);
-        assertEquals(0, robotInField.getRotation().getY(), DELTA);
-        assertEquals(0, robotInField.getRotation().getZ(), DELTA);
-    }
-
-    @Test
-    void testGetRobotPoseInFieldCoords524() {
-        Transform3d cameraInRobot = new Transform3d(
-                new Translation3d(1, 1, 1),
-                new Rotation3d(0, 0, 0));
-        Pose3d tagInField = new Pose3d(2, 1, 1, new Rotation3d(0, 0, 0));
-
-        // identity rotation
-        // one meter range (Z forward)
-        Blip blip = new Blip(0, 5,
-                new Transform3d(
-                        new Translation3d(0, 0, 1),
-                        new Rotation3d(0, 0, 0)));
-
-        Transform3d tagInCamera = blip.blipToTransform();
-
-        Pose3d robotPoseInField = PoseEstimationHelper.robotInField(
-                cameraInRobot,
-                tagInField,
-                tagInCamera);
-
-        assertEquals(0, robotPoseInField.getX(), DELTA);
-        assertEquals(0, robotPoseInField.getY(), DELTA);
-        assertEquals(0, robotPoseInField.getZ(), DELTA);
-        assertEquals(0, robotPoseInField.getRotation().getX(), DELTA);
-        assertEquals(0, robotPoseInField.getRotation().getY(), DELTA);
-        assertEquals(0, robotPoseInField.getRotation().getZ(), DELTA);
-    }
-
-    /**
-     * Is handling the camera input a performance issue?
-     * 
-     * On my desktop (i5-9400F at 2.9 Ghz), this test pegs one cpu core,
-     * and takes about 270 ns per call. The roboRio 2.0 goes at 866 Mhz
-     * so maybe 1/4 the speed, so this will take around 1 microsecond per call.
-     * the total cycle budget is 20000 microseconds, though it would be good to
-     * take much less than that; say 5000 microseconds. with a few cameras,
-     * the total load would be, say, 0.1 percent of the budget.
-     * 
-     * So, not an issue.
-     */
-    @SuppressWarnings("unused")
-    // There's no need to run this all the time
-    // @Test
-    void posePerformance() {
-        Transform3d cameraInRobot = new Transform3d(
-                new Translation3d(1, 1, 1),
-                new Rotation3d(0, 0, 0));
-        Pose3d tagInField = new Pose3d(2, 1, 1, new Rotation3d(0, 0, 0));
-
-        // identity rotation
-        // one meter range (Z forward)
-        Blip blip = new Blip(0, 5,
-                new Transform3d(
-                        new Translation3d(0, 0, 1),
-                        new Rotation3d(0, 0, 0)));
-
-        Rotation3d robotRotationInFieldCoordsFromGyro = new Rotation3d();
-
-        final int iterations = 10000000;
-        long startTime = System.currentTimeMillis();
-        for (int i = 0; i < iterations; ++i) {
-            Transform3d tagInCamera = blip.blipToTransform();
-        }
-        long finishTime = System.currentTimeMillis();
-        if (DEBUG) {
-            System.out.printf("ET (s): %6.3f\n", ((double) finishTime - startTime) / 1000);
-            System.out.printf("ET/call (ns): %6.3f\n ", 1000000 * ((double) finishTime - startTime) / iterations);
-        }
-    }
-
-    @Test
-    void testCameraRotationInFieldCoords() {
-        Transform3d cameraInRobot = new Transform3d(
-                new Translation3d(0.5, 0, 0.5), // front camera
-                new Rotation3d(0, -Math.PI / 4, Math.PI / 4)); // pi/4 tilt up, pi/4 yaw left
-        // robot rotation should only ever be yaw
-        Rotation3d robotRotationInFieldCoordsFromGyro = new Rotation3d(0, 0, Math.PI / 2);
-        Rotation3d cameraRotationInField = PoseEstimationHelper.cameraRotationInField(
-                cameraInRobot,
-                robotRotationInFieldCoordsFromGyro);
-        assertEquals(0, cameraRotationInField.getX(), DELTA); // still no roll
-        assertEquals(-Math.PI / 4, cameraRotationInField.getY(), DELTA); // same tilt
-        assertEquals(3 * Math.PI / 4, cameraRotationInField.getZ(), DELTA);
-    }
-
-    @Test
-    void testBlipToTransform() {
-        { // identity
-            Blip blip = new Blip(0, 5,
-                    new Transform3d(
-                            new Translation3d(),
-                            new Rotation3d()));
-            Transform3d transform3d = blip.blipToTransform();
-            assertEquals(0, transform3d.getX(), DELTA);
-            assertEquals(0, transform3d.getY(), DELTA);
-            assertEquals(0, transform3d.getZ(), DELTA);
-            assertEquals(0, transform3d.getRotation().getX(), DELTA);
-            assertEquals(0, transform3d.getRotation().getY(), DELTA);
-            assertEquals(0, transform3d.getRotation().getZ(), DELTA);
-        }
-        {
-            Blip blip = new Blip(0, 5,
-                    new Transform3d(
-                            new Translation3d(-2, -1, 3),
-                            new Rotation3d(Math.PI / 4, 0, 0)));
-            Transform3d transform3d = blip.blipToTransform();
-            assertEquals(3, transform3d.getX(), DELTA);
-            assertEquals(2, transform3d.getY(), DELTA);
-            assertEquals(1, transform3d.getZ(), DELTA);
-            assertEquals(0, transform3d.getRotation().getX(), DELTA);
-            assertEquals(-Math.PI / 4, transform3d.getRotation().getY(), DELTA);
-            assertEquals(0, transform3d.getRotation().getZ(), DELTA);
-        }
-    }
-
-    @Test
-    void testBlipToTranslation() {
-        // Blip is "z-forward", one meter up, two meters left, three meters ahead
-        // rotation doesn't matter
-        Blip blip = new Blip(0, 5,
-                new Transform3d(
-                        new Translation3d(-2, -1, 3),
-                        new Rotation3d()));
-
-        Translation3d nwuTranslation = blip.blipToTransform().getTranslation();
-
-        // NWU values now
-        assertEquals(3, nwuTranslation.getX(), DELTA);
-        assertEquals(2, nwuTranslation.getY(), DELTA);
-        assertEquals(1, nwuTranslation.getZ(), DELTA);
-    }
-
-    @Test
-    void testBlipToRotation() {
-        { // identity rotation
-            Blip blip = new Blip(0, 5,
-                    new Transform3d(
-                            new Translation3d(-2, -1, 3),
-                            new Rotation3d()));
-
-            Rotation3d nwuRotation = blip.blipToTransform().getRotation();
-            assertEquals(0, nwuRotation.getX(), DELTA);
-            assertEquals(0, nwuRotation.getY(), DELTA);
-            assertEquals(0, nwuRotation.getZ(), DELTA);
-        }
-        {
-            // one meter range (Z forward)
-            // tilt up in camera frame = +x rot
-            Blip blip = new Blip(0, 5,
-                    new Transform3d(
-                            new Translation3d(0, Math.sqrt(2) / 2, Math.sqrt(2) / 2),
-                            new Rotation3d(Math.PI / 4, 0, 0)));
-
-            Rotation3d nwuRotation = blip.blipToTransform().getRotation();
-            // tilt up in NWU is -y
-            assertEquals(0, nwuRotation.getX(), DELTA);
-            assertEquals(-Math.PI / 4, nwuRotation.getY(), DELTA);
-            assertEquals(0, nwuRotation.getZ(), DELTA);
-        }
-        {
-            // one meter range (Z forward)
-            // pan right in camera frame = +y rot
-            Blip blip = new Blip(0, 5,
-                    new Transform3d(
-                            new Translation3d(0, Math.sqrt(2) / 2, Math.sqrt(2) / 2),
-                            new Rotation3d(0, Math.PI / 4, 0)));
-
-            Rotation3d nwuRotation = blip.blipToTransform().getRotation();
-            // pan right in NWU is -z
-            assertEquals(0, nwuRotation.getX(), DELTA);
-            assertEquals(0, nwuRotation.getY(), DELTA);
-            assertEquals(-Math.PI / 4, nwuRotation.getZ(), DELTA);
-        }
-    }
-
-    /**
-     * We don't trust the camera's estimate of tag rotation. Instead, since we know
-     * the pose of the tag, and we know the rotation of the camera (from the
-     * gyro/compass and the camera offset), we calculate what the tag rotation
-     * *should* be.
-     */
-    @Test
-    void testtagRotationInRobotCoordsFromGyro() {
-        {
-            Rotation3d tagRotationInField = new Rotation3d(0, 0, 0); // on the far wall
-            Rotation3d cameraRotationInField = new Rotation3d(0, 0, Math.PI / 4); // 45 degrees left
-            Rotation3d tagRotationInCamera = PoseEstimationHelper.tagRotationInCamera(
-                    tagRotationInField,
-                    cameraRotationInField);
-            assertEquals(0, tagRotationInCamera.getX(), DELTA);
-            assertEquals(0, tagRotationInCamera.getY(), DELTA);
-            assertEquals(-Math.PI / 4, tagRotationInCamera.getZ(), DELTA); // 45 degrees right
-        }
-        {
-            Rotation3d tagRotationInField = new Rotation3d(0, 0, 0); // on the far wall
-            Rotation3d cameraRotationInField = new Rotation3d(0, -Math.PI / 4, 0); // 45 degrees up
-            Rotation3d tagRotationInCamera = PoseEstimationHelper.tagRotationInCamera(
-                    tagRotationInField,
-                    cameraRotationInField);
-            assertEquals(0, tagRotationInCamera.getX(), DELTA);
-            assertEquals(Math.PI / 4, tagRotationInCamera.getY(), DELTA); // 45 degrees down
-            assertEquals(0, tagRotationInCamera.getZ(), DELTA);
-        }
-        {
-            Rotation3d tagRotationInField = new Rotation3d(0, 0, 0); // on the far wall
-            Rotation3d cameraRotationInField = new Rotation3d(0, -Math.PI / 4, Math.PI / 4); // pan/tilt
-            Rotation3d tagRotationInCamera = PoseEstimationHelper.tagRotationInCamera(
-                    tagRotationInField,
-                    cameraRotationInField);
-            // composing and then inverting multiple rotations yields this:
-            assertEquals(-0.615, tagRotationInCamera.getX(), DELTA);
-            assertEquals(0.523, tagRotationInCamera.getY(), DELTA);
-            assertEquals(-0.955, tagRotationInCamera.getZ(), DELTA);
-        }
-    }
 
     @Test
     void testToFieldCoordinates() {
@@ -401,93 +118,4 @@ class PoseEstimationHelperTest {
         assertEquals(0, robotInField.getRotation().getZ(), DELTA);
     }
 
-    @Test
-    void testTagRotationIncorrect24() throws IOException {
-        // this illustrates the WRONG WRONG WRONG tag orientation.
-
-        // say we're playing blue, on the blue side, looking at tag 7.
-        // the robot is facing 180, and the camera returns this.
-        // note that the camera code returns the identity rotation when
-        // it's looking straight at a tag, which implies "into the page"
-        // orientation.
-
-        Blip blip = new Blip(0, 7,
-                new Transform3d(
-                        new Translation3d(0, 0, 1),
-                        new Rotation3d(0, 0, 0)));
-
-        Transform3d tagInCamera = blip.blipToTransform();
-        assertEquals(1, tagInCamera.getX(), DELTA);
-        assertEquals(0, tagInCamera.getY(), DELTA);
-        assertEquals(0, tagInCamera.getZ(), DELTA);
-        assertEquals(0, tagInCamera.getRotation().getX(), DELTA);
-        assertEquals(0, tagInCamera.getRotation().getY(), DELTA);
-        assertEquals(0, tagInCamera.getRotation().getZ(), DELTA);
-
-        // "raw" layout, which is "out of the page" tag orientation.j
-        // which is WRONG WRONG WRONG
-        Path path = Filesystem.getDeployDirectory().toPath().resolve("2025-reefscape.json");
-        Field layout = Field.loadFromFile(path);
-        layout.setOrigin(OriginPosition.BLUE_ALLIANCE_WALL_RIGHT_SIDE);
-
-        Pose3d tagInField = layout.getTagPose(7).get();
-
-        Pose3d cameraInField = PoseEstimationHelper.cameraInField(tagInField, tagInCamera);
-
-        // notice this is WRONG WRONG WRONG because the raw tag rotation is also WRONG
-        assertEquals(12.89, cameraInField.getX(), DELTA);
-        assertEquals(4.026, cameraInField.getY(), DELTA);
-        assertEquals(0.308, cameraInField.getZ(), DELTA);
-        assertEquals(0, cameraInField.getRotation().getX(), DELTA);
-        assertEquals(0, cameraInField.getRotation().getY(), DELTA);
-        // camera is facing down field which is WRONG WRONG WRONG
-        assertEquals(0, cameraInField.getRotation().getZ(), DELTA);
-    }
-
-    @Test
-    void testTagRotationCorrect24() throws IOException {
-        // this illustrates the CORRECT tag orientation.
-
-        // say we're playing blue, on the blue side, looking at tag 7.
-        // the robot is facing 180, and the camera returns this.
-        // note that the camera code returns the identity rotation when
-        // it's looking straight at a tag, which implies "into the page"
-        // orientation.
-
-        Blip blip = new Blip(0, 7,
-                new Transform3d(
-                        new Translation3d(0, 0, 1),
-                        new Rotation3d(0, 0, 0)));
-
-        Transform3d tagInCamera = blip.blipToTransform();
-        assertEquals(1, tagInCamera.getX(), DELTA);
-        assertEquals(0, tagInCamera.getY(), DELTA);
-        assertEquals(0, tagInCamera.getZ(), DELTA);
-        assertEquals(0, tagInCamera.getRotation().getX(), DELTA);
-        assertEquals(0, tagInCamera.getRotation().getY(), DELTA);
-        assertEquals(0, tagInCamera.getRotation().getZ(), DELTA);
-
-        // first try the "corrected" layout, which is "into the page" tag orientation.
-        // this is CORRECT
-        AprilTagFieldLayoutWithCorrectOrientation layout = new AprilTagFieldLayoutWithCorrectOrientation(
-                "2025-reefscape.json");
-
-        Pose3d tagInFieldCoords = layout.getTagPose(Alliance.BLUE, 7).get();
-
-        Pose3d cameraInField = PoseEstimationHelper.cameraInField(tagInFieldCoords, tagInCamera);
-
-        // the tag is a little bit behind the line, so we're a little closer to the line
-        // than 1m.
-        assertEquals(14.890, cameraInField.getX(), DELTA);
-        // the tag is over to the left; so is the camera
-        assertEquals(4.026, cameraInField.getY(), DELTA);
-        // tag center is about 57 inches up; so is the camera
-        assertEquals(0.308, cameraInField.getZ(), DELTA);
-        // zero roll
-        assertEquals(0, cameraInField.getRotation().getX(), DELTA);
-        // zero tilt
-        assertEquals(0, cameraInField.getRotation().getY(), DELTA);
-        // camera is facing back towards the wall
-        assertEquals(Math.PI, cameraInField.getRotation().getZ(), DELTA);
-    }
 }

@@ -10,17 +10,16 @@ from app.analysis.blobs import Blobs
 from app.camera.camera_loop import CameraLoop
 from app.camera.camera_protocol import Camera
 from app.camera.fake_camera import FakeCamera
-from app.camera.size import Size
-from app.camera.v4l2_camera import V4L2Camera
+from app.camera.thriftiest_camera import ThriftiestCamera
+from app.camera.util import load
 from app.config.identity import Identity
 from app.dashboard.display_protocol import Display
-from app.dashboard.linux_display import LinuxDisplay
-from app.decoder.yuv420_decoder import Yuv420Decoder
+from app.dashboard.fake_display import FakeDisplay
 from app.interpreter.dual_interpreter import DualInterpreter
 from app.interpreter.interpreter_protocol import Interpreter
 from app.network.network_protocol import Network
 from app.network.real_network import RealNetwork
-from app.util.timestamps import Timestamps
+from app.projection.no_projection import NoProjectionFactory
 
 
 class SemiRealTest(unittest.TestCase):
@@ -44,27 +43,14 @@ class SemiRealTest(unittest.TestCase):
 
         # unknown uses localhost for the server
         identity: Identity = Identity.SIM0
-        # this is the weird image size
-        decoder = Yuv420Decoder(
-            Size(sensor_width=540, sensor_height=960, width=540, height=960)
-        )
-        camera: Camera = V4L2Camera(identity, 0, decoder)
-        # Don't use the display at all.
-        # display1: Display = FakeDisplay()
-        # display2: Display = FakeDisplay()
-        # Look at the undistorted image in display2.
-        display1: Display = LinuxDisplay("display1", 270, 480)
-        # this seems not to work?
-        display2: Display = LinuxDisplay("display2", 540, 960)
+
+        display: Display = FakeDisplay()
+        camera: Camera = ThriftiestCamera(0, NoProjectionFactory())
         network: Network = RealNetwork(identity, done)
-        timestamps = Timestamps(network)
         interpreter: Interpreter = DualInterpreter(
-            camera,
-            display1,
-            display2,
+            display,
             network,
-            timestamps,
-            AprilTags(identity, camera, network),
+            AprilTags(camera.get_projection(), network),
             Balls(camera, network),
         )
         camera_loop: CameraLoop = CameraLoop(camera, interpreter, done)
@@ -91,22 +77,15 @@ class SemiRealTest(unittest.TestCase):
 
         # unknown uses localhost for the server
         identity: Identity = Identity.SIM0
-        camera: Camera = FakeCamera("images/tag_and_board.jpg", (1100, 620), -0.2)
-        # Don't use the display at all.
-        # display1: Display = FakeDisplay()
-        # display2: Display = FakeDisplay()
-        # Look at the undistorted image in display2.
-        display1: Display = LinuxDisplay("display1", 550, 310)
-        display2: Display = LinuxDisplay("display2", 1100, 620)
+        display: Display = FakeDisplay()
+        camera: Camera = FakeCamera(
+            load("images/tag_and_board.jpg", (1100, 620), -0.2), NoProjectionFactory()
+        )
         network: Network = RealNetwork(identity, done)
-        timestamps = Timestamps(network)
         interpreter: Interpreter = DualInterpreter(
-            camera,
-            display1,
-            display2,
+            display,
             network,
-            timestamps,
-            AprilTags(identity, camera, network),
+            AprilTags(camera.get_projection(), network),
             None,
         )
         camera_loop: CameraLoop = CameraLoop(camera, interpreter, done)
@@ -132,26 +111,19 @@ class SemiRealTest(unittest.TestCase):
 
         # unknown uses localhost for the server
         identity: Identity = Identity.SIM0
-        camera: Camera = FakeCamera("images/blob.jpg", (1100, 620), -0.2)
-        # Don't use the display at all.
-        # display1: Display = FakeDisplay()
-        # display2: Display = FakeDisplay()
-        # Look at the undistorted image in display2.
-        display1: Display = LinuxDisplay("display1", 550, 310)
-        display2: Display = LinuxDisplay("display2", 1100, 620)
+        display: Display = FakeDisplay()
+        camera: Camera = FakeCamera(
+            load("images/blob.jpg", (1100, 620), -0.2), NoProjectionFactory()
+        )
         network: Network = RealNetwork(identity, done)
-        timestamps = Timestamps(network)
 
         object_lower = np.array((0, 50, 100))
         object_higher = np.array((30, 255, 255))
         interpreter: Interpreter = DualInterpreter(
-            camera,
-            display1,
-            display2,
+            display,
             network,
-            timestamps,
             None,
-            Blobs(camera, network, object_lower, object_higher),
+            Blobs(camera.get_projection(), network, object_lower, object_higher),
         )
         camera_loop: CameraLoop = CameraLoop(camera, interpreter, done)
         thread: Thread = Thread(target=camera_loop.run)
@@ -176,26 +148,19 @@ class SemiRealTest(unittest.TestCase):
 
         # unknown uses localhost for the server
         identity: Identity = Identity.SIM0
-        camera: Camera = FakeCamera("images/blob.jpg", (1100, 620), -0.2)
-        # Don't use the display at all.
-        # display1: Display = FakeDisplay()
-        # display2: Display = FakeDisplay()
-        # Look at the undistorted image in display2.
-        display1: Display = LinuxDisplay("display1", 550, 310)
-        display2: Display = LinuxDisplay("display2", 1100, 620)
+        display: Display = FakeDisplay()
+        camera: Camera = FakeCamera(
+            load("images/blob.jpg", (1100, 620), -0.2), NoProjectionFactory()
+        )
         network: Network = RealNetwork(identity, done)
-        timestamps = Timestamps(network)
 
         object_lower = np.array((0, 50, 100))
         object_higher = np.array((30, 255, 255))
         interpreter: Interpreter = DualInterpreter(
-            camera,
-            display1,
-            display2,
+            display,
             network,
-            timestamps,
-            AprilTags(identity, camera, network),
-            Blobs(camera, network, object_lower, object_higher),
+            AprilTags(camera.get_projection(), network),
+            Blobs(camera.get_projection(), network, object_lower, object_higher),
         )
         camera_loop: CameraLoop = CameraLoop(camera, interpreter, done)
         thread: Thread = Thread(target=camera_loop.run)

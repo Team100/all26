@@ -9,12 +9,12 @@ import org.team100.lib.coherence.Takt;
 import org.team100.lib.config.CurrentLimit;
 import org.team100.lib.geometry.se2.ChassisAcceleration;
 import org.team100.lib.geometry.se2.VelocitySE2;
-import org.team100.lib.localization.fused.AprilTagCornerReader;
+import org.team100.lib.localization.fused.BlipReader;
 import org.team100.lib.localization.fused.FusedEstimator;
 import org.team100.lib.localization.fused.NudgingVisionEstimator;
 import org.team100.lib.localization.fused.OdometryEstimator;
 import org.team100.lib.localization.fused.UpdatedEstimate;
-import org.team100.lib.localization.map.AprilTagFieldLayoutWithCorrectOrientation;
+import org.team100.lib.localization.map.FieldTagMap;
 import org.team100.lib.logging.LoggerFactory;
 import org.team100.lib.logging.TestLoggerFactory;
 import org.team100.lib.logging.TotalCurrentLog;
@@ -28,7 +28,6 @@ import org.team100.lib.subsystems.swerve.module.SwerveModuleCollection;
 import org.team100.lib.testing.Timeless;
 import org.team100.lib.uncertainty.IsotropicNoiseSE2;
 import org.team100.lib.uncertainty.NoisyStateSE2;
-import org.wpilib.driverstation.MatchState;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.kinematics.ChassisVelocities;
 
@@ -47,9 +46,8 @@ class SwerveDriveSubsystemTest implements Timeless {
         Gyro gyro = new SimulatedGyro(logger, swerveKinodynamics, collection, 0);
         SwerveLocal swerveLocal = new SwerveLocal(logger, swerveKinodynamics, collection);
 
-        AprilTagFieldLayoutWithCorrectOrientation layout = new AprilTagFieldLayoutWithCorrectOrientation();
-        AprilTagCornerReader tagReader = new AprilTagCornerReader(
-                logger, layout, MatchState::getAlliance);
+        FieldTagMap layout = new FieldTagMap();
+        BlipReader tagReader = new BlipReader(logger, layout);
         OdometryEstimator odometryEstimate = new OdometryEstimator(
                 logger,
                 swerveKinodynamics,
@@ -59,6 +57,7 @@ class SwerveDriveSubsystemTest implements Timeless {
                 false);
         NudgingVisionEstimator visionEstimate = new NudgingVisionEstimator(logger);
         FusedEstimator estimate = new FusedEstimator(
+                logger,
                 Takt.get(),
                 gyro::getYawNWU,
                 swerveLocal::positions,

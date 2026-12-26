@@ -10,6 +10,11 @@ sourceSets {
             srcDir "../lib/src/main/java"
         }
     }
+    test {
+        resources {
+            srcDir 'test/resources'
+        }
+    }
 }
 
 java {
@@ -40,6 +45,7 @@ deploy {
 
                 wpilibJava(getArtifactTypeClass('WPILibJavaArtifact')) {
                     debugJni = false
+                    jvmArgs.add("-XX:+CreateCoredumpOnCrash")
                 }
 
                 // Static files artifact

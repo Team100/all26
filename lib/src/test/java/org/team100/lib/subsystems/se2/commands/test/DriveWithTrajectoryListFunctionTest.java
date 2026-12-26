@@ -14,12 +14,12 @@ import org.team100.lib.config.CurrentLimit;
 import org.team100.lib.controller.se2.ControllerFactorySE2;
 import org.team100.lib.controller.se2.ControllerSE2;
 import org.team100.lib.framework.TimedRobot100;
-import org.team100.lib.localization.fused.AprilTagCornerReader;
+import org.team100.lib.localization.fused.BlipReader;
 import org.team100.lib.localization.fused.FusedEstimator;
 import org.team100.lib.localization.fused.NudgingVisionEstimator;
 import org.team100.lib.localization.fused.OdometryEstimator;
 import org.team100.lib.localization.fused.UpdatedEstimate;
-import org.team100.lib.localization.map.AprilTagFieldLayoutWithCorrectOrientation;
+import org.team100.lib.localization.map.FieldTagMap;
 import org.team100.lib.logging.LoggerFactory;
 import org.team100.lib.logging.TestLoggerFactory;
 import org.team100.lib.logging.TotalCurrentLog;
@@ -39,11 +39,10 @@ import org.team100.lib.trajectory.se2.constraint.TimingConstraint;
 import org.team100.lib.trajectory.se2.constraint.TimingConstraintFactory;
 import org.team100.lib.trajectory.se2.examples.TrajectoryExamples;
 import org.team100.lib.visualization.TrajectoryVisualization;
-import org.wpilib.driverstation.MatchState;
 import org.wpilib.system.DataLogManager;
 
 class DriveWithTrajectoryListFunctionTest implements Timeless {
-
+    private static final boolean DEBUG = false;
     private static final double DELTA = 0.001;
     private static final LoggerFactory logger = new TestLoggerFactory(new TestPrimitiveLogger());
     private static final TrajectoryVisualization viz = new TrajectoryVisualization(logger);
@@ -55,7 +54,6 @@ class DriveWithTrajectoryListFunctionTest implements Timeless {
 
     @Test
     void testSimple() throws IOException {
-
         LoggerFactory logger = new TestLoggerFactory(new TestPrimitiveLogger());
         TotalCurrentLog currentLog = new TotalCurrentLog(logger);
         SwerveKinodynamics swerveKinodynamics = SwerveKinodynamicsFactory.forTest();
@@ -65,9 +63,8 @@ class DriveWithTrajectoryListFunctionTest implements Timeless {
         Gyro gyro = new SimulatedGyro(logger, swerveKinodynamics, collection, 0);
         SwerveLocal swerveLocal = new SwerveLocal(logger, swerveKinodynamics, collection);
 
-        AprilTagFieldLayoutWithCorrectOrientation layout = new AprilTagFieldLayoutWithCorrectOrientation();
-        AprilTagCornerReader tagReader = new AprilTagCornerReader(
-                logger, layout, MatchState::getAlliance);
+        FieldTagMap layout = new FieldTagMap();
+        BlipReader tagReader = new BlipReader(logger, layout);
         OdometryEstimator odometryEstimate = new OdometryEstimator(
                 logger,
                 swerveKinodynamics,
@@ -77,6 +74,7 @@ class DriveWithTrajectoryListFunctionTest implements Timeless {
                 false);
         NudgingVisionEstimator visionEstimate = new NudgingVisionEstimator(logger);
         FusedEstimator estimate = new FusedEstimator(
+                logger,
                 Takt.get(),
                 gyro::getYawNWU,
                 swerveLocal::positions,
@@ -112,7 +110,8 @@ class DriveWithTrajectoryListFunctionTest implements Timeless {
         for (double t = 0; t < 4; t += TimedRobot100.LOOP_PERIOD_S) {
             stepTime();
             c.execute();
-            System.out.println(drive.getState());
+            if (DEBUG)
+                System.out.println(drive.getState());
         }
         assertTrue(c.isDone());
         assertEquals(1.0, drive.getState().pose().getX(), 0.01);

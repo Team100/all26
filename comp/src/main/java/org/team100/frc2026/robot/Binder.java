@@ -3,15 +3,22 @@ package org.team100.frc2026.robot;
 import static org.team100.lib.util.TriggerUtil.onTrue;
 import static org.team100.lib.util.TriggerUtil.whileTrue;
 import static org.wpilib.command2.Commands.parallel;
+import static org.wpilib.command2.Commands.sequence;
+import static org.wpilib.command2.Commands.waitSeconds;
 
 import org.team100.lib.controller.r1.AzimuthController;
 import org.team100.lib.controller.r1.FeedbackR1;
 import org.team100.lib.controller.r1.FullStateFeedback;
 import org.team100.lib.hid.DriverXboxControl;
+import org.team100.lib.localization.gtsam.Odometry;
 import org.team100.lib.logging.LoggerFactory;
 import org.team100.lib.subsystems.swerve.commands.manual.DriveFieldRelative;
 import org.team100.lib.subsystems.swerve.commands.manual.DriveMovingTargetLock;
+import org.team100.lib.subsystems.swerve.commands.manual.ManualPushbroom;
 import org.team100.lib.subsystems.swerve.kinodynamics.limiter.SwerveLimiter;
+import org.team100.lib.uncertainty.OdometryNoise;
+import org.wpilib.command2.Commands;
+import org.wpilib.driverstation.MatchState;
 import org.wpilib.system.RobotController;
 
 /**
@@ -24,6 +31,9 @@ public class Binder {
 
     public Binder(LoggerFactory rootLogger, Machinery machinery) {
         LoggerFactory log = rootLogger.type(this);
+
+        FeedbackR1 thetaFeedback = new FullStateFeedback(
+                log, 6, 0.1, true, 0.025, 0.25);
 
         ////////////////////////////////////////////////////
         ///
@@ -40,13 +50,23 @@ public class Binder {
         ///
         /// DEFAULT COMMANDS
         ///
-        machinery.m_drive.setDefaultCommand(
-                new DriveFieldRelative(
-                        log,
-                        machinery.m_swerveKinodynamics,
-                        m_driver::velocity,
-                        machinery.m_drive,
-                        limiter));
+        machinery.m_drive.setDefaultCommand(new DriveFieldRelative(
+                log,
+                machinery.m_swerveKinodynamics,
+                m_driver::velocity,
+                MatchState::getAlliance,
+                machinery.m_drive,
+                limiter));
+
+        whileTrue(m_driver::leftBumper, new ManualPushbroom(
+                log,
+                machinery.m_swerveKinodynamics,
+                thetaFeedback,
+                m_driver::velocity,
+                MatchState::getAlliance,
+                machinery.m_drive,
+                limiter));
+
         machinery.m_intake.setDefaultCommand(
                 machinery.m_intake.stop());
         machinery.m_intakeExtend.setDefaultCommand(
@@ -64,10 +84,23 @@ public class Binder {
         ///
         /// both together: warp to the origin. FOR TESTING ONLY.
 
-        onTrue(m_driver::back, machinery.zeroRotation());
-        // onTrue(m_driver::start, machinery.disorient());
+        onTrue(m_driver::back,
+                machinery.zeroRotation().ignoringDisable(true));
+        onTrue(m_driver::start,
+                sequence(
+                        Commands.runOnce(() -> {
+                            OdometryNoise.DISORIENT = true;
+                            Odometry.DISORIENT = true;
+                        }),
+                        machinery.disorient(),
+                        waitSeconds(1),
+                        Commands.runOnce(() -> {
+                            OdometryNoise.DISORIENT = false;
+                            Odometry.DISORIENT = false;
+                        })).ignoringDisable(true));
         /// onTrue(m_driver::start, machinery.m_intakeExtend.());
-        onTrue(() -> m_driver.start() && m_driver.back(), machinery.zeroPose());
+        onTrue(() -> m_driver.start() && m_driver.back(),
+                machinery.zeroPose().ignoringDisable(true));
 
         ////////////////////////////////////////////////////
         ///
@@ -104,14 +137,14 @@ public class Binder {
 
         whileTrue(m_driver::leftBumper, machinery.m_intakeExtend.goToExtendedPositionEndlessly());
 
-        whileTrue(m_driver::leftTrigger,machinery.m_intake.intake());
+        whileTrue(m_driver::leftTrigger, machinery.m_intake.intake());
         // whileTrue(m_driver::rightBumper, Commands.print("help me"));
         // whileTrue(m_driver::rightBumper, Commands.print("rightBumper"));
         // whileTrue(m_driver::rightTrigger, Commands.print("rightTrigger"));
         // whileTrue(m_driver::a, Commands.print("a"));
         // whileTrue(m_driver::b, Commands.print("b"));
         // whileTrue(m_driver::x, Commands.print("x"));
-        whileTrue(m_driver::y,parallel(machinery.m_intake.back(), machinery.m_conveyor.back()));
+        whileTrue(m_driver::y, parallel(machinery.m_intake.back(), machinery.m_conveyor.back()));
         // whileTrue(m_driver::start, Commands.print("start"));
         // whileTrue(m_driver::back, Commands.print("back"));
         // whileTrue(m_driver::leftBumper, Commands.print("leftBumper"));
@@ -121,9 +154,6 @@ public class Binder {
         ///
         /// 
         /// right bumper: rotate the robot to hit the target
-
-        FeedbackR1 thetaFeedback = new FullStateFeedback(
-                log, 6, 0.1, true, 0.025, 0.25);
 
         AzimuthController aim = new AzimuthController(
                 log,
@@ -136,6 +166,7 @@ public class Binder {
                         machinery.m_swerveKinodynamics,
                         aim,
                         m_driver::velocity,
+                        MatchState::getAlliance,
                         limiter,
                         machinery.m_cachedSolution,
                         machinery.m_drive)

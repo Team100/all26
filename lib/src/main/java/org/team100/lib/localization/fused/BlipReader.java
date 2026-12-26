@@ -1,0 +1,57 @@
+package org.team100.lib.localization.fused;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import org.team100.lib.localization.AprilTagFilter;
+import org.team100.lib.localization.map.FieldTagMap;
+import org.team100.lib.localization.network.Blip;
+import org.team100.lib.logging.LoggerFactory;
+import org.team100.lib.network.CameraReader;
+import org.wpilib.util.struct.StructBuffer;
+
+/**
+ * Reads camera observations, produces robot pose estimates.
+ * 
+ * Uses the corners of observed AprilTags, not the camera-relative tag pose.
+ */
+public class BlipReader implements VisionMeasurementSource {
+    private final CameraReader<Blip> m_reader;
+    private final BlipTranslator m_translator;
+    private final AprilTagFilter m_filter;
+
+    public BlipReader(
+            LoggerFactory parent,
+            FieldTagMap layout) {
+        LoggerFactory log = parent.type(this);
+        m_reader = new CameraReader<>(
+                "vision", "blips", StructBuffer.create(Blip.struct));
+        m_translator = new BlipTranslator(log, layout);
+        m_filter = new AprilTagFilter(log);
+    }
+
+    /**
+     * Read all pending input, convert into measurements, filter unreliable input,
+     * return a list of measurements.
+     */
+    @Override
+    public List<VisionMeasurement> read() {
+        return m_filter.filter(readAll());
+    }
+
+    @Override
+    public void truncate() {
+        m_reader.truncate();
+    }
+
+    /** Read all pending input and return a list of measurements */
+    private List<VisionMeasurement> readAll() {
+        // camera inputs
+        List<CameraReader.Record<Blip>> records = m_reader.getRecords();
+        List<VisionMeasurement> measurements = new ArrayList<>();
+        for (CameraReader.Record<Blip> r : records) {
+            measurements.addAll(m_translator.convert(r.camera(), r.values()));
+        }
+        return measurements;
+    }
+}

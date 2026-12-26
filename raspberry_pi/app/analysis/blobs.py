@@ -1,4 +1,6 @@
 # pylint: disable=C0103,C0114,E0401,E1101,R0801,R0903,R0914,R0915
+# pyright: ignore[reportUndefinedVariable]
+
 import math
 from datetime import datetime
 from typing import override
@@ -7,13 +9,13 @@ import cv2
 import numpy as np
 from cv2.typing import MatLike, Moments
 from numpy.typing import NDArray
-from wpimath.geometry import Rotation3d
 
 from app.analysis.analysis_protocol import ColorAnalysis
-from app.camera.camera_protocol import Camera, Size
 from app.dashboard.display_util import DisplayUtil
 from app.network.network_protocol import Network
-from app.network.structs import Target
+from app.network.target import Target
+from app.network.unit3d import Unit3d
+from app.projection.projection_protocol import Projection
 
 # GREEN TARGET VALUES
 # object_lower = np.array((40, 50, 100))
@@ -34,13 +36,15 @@ from app.network.structs import Target
 
 # https://medium.com/@pkusolruangchai/find-hsv-range-interactive-sliders-in-opencv-1571c4c64433
 
+DEBUG = False
+
 
 class Blobs(ColorAnalysis):
     """A wrapper for OpenCV target finding."""
 
     def __init__(
         self,
-        cam: Camera,
+        proj: Projection,
         network: Network,
         object_lower: NDArray[np.int32],
         object_higher: NDArray[np.int32],
@@ -56,23 +60,38 @@ class Blobs(ColorAnalysis):
         :object_higher: ([H, S, V]) upper bound
         """
         print(f"[{datetime.now()}] " + "*** ColorAnalysis: Blobs")
-        self._mtx = cam.get_intrinsic()
-        self._dist = cam.get_dist()
-        size: Size = cam.get_size()
-        self._width: int = size.width
-        self._height: int = size.height
+        self._proj = proj
         self._object_lower = object_lower
         self._object_higher = object_higher
-        # network output for target sightings
-        self._targets = network.get_target_sender()
+        self._target_sender = network.get_target_sender()
+
+    def contour_ok(self, moments: Moments, perimeter: float) -> bool:
+        """Check contour size and shape."""
+        area = moments["m00"]
+
+        # Ignore too-small contours
+        if area < 100:
+            return False
+
+        # Ignore too-large contours
+        if area > 300000:
+            return False
+
+        # In a circle, A = C^2/4pi
+        circle_area = perimeter * perimeter / (4 * math.pi)
+
+        # Ignore non-round contours
+        if area < 0.52 * circle_area:  # noqa: SIM103
+            return False
+
+        return True
 
     @override
     def analyze_color(
         self,
         img: MatLike,
-        img_display: MatLike | None,
+        img_display: MatLike,
         servertime: int,
-        min_pixels: int,
     ) -> None:
         """Find things in img_bgr
 
@@ -91,7 +110,11 @@ class Blobs(ColorAnalysis):
 
         # Clean up the mask
         floodfill = img_range.copy()
-        mask = np.zeros((self._height + 2, self._width + 2), np.uint8)
+        h, w = img.shape[:2]
+        if DEBUG:
+            print(f"h {h} w {w}")
+
+        mask = np.zeros((h + 2, w + 2), np.uint8)
         cv2.floodFill(floodfill, mask, [0, 0], [255])
         # floodfill_inv = cv2.bitwise_not(floodfill)
         # img_floodfill = cv2.bitwise_or(img_range, floodfill_inv)
@@ -99,96 +122,60 @@ class Blobs(ColorAnalysis):
 
         # Find contours
         contours, _ = cv2.findContours(median, cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)
+
+        K = self._proj.K()
+        fx = K[0, 0]
+        fy = K[1, 1]
+        f = max(fx, fy)
+        cx = K[0, 2]
+        cy = K[1, 2]
+        if DEBUG:
+            print(f"fx {fx} fy {fy} cx {cx} cy {cy}")
+
         targets: list[Target] = []
-        # list of [x, y]
-        points_to_undistort: list[list[int]] = []
-        contour_info: list[tuple[MatLike, int, int, int, float]] = []
-
         for contour in contours:
-            # https://en.wikipedia.org/wiki/Image_moment
-            mmnts: Moments = cv2.moments(contour)
+            moments: Moments = cv2.moments(contour)
+            perimeter = cv2.arcLength(contour, True)
 
-            # reject too small (m00 is in pixels)
-            if mmnts["m00"] < min_pixels:
+            if not self.contour_ok(moments, perimeter):
                 continue
 
-            # reject if not round enough
+            area = moments["m00"]
 
-            # Roundness tolerance
 
-            roundtolo = 0.52
+            # Center point
+            x_moment = moments["m10"]
+            y_moment = moments["m01"]
+            cX: int = int(x_moment / area)
+            cY: int = int(y_moment / area)
 
-            perimeter = cv2.arcLength(contour, True) ** 2
+            if DEBUG:
+                print(f"cX {cX} cY {cY}")
 
-            area = cv2.contourArea(contour)
-
-            # In a circle, the area is c^2 over 4 pi
-            fourpi = 4 * 3.14
-
-            if area < roundtolo * (perimeter / fourpi):
-                continue
-            k_area = 1.50e4
-
-            cX: int = int(mmnts["m10"] / mmnts["m00"])
-            cY: int = int(mmnts["m01"] / mmnts["m00"])
-            cA: int = int(area)
-
-            # Insures that range_1 always has a value
-            range_1: float = 0
-
-            # Avoid divide by zero with this check
-            if area >= min_pixels:
-                range_1 = math.sqrt(k_area / area)
-
-            low_y = 600
-
-            if low_y < cY:
+            # ignore very close (low in frame) targets
+            if cY > 600:
                 continue
 
-            # Calculates how big the object is based on how far (high in the image) it is.
-            min_area = 100
-            max_area = (300000) * ((self._height / 2) / (self._height - cY + 1))
-            if mmnts["m00"] < min_area or mmnts["m00"] > max_area:
-                continue
+            xprime: float = (cX - cx) / fx
+            yprime: float = (cY - cy) / fy
 
-            points_to_undistort.append([cX, cY])
-            contour_info.append((contour, cX, cY, cA, range_1))
+            row_timestamp_us: int = servertime + self._proj.row_delay_us(
+                (xprime, yprime)
+            )
 
-        if points_to_undistort:
-            # Undistort all points at once
-            undistorted_points = self.undistort_points(points_to_undistort)
+            if DEBUG:
+                print(f"xprime {xprime} yprime {yprime}")
 
-            c: MatLike
-            orig_cX: int
-            orig_cY: int
-            undist_cX: float
-            undist_cY: float
-            for (c, orig_cX, orig_cY, cA, range1), (undist_cX, undist_cY) in zip(
-                contour_info, undistorted_points
-            ):
-                xprime: float = (undist_cX - self._width / 2) / self._mtx[0, 0]
-                yprime: float = (undist_cY - self._height / 2) / self._mtx[1, 1]
+            bearing = Unit3d(xprime, yprime, 1)
+            
+            length = math.sqrt(area)
+            # apparent size of the target; roughly the angle subtended
+            size = length / f 
+            
+            targets.append(Target(row_timestamp_us, bearing, size))
 
-                initial = np.array([0, 0, 1], dtype=np.float64)
-                final = np.array([xprime, yprime, 1], dtype=np.float64)
-                rotation = Rotation3d(initial=initial, final=final)
+            DisplayUtil.contour(img_display, contour, cX, cY)
 
-                targets.append(Target(int(servertime), rotation, range1))
-
-                if img_display is not None:
-                    DisplayUtil.note(img_display, c, orig_cX, orig_cY)
-
-            # only send if there's anything to say
-            self._targets.send(targets)
-
-    def undistort_points(self, pointlist: list[list[int]]) -> MatLike:
-        """Undistort image points using camera matrix and distortion coefficients.
-        pointlist is list of N points, each [x,y]"""
-        # shape is (N, 2)
-        pointarray: NDArray[np.float32] = np.array(pointlist, dtype=np.float32)
-        # points shape is (N, 1, 2)
-        points: NDArray[np.float32] = pointarray.reshape((-1, 1, 2))
-        # points: NDArray[np.float32] = pointarray.reshape((-1, 2))
-        # undistorted shape is (N, 1, 2)
-        undistorted: MatLike = cv2.undistortImagePoints(points, self._mtx, self._dist)
-        return undistorted.reshape(-1, 2)
+        # only send if there's anything to say
+        if targets:
+            self._target_sender.send(targets)

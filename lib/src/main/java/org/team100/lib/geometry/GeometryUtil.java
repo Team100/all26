@@ -13,7 +13,6 @@ import org.team100.lib.state.VelocityControlSE2;
 import org.team100.lib.util.Math100;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Pose3d;
-import org.wpilib.math.geometry.Quaternion;
 import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.geometry.Rotation3d;
 import org.wpilib.math.geometry.Transform2d;
@@ -40,6 +39,11 @@ public class GeometryUtil {
     static final boolean DEBUG = false;
 
     private GeometryUtil() {
+    }
+
+    /** Choose an angle within 2pi of the other angle */
+    public static double angleNear(double x, double other) {
+        return MathUtil.angleModulus(x - other) + other;
     }
 
     /**
@@ -382,72 +386,6 @@ public class GeometryUtil {
         return Math.abs(x.vx) < 1E-9
                 && Math.abs(x.vy) < 1E-9
                 && Math.abs(x.omega) < 1E-9;
-    }
-
-    /**
-     * Transform the camera-coordinates translation to NWU coordinates. Note an
-     * additional transform will be required to account for the camera offset
-     * relative to the robot.
-     * 
-     * @param zForward translation in camera coordinates, z-forward
-     * @return translation in WPI coordinates, x-forward.
-     */
-    public static Translation3d zForwardToXForward(Translation3d zForward) {
-        return new Translation3d(zForward.getZ(), -zForward.getX(), -zForward.getY());
-    }
-
-    /**
-     * Transform the NWU coordinates translation to camera-coordinates.
-     * 
-     * @param xForward translation in WPI coordinates, x-forward
-     * @return translation in camera coordinates, z-forward.
-     */
-    public static Translation3d xForwardToZForward(Translation3d xForward) {
-        return new Translation3d(-xForward.getY(), -xForward.getZ(), xForward.getX());
-    }
-
-    /**
-     * Transform the NWU coordinates rotation to camera-coordinates.
-     * 
-     * @param xForward rotation in WPI coordinates, x-forward
-     * @return rotation in camera coordinates, z-forward.
-     */
-    public static Rotation3d xForwardToZForward(Rotation3d xForward) {
-        Quaternion q = xForward.getQuaternion();
-        Quaternion q2 = new Quaternion(q.getW(), -q.getY(), -q.getZ(), q.getX());
-        return new Rotation3d(q2);
-    }
-
-    /**
-     * Transform the camera-coordinates rotation to NWU coordinates. Note an
-     * additional transform will be required to account for the camera orientation
-     * relative to the robot.
-     * 
-     * @param zforward rotation in camera coordinates, z-forward
-     * @return rotation in WPI coordinates x-forward
-     */
-    public static Rotation3d zForwardToXForward(Rotation3d zforward) {
-        Quaternion q = zforward.getQuaternion();
-        Quaternion q2 = new Quaternion(q.getW(), q.getZ(), -q.getX(), -q.getY());
-        return new Rotation3d(q2);
-    }
-
-    /**
-     * Transform the camera-coordinate z-forward transform to NWU x-forward.
-     */
-    public static Transform3d zForwardToXForward(Transform3d zForward) {
-        return new Transform3d(
-                zForwardToXForward(zForward.getTranslation()),
-                zForwardToXForward(zForward.getRotation()));
-    }
-
-    /**
-     * Transform the NWU x-forward transform to camera-coord z-forward.
-     */
-    public static Transform3d xForwardToZForward(Transform3d xForward) {
-        return new Transform3d(
-                xForwardToZForward(xForward.getTranslation()),
-                xForwardToZForward(xForward.getRotation()));
     }
 
     public static Vector<N3> toVec(Pose2d p) {

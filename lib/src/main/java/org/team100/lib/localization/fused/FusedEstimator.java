@@ -1,6 +1,5 @@
 package org.team100.lib.localization.fused;
 
-import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
@@ -14,6 +13,9 @@ import org.team100.lib.localization.ImmutableSwerveHistory;
 import org.team100.lib.localization.LocalizerEstimate;
 import org.team100.lib.localization.OdoGyroMeasurement;
 import org.team100.lib.localization.StateEstimator;
+import org.team100.lib.logging.Level;
+import org.team100.lib.logging.LoggerFactory;
+import org.team100.lib.logging.LoggerFactory.DoubleLogger;
 import org.team100.lib.state.StateSE2;
 import org.team100.lib.subsystems.swerve.module.state.SwerveModulePositions;
 import org.team100.lib.uncertainty.IsotropicNoiseSE2;
@@ -38,6 +40,8 @@ public class FusedEstimator implements StateEstimator {
     private static final boolean DEBUG = false;
     private static final double DT = TimedRobot100.LOOP_PERIOD_S;
 
+    private final DoubleLogger m_log_et;
+
     private final Supplier<Rotation2d> m_gyro;
     private final Supplier<SwerveModulePositions> m_positions;
     private final VisionMeasurementSource m_vision;
@@ -45,23 +49,28 @@ public class FusedEstimator implements StateEstimator {
     private final NudgingVisionEstimator m_visionEstimator;
 
     private final double m_bufferDuration;
-    private final TimeInterpolatableBuffer100<OdoGyroMeasurement> m_measurements;
+    private final TimeInterpolatableBuffer100<OdoGyroMeasurement<Rotation2d>> m_measurements;
     private final TimeInterpolatableBuffer100<LocalizerEstimate> m_estimates;
 
     public FusedEstimator(
+            LoggerFactory parent,
             double initialTimestamp,
             Supplier<Rotation2d> gyro,
             Supplier<SwerveModulePositions> positions,
             VisionMeasurementSource vision,
             OdometryEstimator odometryEstimate,
             NudgingVisionEstimator visionEstimate) {
+        LoggerFactory log = parent.type(this);
+
+        m_log_et = log.doubleLogger(Level.COMP, "elapsed time");
+
         m_gyro = gyro;
         m_positions = positions;
         m_vision = vision;
         m_odometryEstimator = odometryEstimate;
         m_visionEstimator = visionEstimate;
         double bufferDuration = 0.2;
-        OdoGyroMeasurement initialMeasurement = new OdoGyroMeasurement(
+        OdoGyroMeasurement<Rotation2d> initialMeasurement = new OdoGyroMeasurement<>(
                 m_gyro.get(), positions.get());
         LocalizerEstimate initialEstimate = new LocalizerEstimate(
                 new StateSE2(Pose2d.ZERO, VelocitySE2.ZERO), IsotropicNoiseSE2.high(),
@@ -77,7 +86,7 @@ public class FusedEstimator implements StateEstimator {
      * A copy of the whole history. Does not update.
      */
     public ImmutableSwerveHistory immutableCopy() {
-        return new ImmutableSwerveHistory(m_estimates.entrySet(), m_bufferDuration);
+        return ImmutableSwerveHistory.fromEstimates(m_estimates.entrySet(), m_bufferDuration);
     }
 
     @Override
@@ -110,6 +119,14 @@ public class FusedEstimator implements StateEstimator {
         return state;
     }
 
+    /** Most-recent state, for resetting. */
+    NoisyStateSE2 lastState() {
+        Entry<Double, LocalizerEstimate> e = m_estimates.lastEntry();
+        if (e == null)
+            return null;
+        return e.getValue().noisyState();
+    }
+
     @Override
     public void reset(double timestampS, NoisyStateSE2 state) {
         // Truncate the input queue.
@@ -117,7 +134,7 @@ public class FusedEstimator implements StateEstimator {
         // Always reset both at once, so they stay in sync.
         m_measurements.reset(
                 timestampS,
-                new OdoGyroMeasurement(
+                new OdoGyroMeasurement<>(
                         m_gyro.get(),
                         m_positions.get()));
         m_estimates.reset(
@@ -134,8 +151,11 @@ public class FusedEstimator implements StateEstimator {
 
     @Override
     public ImmutableSwerveHistory update(double timestamp) {
+        long t0 = System.nanoTime();
         odoGyro(timestamp);
         vision();
+        long t1 = System.nanoTime();
+        m_log_et.log(() -> (double) (t1 - t0) / 1e9);
         return immutableCopy();
     }
 
@@ -157,16 +177,16 @@ public class FusedEstimator implements StateEstimator {
         }
         LocalizerEstimate previousEstimate = estimateEntry.getValue();
 
-        Entry<Double, OdoGyroMeasurement> measurementEntry = m_measurements.lowerEntry(timestamp);
+        Entry<Double, OdoGyroMeasurement<Rotation2d>> measurementEntry = m_measurements.lowerEntry(timestamp);
         if (measurementEntry == null) {
             if (DEBUG)
                 System.out.printf("FusedEstimator.odoGyro() null measurement for timestamp %f\n", timestamp);
             return;
         }
         Double previousTimestamp = measurementEntry.getKey();
-        OdoGyroMeasurement previousMeasurement = measurementEntry.getValue();
+        OdoGyroMeasurement<Rotation2d> previousMeasurement = measurementEntry.getValue();
 
-        OdoGyroMeasurement newMeasurement = new OdoGyroMeasurement(m_gyro.get(), m_positions.get());
+        OdoGyroMeasurement<Rotation2d> newMeasurement = new OdoGyroMeasurement<>(m_gyro.get(), m_positions.get());
         LocalizerEstimate newEstimate = m_odometryEstimator.estimate(
                 previousTimestamp,
                 previousEstimate,
@@ -187,7 +207,7 @@ public class FusedEstimator implements StateEstimator {
             if (m_measurements.tooOld(visionTimestamp))
                 continue;
             NoisyPose2d visionMeasurement = v.noisyMeasurement();
-            OdoGyroMeasurement sampleMeasurement = m_measurements.get(visionTimestamp);
+            OdoGyroMeasurement<Rotation2d> sampleMeasurement = m_measurements.get(visionTimestamp);
             LocalizerEstimate sampleEstimate = m_estimates.get(visionTimestamp);
             LocalizerEstimate newEstimate = m_visionEstimator.estimate(
                     sampleEstimate, visionMeasurement);
@@ -199,7 +219,7 @@ public class FusedEstimator implements StateEstimator {
     private void put(
             double timestamp,
             LocalizerEstimate estimate,
-            OdoGyroMeasurement measurement) {
+            OdoGyroMeasurement<Rotation2d> measurement) {
         // Always put both at once, so that the keys are always the same.
         m_estimates.put(timestamp, estimate);
         m_measurements.put(timestamp, measurement);
@@ -209,9 +229,9 @@ public class FusedEstimator implements StateEstimator {
         if (DEBUG)
             System.out.printf("==== REPLAY FOR TIME %f\n", sampleTime);
         // Note the exclusive tailmap: we don't see the entry at timestamp.
-        Set<Entry<Double, OdoGyroMeasurement>> entriesAfterSampleTime = m_measurements.tailMap(sampleTime, false)
+        Set<Entry<Double, OdoGyroMeasurement<Rotation2d>>> entriesAfterSampleTime = m_measurements.tailMap(sampleTime, false)
                 .entrySet();
-        for (Map.Entry<Double, OdoGyroMeasurement> entry : entriesAfterSampleTime) {
+        for (Map.Entry<Double, OdoGyroMeasurement<Rotation2d>> entry : entriesAfterSampleTime) {
             double timestamp = entry.getKey();
 
             Entry<Double, LocalizerEstimate> estimateEntry = m_estimates.lowerEntry(timestamp);
@@ -219,13 +239,13 @@ public class FusedEstimator implements StateEstimator {
                 continue;
             LocalizerEstimate previousEstimate = estimateEntry.getValue();
 
-            Entry<Double, OdoGyroMeasurement> measurementEntry = m_measurements.lowerEntry(timestamp);
+            Entry<Double, OdoGyroMeasurement<Rotation2d>> measurementEntry = m_measurements.lowerEntry(timestamp);
             if (measurementEntry == null)
                 continue;
             double previousTimestamp = measurementEntry.getKey();
-            OdoGyroMeasurement previousMeasurement = measurementEntry.getValue();
+            OdoGyroMeasurement<Rotation2d> previousMeasurement = measurementEntry.getValue();
 
-            OdoGyroMeasurement newMeasurement = entry.getValue();
+            OdoGyroMeasurement<Rotation2d> newMeasurement = entry.getValue();
 
             LocalizerEstimate newEstimate = m_odometryEstimator.estimate(
                     previousTimestamp,

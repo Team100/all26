@@ -5,7 +5,10 @@ import org.wpilib.math.geometry.Rotation2d;
 /**
  * This represents driver's velocity command, usually mapped to three axes in
  * the control, so the ranges are [-1,1].
- * Usually this input should be SMOOTHED.  See DriverXboxControl.
+ * Usually this input should be SMOOTHED. See DriverXboxControl.
+ * 
+ * This velocity has no context; it is not "field relative" or "robot relative"
+ * it is just an expression of what the driver is doing.
  */
 public record DriverVelocity(double x, double y, double theta) {
 
@@ -31,8 +34,6 @@ public record DriverVelocity(double x, double y, double theta) {
      * control class.
      */
     public DriverVelocity clip(double maxMagnitude) {
-        double x = x();
-        double y = y();
         double hyp = Math.hypot(x, y);
         if (hyp < 1e-12)
             return this;
@@ -48,8 +49,6 @@ public record DriverVelocity(double x, double y, double theta) {
      * orientation.
      */
     public DriverVelocity diamond(double maxX, double maxY, Rotation2d poseAngle) {
-        double x = x();
-        double y = y();
         double hyp = Math.hypot(x, y);
         if (hyp < 1e-12)
             return this;
@@ -62,8 +61,6 @@ public record DriverVelocity(double x, double y, double theta) {
     }
 
     public DriverVelocity squashedDiamond(double maxX, double maxY, Rotation2d poseAngle) {
-        double x = x();
-        double y = y();
         double hyp = Math.hypot(x, y);
         if (hyp < 1e-12)
             return this;

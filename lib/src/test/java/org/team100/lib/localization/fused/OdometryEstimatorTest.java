@@ -41,7 +41,7 @@ public class OdometryEstimatorTest {
         // high bias sigma compared to the real value
         VariableR1 bias = VariableR1.fromStdDev(0, 0.001);
         LocalizerEstimate estimate1 = new LocalizerEstimate(sampleState, stateNoise, bias);
-        OdoGyroMeasurement measurement = new OdoGyroMeasurement(yaw, positions);
+        OdoGyroMeasurement<Rotation2d> measurement = new OdoGyroMeasurement<>(yaw, positions);
         double timestamp = 0;
         LocalizerEstimate estimate = ou.estimate(
                 timestamp, estimate1, measurement, 0.02, measurement);
@@ -95,7 +95,7 @@ public class OdometryEstimatorTest {
         Rotation2d yaw = new Rotation2d();
         VariableR1 bias = VariableR1.fromStdDev(0, 0.001);
         LocalizerEstimate estimate1 = new LocalizerEstimate(sampleState, stateNoise, bias);
-        OdoGyroMeasurement measurement1 = new OdoGyroMeasurement(yaw, positions);
+        OdoGyroMeasurement<Rotation2d> measurement1 = new OdoGyroMeasurement<>(yaw, positions);
 
         // 0.1m ahead (this is max speed)
         Rotation2d gyroYaw = new Rotation2d();
@@ -107,7 +107,7 @@ public class OdometryEstimatorTest {
 
         // result shouldn't be 0.1 ahead
         // high speed means considerable added variance
-        OdoGyroMeasurement newMeasurement = new OdoGyroMeasurement(gyroYaw, positions);
+        OdoGyroMeasurement<Rotation2d> newMeasurement = new OdoGyroMeasurement<>(gyroYaw, positions);
         LocalizerEstimate estimate = ou.estimate(
                 0, estimate1, measurement1, 0.02, newMeasurement);
         assertEquals(0.1, estimate.state().pose().getX(), DELTA);
@@ -136,7 +136,7 @@ public class OdometryEstimatorTest {
         // initial bias estimate is zero
         VariableR1 bias = VariableR1.fromStdDev(0, 0.001);
         LocalizerEstimate estimate1 = new LocalizerEstimate(sampleState, stateNoise, bias);
-        OdoGyroMeasurement measurement1 = new OdoGyroMeasurement(yaw, positions);
+        OdoGyroMeasurement<Rotation2d> measurement1 = new OdoGyroMeasurement<>(yaw, positions);
 
         // odometry says we're not rotating, but the gyro thinks we are.
         // this is 0.02 rad in 0.02 s so the bias is 1 rad/s
@@ -148,11 +148,11 @@ public class OdometryEstimatorTest {
                 new SwerveModulePosition100(0.1, Optional.of(Rotation2d.ZERO)));
 
         double timestamp = 0;
-        OdoGyroMeasurement newMeasurement = new OdoGyroMeasurement(gyroYaw, positions);
+        OdoGyroMeasurement<Rotation2d> newMeasurement = new OdoGyroMeasurement<>(gyroYaw, positions);
         LocalizerEstimate estimate = ou.estimate(
                 timestamp, estimate1, measurement1, 0.02, newMeasurement);
         timestamp += 0.02;
-        OdoGyroMeasurement measurement = new OdoGyroMeasurement(gyroYaw, positions);
+        OdoGyroMeasurement<Rotation2d> measurement = new OdoGyroMeasurement<>(gyroYaw, positions);
         assertEquals(0.1, estimate.state().pose().getX(), DELTA);
         assertEquals(0, estimate.state().pose().getY(), DELTA);
         // odo is not that trustworthy since it's so fast
@@ -169,7 +169,7 @@ public class OdometryEstimatorTest {
         // Grind on the bias for awhile
         for (int i = 2; i < 100; ++i) {
             gyroYaw = new Rotation2d(0.02 * i);
-            OdoGyroMeasurement measurement2 = new OdoGyroMeasurement(gyroYaw, positions);
+            OdoGyroMeasurement<Rotation2d> measurement2 = new OdoGyroMeasurement<>(gyroYaw, positions);
             estimate = ou.estimate(
                     timestamp, estimate, measurement, timestamp + 0.02, measurement2);
             timestamp += 0.02;
@@ -201,7 +201,7 @@ public class OdometryEstimatorTest {
         Rotation2d yaw = new Rotation2d();
         VariableR1 bias = VariableR1.fromStdDev(0, 0.001);
         LocalizerEstimate estimate1 = new LocalizerEstimate(sampleState, stateNoise, bias);
-        OdoGyroMeasurement measurement1 = new OdoGyroMeasurement(yaw, positions);
+        OdoGyroMeasurement<Rotation2d> measurement1 = new OdoGyroMeasurement<>(yaw, positions);
 
         // much slower, so odometry is more trustworthy.
         Rotation2d gyroYaw = new Rotation2d(0.02);
@@ -213,7 +213,7 @@ public class OdometryEstimatorTest {
 
         LocalizerEstimate estimate = ou.estimate(0,
                 estimate1, measurement1,
-                0.02, new OdoGyroMeasurement(gyroYaw, positions));
+                0.02, new OdoGyroMeasurement<>(gyroYaw, positions));
         assertEquals(0.01, estimate.state().pose().getX(), DELTA);
         assertEquals(0, estimate.state().pose().getY(), DELTA);
         // we don't really believe the gyro

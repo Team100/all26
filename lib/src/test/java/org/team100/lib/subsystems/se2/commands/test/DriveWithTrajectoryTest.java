@@ -12,12 +12,12 @@ import org.team100.lib.config.CurrentLimit;
 import org.team100.lib.controller.se2.ControllerFactorySE2;
 import org.team100.lib.controller.se2.ControllerSE2;
 import org.team100.lib.geometry.se2_universal_cover.WindingPose2d;
-import org.team100.lib.localization.fused.AprilTagCornerReader;
+import org.team100.lib.localization.fused.BlipReader;
 import org.team100.lib.localization.fused.FusedEstimator;
 import org.team100.lib.localization.fused.NudgingVisionEstimator;
 import org.team100.lib.localization.fused.OdometryEstimator;
 import org.team100.lib.localization.fused.UpdatedEstimate;
-import org.team100.lib.localization.map.AprilTagFieldLayoutWithCorrectOrientation;
+import org.team100.lib.localization.map.FieldTagMap;
 import org.team100.lib.logging.LoggerFactory;
 import org.team100.lib.logging.TestLoggerFactory;
 import org.team100.lib.logging.TotalCurrentLog;
@@ -40,7 +40,6 @@ import org.team100.lib.trajectory.se2.constraint.TimingConstraint;
 import org.team100.lib.trajectory.se2.constraint.TimingConstraintFactory;
 import org.team100.lib.trajectory.se2.examples.TrajectoryExamples;
 import org.team100.lib.visualization.TrajectoryVisualization;
-import org.wpilib.driverstation.MatchState;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Rotation2d;
 
@@ -164,11 +163,10 @@ public class DriveWithTrajectoryTest implements Timeless {
 
         Gyro gyro = new SimulatedGyro(logger, swerveKinodynamics, collection, 0);
 
-        AprilTagFieldLayoutWithCorrectOrientation layout = new AprilTagFieldLayoutWithCorrectOrientation();
+        FieldTagMap layout = new FieldTagMap();
 
         SwerveLocal swerveLocal = new SwerveLocal(logger, swerveKinodynamics, collection);
-        AprilTagCornerReader tagReader = new AprilTagCornerReader(
-                logger, layout, MatchState::getAlliance);
+        BlipReader tagReader = new BlipReader(logger, layout);
         OdometryEstimator odometryEstimate = new OdometryEstimator(
                 logger,
                 swerveKinodynamics,
@@ -178,6 +176,7 @@ public class DriveWithTrajectoryTest implements Timeless {
                 false);
         NudgingVisionEstimator visionEstimate = new NudgingVisionEstimator(logger);
         FusedEstimator estimate = new FusedEstimator(
+                logger,
                 Takt.get(),
                 gyro::getYawNWU,
                 swerveLocal::positions,

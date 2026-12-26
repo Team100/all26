@@ -19,9 +19,10 @@ import org.wpilib.util.struct.StructBuffer;
  * 
  * @param T payload type, e.g. Blip.
  */
-public final class CameraReader<T> {
+public final class CameraReader<T> implements AutoCloseable {
     private static final boolean DEBUG = false;
 
+    /** Each record represents a camera frame */
     public record Record<T>(Camera camera, T[] values) {
     }
 
@@ -29,7 +30,7 @@ public final class CameraReader<T> {
      * Five cameras, 50hz each => 250 hz of updates. Rio runs at 50 hz, so there
      * should be five messages waiting for us each cycle.
      */
-    private static final int QUEUE_DEPTH = 10;
+    private static final int DEFAULT_QUEUE_DEPTH = 10;
 
     /** e.g. "blips" or "Rotation3d" */
     private final String m_value;
@@ -46,6 +47,12 @@ public final class CameraReader<T> {
      * @param buf   deserializer, e.g. StructBuffer.create(Blip.struct).
      */
     public CameraReader(String root, String value, StructBuffer<T> buf) {
+        this(root, value, buf, DEFAULT_QUEUE_DEPTH);
+    }
+
+    public CameraReader(String root, String value, StructBuffer<T> buf, int queueDepth) {
+        if (DEBUG)
+            System.out.printf("CameraReader %s\n", root);
         m_value = value;
         NetworkTableInstance inst = NetworkTableInstance.getDefault();
         m_poller = new NetworkTableListenerPoller(inst);
@@ -54,7 +61,7 @@ public final class CameraReader<T> {
                         inst,
                         new String[] { root },
                         PubSubOption.KEEP_DUPLICATES,
-                        PubSubOption.pollStorage(QUEUE_DEPTH)),
+                        PubSubOption.pollStorage(queueDepth)),
                 EnumSet.of(NetworkTableEvent.Kind.VALUE_ALL));
         m_buf = buf;
     }
@@ -71,6 +78,7 @@ public final class CameraReader<T> {
      */
     public List<Record<T>> getRecords() {
         List<Record<T>> records = new ArrayList<>();
+        // each event is a frame.
         for (NetworkTableEvent e : m_poller.readQueue()) {
             ValueEventData valueEventData = e.valueData;
             NetworkTableValue ntValue = valueEventData.value;
@@ -110,6 +118,13 @@ public final class CameraReader<T> {
             Camera camera = Camera.get(cameraId);
             records.add(new Record<>(camera, valueArray));
         }
+        if (DEBUG)
+            System.out.printf("getRecords %d\n", records.size());
         return records;
+    }
+
+    @Override
+    public void close() {
+        m_poller.close();
     }
 }

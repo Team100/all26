@@ -1,95 +1,88 @@
 package org.team100.lib.localization.network;
 
-import org.team100.lib.geometry.GeometryUtil;
-
-import org.wpilib.math.geometry.Rotation3d;
-import org.wpilib.math.geometry.Transform3d;
-import org.wpilib.math.geometry.Translation3d;
-
 /**
- * Mirrors raspberry_pi Blip.
+ * Fixes corresponding to AprilTag corner pixels.
  */
 public class Blip {
-    private final long timestamp;
-    private final int id;
-    private final Transform3d pose;
+    /** Apriltag id number */
+    private final int m_id;
+    /** Lower-left */
+    private final Fix m_fix0;
+    /** Lower-right */
+    private final Fix m_fix1;
+    /** Upper-right */
+    private final Fix m_fix2;
+    /** Upper-left */
+    private final Fix m_fix3;
 
-    /**
-     * @param timestamp server time microseconds
-     * @param id        AprilTag id
-     * @param pose      This uses the camera coordinate system, which has X to
-     *                  the right, Y down, and Z forward.
-     */
-    public Blip(long timestamp, int id, Transform3d pose) {
-        this.timestamp = timestamp;
-        this.id = id;
-        this.pose = pose;
+    public Blip(int id, Fix fix0, Fix fix1, Fix fix2, Fix fix3) {
+        m_id = id;
+        m_fix0 = fix0;
+        m_fix1 = fix1;
+        m_fix2 = fix2;
+        m_fix3 = fix3;
     }
 
-    public static Blip fromXForward(long timestamp, int id, Transform3d pose) {
-        return new Blip(timestamp, id, new Transform3d(
-                GeometryUtil.xForwardToZForward(pose.getTranslation()),
-                GeometryUtil.xForwardToZForward(pose.getRotation())));
-    }
-
-    /**
-     * Server time in microseconds. The timestamp of a blip is synchronized using
-     * Sync, so it is assumed to be exactly in sync with the real server time; there
-     * are no additional offsets.
-     */
-    public long getTimestamp() {
-        return timestamp;
+    /** All fixes in order. */
+    public Fix[] all() {
+        return new Fix[] { m_fix0, m_fix1, m_fix2, m_fix3 };
     }
 
     /**
-     * ID of the AprilTag.
+     * Pixel corners of the tag.
+     * 
+     * Lower left first,then counter-clockwise.
      */
+    public float[] getCorners() {
+        return new float[] {
+                m_fix0.getX(), m_fix0.getY(),
+                m_fix1.getX(), m_fix1.getY(),
+                m_fix2.getX(), m_fix2.getY(),
+                m_fix3.getX(), m_fix3.getY() };
+    }
+
+    /**
+     * Arithmetic mean of all four timestamps, in microseconds.
+     * 
+     * This is appropriate for motionless measurements, or with a global-shutter
+     * camera, or where accuracy required is low.
+     */
+    public long meanTimestamp() {
+        return (m_fix0.getTimestamp() +
+                m_fix1.getTimestamp() +
+                m_fix2.getTimestamp() +
+                m_fix3.getTimestamp()) / 4l;
+    }
+
     public int getId() {
-        return id;
+        return m_id;
     }
 
-    /**
-     * Raw transform produced by the camera. The camera's coordinate system has X to
-     * the right, Y down, and Z forward, so this Transform3d should not be used
-     * directly.
-     */
-    public Transform3d getRawPose() {
-        return pose;
+    public Fix getFix0() {
+        return m_fix0;
     }
 
-    /**
-     * Extract translation and rotation from z-forward blip and return the same
-     * translation and rotation as an NWU x-forward transform. Package-private for
-     * testing.
-     */
-    public Transform3d blipToTransform() {
-        return new Transform3d(blipToTranslation(), blipToRotation());
+    public Fix getFix1() {
+        return m_fix1;
+    }
+
+    public Fix getFix2() {
+        return m_fix2;
+    }
+
+    public Fix getFix3() {
+        return m_fix3;
     }
 
     @Override
     public String toString() {
-        return "Blip [timestamp = " + timestamp + ", id=" + id + ", pose=" + pose + "]";
+        return "Blip [id=" + m_id
+                + ", fix0=" + m_fix0
+                + ", fix1=" + m_fix1
+                + ", fix2=" + m_fix2
+                + ", fix3=" + m_fix3
+                + "]";
     }
 
     public static final BlipStruct struct = new BlipStruct();
-
-    /**
-     * Extract the translation from a "z-forward" blip and return the same
-     * translation expressed in our usual "x-forward" NWU translation.
-     * It would be possible to also consume the blip rotation matrix, if it were
-     * renormalized, but it's not very accurate, so we don't consume it.
-     * Package-private for testing.
-     */
-    private Translation3d blipToTranslation() {
-        return GeometryUtil.zForwardToXForward(pose.getTranslation());
-    }
-
-    /**
-     * Extract the rotation from the "z forward" blip and return the same rotation
-     * expressed in our usual "x forward" NWU coordinates. Package-private for
-     * testing.
-     */
-    private Rotation3d blipToRotation() {
-        return GeometryUtil.zForwardToXForward(pose.getRotation());
-    }
 }

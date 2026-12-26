@@ -33,7 +33,17 @@ import org.wpilib.util.struct.StructBuffer;
 public class Targets {
     private static final boolean DEBUG = false;
 
-    public record TargetMeasurement(double timestamp, Translation2d location) {
+    // target is 0.2 meters.
+    // TODO: make this adjustable, depending on the returned target type.
+    private static final double SIZE = 0.2;
+
+    /**
+     * A field-relative target.
+     * 
+     * @param timestampSec          server time in seconds
+     * @param fieldRelativePosition field-relative position
+     */
+    public record TargetMeasurement(double timestampSec, Translation2d fieldRelativePosition) {
     }
 
     /** Forget sights older than this. */
@@ -96,21 +106,28 @@ public class Targets {
     }
 
     public void update() {
+        if (DEBUG)
+            System.out.println("Targets.update()");
         List<TargetMeasurement> measurements = filteredRead();
+        if (DEBUG)
+            System.out.println("Targets.update() measurements size " + measurements.size());
         consumeMeasurements(measurements);
     }
 
     private List<TargetMeasurement> filteredRead() {
+        if (DEBUG)
+            System.out.println("Targets.filteredRead()");
         // Read all the pending input.
         List<TargetMeasurement> measurements = read();
         List<TargetMeasurement> filteredMeasurements = new ArrayList<>();
         for (TargetMeasurement m : measurements) {
-            m_log_poseTimestamp.log(() -> m.timestamp);
-            double age = Takt.get() - m.timestamp;
+            m_log_poseTimestamp.log(() -> m.timestampSec);
+            double age = Takt.get() - m.timestampSec;
             m_log_age.log(() -> age);
             if (age > m_maxSightAgeS) {
                 if (DEBUG) {
-                    System.out.printf("WARNING: ignoring stale sight %f\n", age);
+                    System.out.printf("WARNING: ignoring stale sight for timestamp %f, age %f > %f\n",
+                            m.timestampSec, age, m_maxSightAgeS);
                 }
                 continue;
             }
@@ -120,6 +137,8 @@ public class Targets {
     }
 
     private void consumeMeasurements(List<TargetMeasurement> measurements) {
+        if (DEBUG)
+            System.out.println("Targets.consumeMeasurements()");
         // Clean the history, relative to the current moment.
         // Previously, eviction only occurred when the robot could see something.
         double deadline = Takt.get() - HISTORY_DURATION;
@@ -127,8 +146,8 @@ public class Targets {
         m_targets.evict(deadline);
 
         for (TargetMeasurement m : measurements) {
-            m_allTargets.add(m.timestamp, m.location);
-            m_targets.add(m.timestamp, m.location);
+            m_allTargets.add(m.timestampSec, m.fieldRelativePosition);
+            m_targets.add(m.timestampSec, m.fieldRelativePosition);
         }
         // Show the targets on the Field2d widget.
 
@@ -156,10 +175,14 @@ public class Targets {
     }
 
     private List<TargetMeasurement> read() {
+        if (DEBUG)
+            System.out.println("Targets.read()");
         List<CameraReader.Record<Target>> records = m_reader.getRecords();
+        if (DEBUG)
+            System.out.println("Targets.read() records size " + records.size());
         List<TargetMeasurement> measurements = new ArrayList<>();
         for (CameraReader.Record<Target> r : records) {
-            measurements.addAll(m_translator.convert(r.camera(), r.values()));
+            measurements.addAll(m_translator.convert(r.camera(), r.values(), SIZE));
         }
         return measurements;
     }

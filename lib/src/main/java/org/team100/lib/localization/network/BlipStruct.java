@@ -2,7 +2,6 @@ package org.team100.lib.localization.network;
 
 import java.nio.ByteBuffer;
 
-import org.wpilib.math.geometry.Transform3d;
 import org.wpilib.util.struct.Struct;
 
 public class BlipStruct implements Struct<Blip> {
@@ -19,32 +18,44 @@ public class BlipStruct implements Struct<Blip> {
 
     @Override
     public int getSize() {
-        return INT64_SIZE + INT32_SIZE + Transform3d.struct.getSize();
+        return INT32_SIZE
+                + Fix.struct.getSize()
+                + Fix.struct.getSize()
+                + Fix.struct.getSize()
+                + Fix.struct.getSize();
     }
 
     @Override
     public String getSchema() {
-        return "int64 timestamp; int32 id; Transform3d pose";
+        return "int32 id; "
+                + "Fix fix0; "
+                + "Fix fix1; "
+                + "Fix fix2; "
+                + "Fix fix3; ";
     }
 
     @Override
     public Struct<?>[] getNested() {
-        return new Struct<?>[] { Transform3d.struct };
+        return new Struct<?>[] { Fix.struct };
     }
 
     @Override
     public Blip unpack(ByteBuffer bb) {
-        long timestamp = bb.getLong();
         int id = bb.getInt();
-        Transform3d pose = Transform3d.struct.unpack(bb);
-        return new Blip(timestamp, id, pose);
+        Fix fix0 = Fix.struct.unpack(bb);
+        Fix fix1 = Fix.struct.unpack(bb);
+        Fix fix2 = Fix.struct.unpack(bb);
+        Fix fix3 = Fix.struct.unpack(bb);
+        return new Blip(id, fix0, fix1, fix2, fix3);
     }
 
     @Override
     public void pack(ByteBuffer bb, Blip value) {
-        bb.putLong(value.getTimestamp());
         bb.putInt(value.getId());
-        Transform3d.struct.pack(bb, value.getRawPose());
+        Fix.struct.pack(bb, value.getFix0());
+        Fix.struct.pack(bb, value.getFix1());
+        Fix.struct.pack(bb, value.getFix2());
+        Fix.struct.pack(bb, value.getFix3());
     }
 
 }

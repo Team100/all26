@@ -15,12 +15,12 @@ import org.wpilib.math.geometry.Transform3d;
 import org.wpilib.math.geometry.Translation2d;
 
 /**
- * Transform sightings into field-relative targets.
+ * Transform targets into field-relative targets.
  */
 public class TargetTranslator {
     private static final boolean DEBUG = false;
 
-    /** Ignore sightings farther away than this. */
+    /** Ignore targets farther away than this. */
     private static final double MAX_DISTANCE = 4.0;
 
     /** state = f(takt seconds) from history. */
@@ -30,28 +30,43 @@ public class TargetTranslator {
         m_history = history;
     }
 
-    List<TargetMeasurement> convert(Camera camera, Target[] sights) {
+    /**
+     * Convert camera-observed Targets into field-relative TargetMeasurements.
+     * 
+     * @param camera  for offset
+     * @param targets from the camera
+     * @param size    of the target, meters, for computing range.
+     */
+    List<TargetMeasurement> convert(Camera camera, Target[] targets, double size) {
+        if (DEBUG)
+            System.out.println("TargetTranslator.convert()");
         List<TargetMeasurement> measurements = new ArrayList<>();
-        for (Target sight : sights) {
-            // server timestamp in sec
-            double timeSec = (double) sight.getTimestamp() / 1e6;
-
-            Pose2d robotPose = m_history.apply(timeSec).pose();
-            Transform3d cameraOffset = Offset.get(camera).offset();
-            Optional<Translation2d> ot = TargetLocalizer.cameraRotToFieldRelative(
-                    robotPose,
-                    cameraOffset,
-                    sight.sight());
+        for (Target target : targets) {
+            // Server timestamp in sec
+            double timeSec = (double) target.getTimestamp() / 1e6;
+            if (DEBUG)
+                System.out.printf("sight %s\n", target.bearing());
+            Pose2d worldToRobot = m_history.apply(timeSec).pose();
+            if (DEBUG)
+                System.out.printf("pose %s\n", worldToRobot);
+            // note this is the z-bore offset
+            Transform3d robotToCamera = Offset.get(camera).offset();
+            if (DEBUG)
+                System.out.printf("offset %s\n", robotToCamera);
+            Optional<Translation2d> ot = TargetLocalizer.world(
+                    worldToRobot, robotToCamera, target, size);
             if (ot.isEmpty())
                 continue;
-            Translation2d t = ot.get();
-            double distance = t.getDistance(robotPose.getTranslation());
+            Translation2d position = ot.get();
+            double distance = position.getDistance(worldToRobot.getTranslation());
             if (distance > MAX_DISTANCE) {
-                if (DEBUG)
+                if (DEBUG) {
                     System.out.println("Target is too far away.");
+                    System.out.printf("%s %s %f", position, worldToRobot, distance);
+                }
                 continue;
             }
-            measurements.add(new TargetMeasurement(timeSec, t));
+            measurements.add(new TargetMeasurement(timeSec, position));
         }
         return measurements;
     }

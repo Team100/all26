@@ -5,15 +5,13 @@ from typing import override
 from cv2.typing import MatLike
 from napa_vision import NapaDetector
 from napa_vision.types import FiducialDetector, FiducialImageObservation
-from wpimath.geometry._geometry import Pose3d, Transform3d
 
 from app.analysis.analysis_protocol import MonoAnalysis
+from app.apriltag.napa_detections import NapaTagDetection
 from app.dashboard.display_util import DisplayUtil
+from app.network.blip import Blip
 from app.network.network_protocol import Network
-from app.network.structs import BlipWithCorners
-from app.util.napa_detections import NapaTagDetection
-
-ZERO_POSE = Transform3d(Pose3d(), Pose3d())
+from app.projection.projection_protocol import Projection
 
 
 class Napa(MonoAnalysis):
@@ -21,6 +19,7 @@ class Napa(MonoAnalysis):
 
     def __init__(
         self,
+        proj: Projection,
         network: Network,
     ) -> None:
         """Finds Apriltags & their corners.
@@ -29,8 +28,9 @@ class Napa(MonoAnalysis):
         """
 
         print("*** MonoAnalysis: Napa")
-        self._blips_with_corners = network.get_blip_with_corners_sender()
-        self._at_detector: FiducialDetector = Napa._get_detector()  # type: ignore
+        self._proj = proj
+        self._blip_sender = network.get_blip_sender()
+        self._detector: FiducialDetector = Napa._get_detector()  # type: ignore
 
     @override
     def analyze_mono(
@@ -44,27 +44,27 @@ class Napa(MonoAnalysis):
         :img_display: distorted, for display, annotated with tag corners
         :servertime: drift-corrected server-time microsecond image timestamp"""
 
-        result: list[FiducialImageObservation] = self._at_detector.detect(img)
+        result: list[FiducialImageObservation] = self._detector.detect(img)
 
-        blips_with_corners: list[BlipWithCorners] = []
+        blips: list[Blip] = []
         for tag in (NapaTagDetection(x) for x in result):
             # TODO: try nonzero
             if tag.hamming() > 0:
                 continue
 
-            # Extract raw (x,y) corners from the tag.
-            raw_corners = tag.corners()
+            corners = tag.corners()
 
-            # Send dummy pose data
-            blips_with_corners.append(
-                BlipWithCorners.make(
-                    int(servertime), tag.id(), raw_corners, ZERO_POSE
-                )
-            )
+            f0 = self._proj.fix(servertime, corners[0:2])
+            f1 = self._proj.fix(servertime, corners[2:4])
+            f2 = self._proj.fix(servertime, corners[4:6])
+            f3 = self._proj.fix(servertime, corners[6:8])
+
+            blips.append(Blip(tag.id(), f0, f1, f2, f3))
+
             if img_display is not None:
-                DisplayUtil.tag(img_display, tag, ZERO_POSE)
+                DisplayUtil.tag(img_display, tag)
 
-        self._blips_with_corners.send(blips_with_corners)
+        self._blip_sender.send(blips)
 
     @staticmethod
     def _get_detector() -> FiducialDetector:  # type: ignore

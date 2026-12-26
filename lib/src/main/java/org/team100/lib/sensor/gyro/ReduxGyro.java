@@ -13,6 +13,7 @@ import org.team100.lib.logging.LoggerFactory.IntLogger;
 import org.team100.lib.logging.LoggerFactory.Rotation2dLogger;
 import org.team100.lib.util.CanId;
 import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.geometry.Rotation3d;
 import org.wpilib.math.util.Units;
 
 import com.reduxrobotics.sensors.canandgyro.Canandgyro;
@@ -194,5 +195,10 @@ public class ReduxGyro implements Gyro {
 
     private Rotation2d roll() {
         return Rotation2d.fromRotations(m_gyro.getRoll());
+    }
+
+    @Override
+    public Rotation3d getRotation3d() {
+        return m_gyro.getRotation3d();
     }
 }

@@ -7,18 +7,17 @@ from typing import override
 import ntcore
 
 from app.config.identity import Identity
+from app.network.blip import Blip
 from app.network.calibrate import Calibrate
 from app.network.drift import Drift
 from app.network.network_protocol import (
     BlipSender,
-    BlipWithCornersSender,
     DoubleSender,
     Network,
     TargetSender,
 )
-from app.network.structs import Blip, BlipWithCorners, Target
 from app.network.sync_loop import SyncLoop
-from app.network.undistort_view import UndistortView
+from app.network.target import Target
 
 
 class RealDoubleSender(DoubleSender):
@@ -39,15 +38,6 @@ class RealBlipSender(BlipSender):
         self.pub.set(val)
 
 
-class RealBlipWithCornersSender(BlipWithCornersSender):
-    def __init__(self, pub: ntcore.StructArrayPublisher) -> None:
-        self.pub = pub
-
-    @override
-    def send(self, val: list[BlipWithCorners]) -> None:
-        self.pub.set(val)
-
-
 class RealTargetSender(TargetSender):
     def __init__(self, pub: ntcore.StructArrayPublisher) -> None:
         self.pub = pub
@@ -64,7 +54,8 @@ class RealNetwork(Network):
     """
 
     def __init__(self, identity: Identity, done: Event) -> None:
-        print(f"[{datetime.now()}] " + "*** Network: RealNetwork")
+        """Localhost for testing, 10.1.0.2 for prod."""
+        print(f"[{datetime.now()}] *** Network: RealNetwork")
         self._identity: Identity = identity
         self._inst: ntcore.NetworkTableInstance = (
             ntcore.NetworkTableInstance.getDefault()
@@ -74,10 +65,12 @@ class RealNetwork(Network):
         # roboRio address. windows machines can impersonate this for simulation.
         # also localhost for testing
         match identity:
-            case Identity.UNKNOWN | Identity.SIM0:
+            case Identity.UNKNOWN | Identity.SIM0 | Identity.DESKTOP:
+                print(f"[{datetime.now()}] *** NT Server: localhost")
                 # For testing.
                 self._inst.setServer("localhost")
             case _:
+                print(f"[{datetime.now()}] *** NT Server: 10.1.0.2")
                 # The static RoboRIO IP address.
                 self._inst.setServer("10.1.0.2")
 
@@ -85,9 +78,6 @@ class RealNetwork(Network):
 
         # Add the calibration switch
         self._calibrate = Calibrate(self._inst, identity)
-
-        # Add the undistort switch
-        self._undistort_view = UndistortView(self._inst, identity)
 
         # Fill the queue at 50 hz
         syncloop = SyncLoop(self._inst, self._queue, identity, done)
@@ -97,10 +87,6 @@ class RealNetwork(Network):
     @override
     def calibrate(self) -> bool:
         return self._calibrate.get()
-
-    @override
-    def undistort_view(self) -> bool:
-        return self._undistort_view.get()
 
     @override
     def flush(self) -> None:
@@ -114,23 +100,15 @@ class RealNetwork(Network):
 
     @override
     def get_blip_sender(self) -> RealBlipSender:
-        """Send blips to the Rio."""
         name: str = "vision/" + self._identity.value + "/blips"
         return RealBlipSender(self._inst.getStructArrayTopic(name, Blip).publish())
 
     @override
-    def get_blip_with_corners_sender(self) -> RealBlipWithCornersSender:
-        """Send blips to the Rio."""
-        name: str = "vision/" + self._identity.value + "/blips_with_corners"
-        return RealBlipWithCornersSender(
-            self._inst.getStructArrayTopic(name, BlipWithCorners).publish()
-        )
-
-    @override
     def get_target_sender(self) -> RealTargetSender:
-        """Send targets to the rio."""
         name: str = "objectVision/" + self._identity.value + "/targets"
-        return RealTargetSender(self._inst.getStructArrayTopic(name, Target).publish())
+        return RealTargetSender(
+            self._inst.getStructArrayTopic(name, Target).publish()
+        )
 
     @override
     def server_time(self, localtime: int) -> int:

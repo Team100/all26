@@ -9,7 +9,6 @@ import org.team100.lib.geometry.se2.AccelerationSE2;
 import org.team100.lib.geometry.se2.VelocitySE2;
 import org.team100.lib.testing.TestUtil;
 import org.wpilib.math.geometry.Pose2d;
-import org.wpilib.math.geometry.Quaternion;
 import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.geometry.Rotation3d;
 import org.wpilib.math.geometry.Transform3d;
@@ -20,6 +19,8 @@ import org.wpilib.math.linalg.MatBuilder;
 import org.wpilib.math.util.Nat;
 
 class GeometryUtilTest {
+    private static final boolean DEBUG = false;
+
     private static final double DELTA = 0.001;
 
     @Test
@@ -126,131 +127,14 @@ class GeometryUtilTest {
                         0, -1, 0)));
         Transform3d z0 = xFwdOffset.plus(toZForward);
         Rotation3d r = xFwdOffset.getRotation();
-        System.out.printf("xfwd %f %f %f\n", r.getX(), r.getY(), r.getZ());
+        if (DEBUG)
+            System.out.printf("xfwd %f %f %f\n", r.getX(), r.getY(), r.getZ());
         Rotation3d rz = z0.getRotation();
-        System.out.printf("z0 %f %f %f\n", rz.getX(), rz.getY(), rz.getZ());
+        if (DEBUG)
+            System.out.printf("z0 %f %f %f\n", rz.getX(), rz.getY(), rz.getZ());
         TestUtil.verify(new Rotation3d(-Math.PI / 4, 0, -Math.PI / 2), rz);
         // translation is unchanged
         TestUtil.verify(xFwdOffset.getTranslation(), z0.getTranslation());
-    }
-
-    @Test
-    void testZforwardToXforward1() {
-
-        // camera coordinates are x-right, y-down, z-forward
-        // zero rotation.
-        Rotation3d zforward = new Rotation3d();
-        Quaternion q = zforward.getQuaternion();
-        assertEquals(0, q.getX(), DELTA);
-        assertEquals(0, q.getY(), DELTA);
-        assertEquals(0, q.getZ(), DELTA);
-        assertEquals(1, q.getW(), DELTA);
-
-        // robot coordinates are x-forward, y-left, z-up
-        // in this frame the rotation is still zero.
-        Rotation3d xforward = GeometryUtil.zForwardToXForward(zforward);
-        assertEquals(0, xforward.getX(), DELTA);
-        assertEquals(0, xforward.getY(), DELTA);
-        assertEquals(0, xforward.getZ(), DELTA);
-    }
-
-    @Test
-    void testZforwardToXforward2() {
-
-        // camera coordinates are x-right, y-down, z-forward
-        // 45 degree rotation around z.
-        Rotation3d zforward = new Rotation3d(0, 0, Math.PI / 4);
-        Quaternion q = zforward.getQuaternion();
-        assertEquals(0, q.getX(), DELTA);
-        assertEquals(0, q.getY(), DELTA);
-        assertEquals(0.383, q.getZ(), DELTA);
-        assertEquals(0.924, q.getW(), DELTA);
-
-        // robot coordinates are x-forward, y-left, z-up
-        // in this frame the rotation is around x.
-        Rotation3d xforward = GeometryUtil.zForwardToXForward(zforward);
-        assertEquals(Math.PI / 4, xforward.getX(), DELTA);
-        assertEquals(0, xforward.getY(), DELTA);
-        assertEquals(0, xforward.getZ(), DELTA);
-    }
-
-    @Test
-    void testZforwardToXforward3() {
-
-        // camera coordinates are x-right, y-down, z-forward
-        // 45 degree rotation around x. (tilt up)
-        Rotation3d zforward = new Rotation3d(Math.PI / 4, 0, 0);
-        Quaternion q = zforward.getQuaternion();
-        assertEquals(0.383, q.getX(), DELTA);
-        assertEquals(0, q.getY(), DELTA);
-        assertEquals(0, q.getZ(), DELTA);
-        assertEquals(0.924, q.getW(), DELTA);
-
-        // robot coordinates are x-forward, y-left, z-up
-        // in this frame the rotation is around y, negative.
-        Rotation3d xforward = GeometryUtil.zForwardToXForward(zforward);
-        assertEquals(0, xforward.getX(), DELTA);
-        assertEquals(-Math.PI / 4, xforward.getY(), DELTA);
-        assertEquals(0, xforward.getZ(), DELTA);
-    }
-
-    @Test
-    void testZforwardToXforward4() {
-        // camera coordinates are x-right, y-down, z-forward
-        // 45 degree rotation around y. (pan right)
-        Rotation3d zforward = new Rotation3d(0, Math.PI / 4, 0);
-        Quaternion q = zforward.getQuaternion();
-        assertEquals(0, q.getX(), DELTA);
-        assertEquals(0.383, q.getY(), DELTA);
-        assertEquals(0, q.getZ(), DELTA);
-        assertEquals(0.924, q.getW(), DELTA);
-
-        // robot coordinates are x-forward, y-left, z-up
-        // in this frame the rotation is around y, negative.
-        Rotation3d xforward = GeometryUtil.zForwardToXForward(zforward);
-        assertEquals(0, xforward.getX(), DELTA);
-        assertEquals(0, xforward.getY(), DELTA);
-        assertEquals(-Math.PI / 4, xforward.getZ(), DELTA);
-    }
-
-    @Test
-    void testZforwardToXforward5() {
-        Translation3d zforward = new Translation3d();
-        // still zero
-        Translation3d xforward = GeometryUtil.zForwardToXForward(zforward);
-        assertEquals(0, xforward.getX(), DELTA);
-        assertEquals(0, xforward.getY(), DELTA);
-        assertEquals(0, xforward.getZ(), DELTA);
-    }
-
-    @Test
-    void testZforwardToXforward6() {
-        Translation3d zforward = new Translation3d(0, 0, 1);
-        // still zero
-        Translation3d xforward = GeometryUtil.zForwardToXForward(zforward);
-        assertEquals(1, xforward.getX(), DELTA);
-        assertEquals(0, xforward.getY(), DELTA);
-        assertEquals(0, xforward.getZ(), DELTA);
-    }
-
-    @Test
-    void testZforwardToXforward7() {
-        Translation3d zforward = new Translation3d(1, 0, 0);
-        // still zero
-        Translation3d xforward = GeometryUtil.zForwardToXForward(zforward);
-        assertEquals(0, xforward.getX(), DELTA);
-        assertEquals(-1, xforward.getY(), DELTA);
-        assertEquals(0, xforward.getZ(), DELTA);
-    }
-
-    @Test
-    void testZforwardToXforward8() {
-        Translation3d zforward = new Translation3d(0, 1, 0);
-        // still zero
-        Translation3d xforward = GeometryUtil.zForwardToXForward(zforward);
-        assertEquals(0, xforward.getX(), DELTA);
-        assertEquals(0, xforward.getY(), DELTA);
-        assertEquals(-1, xforward.getZ(), DELTA);
     }
 
     @Test

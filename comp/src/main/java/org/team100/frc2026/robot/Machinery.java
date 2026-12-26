@@ -11,20 +11,31 @@ import org.team100.frc2026.subsystems.Intake;
 import org.team100.frc2026.subsystems.IntakeExtend;
 import org.team100.frc2026.subsystems.Shooter;
 import org.team100.frc2026.targeting.Targeter;
+import org.team100.lib.camera.CameraVisualizer;
+import org.team100.lib.camera.OrbitingCalibrationTarget;
 import org.team100.lib.coherence.Takt;
 import org.team100.lib.config.CurrentLimit;
 import org.team100.lib.geometry.se2.VelocitySE2;
 import org.team100.lib.indicator.Beeper;
-import org.team100.lib.localization.NoEstimate;
 import org.team100.lib.localization.StateEstimator;
 import org.team100.lib.localization.StateEstimatorProxy;
-import org.team100.lib.localization.fused.AprilTagCornerReader;
+import org.team100.lib.localization.fused.BlipReader;
 import org.team100.lib.localization.fused.FusedEstimator;
 import org.team100.lib.localization.fused.NudgingVisionEstimator;
 import org.team100.lib.localization.fused.OdometryEstimator;
 import org.team100.lib.localization.fused.UpdatedEstimate;
-import org.team100.lib.localization.map.AprilTagFieldLayoutWithCorrectOrientation;
+import org.team100.lib.localization.gtsam.CornerReader;
+import org.team100.lib.localization.gtsam.Gtsam3dRollingShutterStateEstimator;
+import org.team100.lib.localization.gtsam.Gtsam3dStateEstimator;
+import org.team100.lib.localization.gtsam.GtsamStateEstimator;
+import org.team100.lib.localization.gtsam.SLAMEstimator;
+import org.team100.lib.localization.map.FieldSymmetry;
+import org.team100.lib.localization.map.FieldTag100;
+import org.team100.lib.localization.map.FieldTagMap;
+import org.team100.lib.localization.simulation.BlipSimulator;
 import org.team100.lib.localization.simulation.GroundTruth;
+import org.team100.lib.localization.simulation.HandheldBlipSimulator;
+import org.team100.lib.localization.simulation.StateError;
 import org.team100.lib.localization.visualization.AprilTagVisualizer;
 import org.team100.lib.logging.LoggerFactory;
 import org.team100.lib.logging.TotalCurrentLog;
@@ -43,9 +54,11 @@ import org.team100.lib.subsystems.swerve.module.SwerveModuleCollection;
 import org.team100.lib.targeting.CachedSolution;
 import org.team100.lib.targeting.ProxySolver;
 import org.team100.lib.targeting.Targets;
+import org.team100.lib.targeting.simulation.SimulatedTargetWriter;
 import org.team100.lib.uncertainty.IsotropicNoiseSE2;
 import org.team100.lib.uncertainty.NoisyPose2d;
 import org.team100.lib.uncertainty.NoisyStateSE2;
+import org.team100.lib.util.IterUtil;
 import org.team100.lib.visualization.RobotPoseVisualization;
 import org.team100.lib.visualization.SwerveHistoryVisualization;
 import org.team100.lib.visualization.TrajectoryVisualization;
@@ -55,6 +68,7 @@ import org.wpilib.driverstation.MatchState;
 import org.wpilib.framework.RobotBase;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.geometry.Transform3d;
 import org.wpilib.math.geometry.Translation2d;
 
 /**
@@ -66,9 +80,13 @@ public class Machinery implements AutoCloseable {
     private final GroundTruth m_groundTruth;
     private final StateEstimator m_proxyEstimator;
 
+    public final FieldSymmetry symmetry;
+
     public final TrajectoryVisualization m_trajectoryViz;
     public final SwerveKinodynamics m_swerveKinodynamics;
     public final SwerveDriveSubsystem m_drive;
+    private final AprilTagVisualizer m_viz;
+    private final CameraVisualizer m_camviz;
     public final Beeper m_beeper;
 
     public final ProxySolver m_solver;
@@ -84,7 +102,6 @@ public class Machinery implements AutoCloseable {
     public Machinery(LoggerFactory logger, LoggerFactory fieldLogger, TotalCurrentLog currentLog) {
         LoggerFactory driveLog = logger.name("Drive");
 
-        ///////////////////
         //
         // DRIVETRAIN
         //
@@ -95,16 +112,14 @@ public class Machinery implements AutoCloseable {
                 new CurrentLimit(67.5, 52.5),
                 new CurrentLimit(45, 22.5));
         Gyro gyro = GyroFactory.get(
-                driveLog,
-                m_swerveKinodynamics,
-                m_modules);
-        AprilTagFieldLayoutWithCorrectOrientation layout = AprilTagFieldLayoutWithCorrectOrientation.getLayout();
+                driveLog, m_swerveKinodynamics, m_modules);
+        FieldTagMap layout = new FieldTagMap();
+        symmetry = FieldSymmetry.get(
+                layout.length(), layout.width(), MatchState::getAlliance);
         SwerveLocal swerveLocal = new SwerveLocal(
-                driveLog,
-                m_swerveKinodynamics,
-                m_modules);
-        AprilTagCornerReader tagReader = new AprilTagCornerReader(
-                driveLog, layout, MatchState::getAlliance);
+                driveLog, m_swerveKinodynamics, m_modules);
+        BlipReader tagReader = new BlipReader(driveLog, layout);
+        CornerReader cornerReader = new CornerReader(layout);
         OdometryEstimator odometryEstimate = new OdometryEstimator(
                 driveLog,
                 m_swerveKinodynamics,
@@ -114,25 +129,65 @@ public class Machinery implements AutoCloseable {
                 false);
         NudgingVisionEstimator visionEstimate = new NudgingVisionEstimator(driveLog);
         FusedEstimator fusedEstimate = new FusedEstimator(
+                driveLog,
                 Takt.get(),
                 gyro::getYawNWU,
                 swerveLocal::positions,
                 tagReader,
                 odometryEstimate,
                 visionEstimate);
-        m_proxyEstimator = new StateEstimatorProxy(
-                new UpdatedEstimate(fusedEstimate), new NoEstimate());
+        GtsamStateEstimator gtsamEstimate = new GtsamStateEstimator(
+                driveLog,
+                Takt.get(),
+                gyro::getYawNWU,
+                swerveLocal::positions,
+                cornerReader,
+                m_swerveKinodynamics.getKinematics(),
+                gyro.white_noise(),
+                gyro.bias_noise());
+        SLAMEstimator slamEstimate = new SLAMEstimator(
+                driveLog,
+                fieldLogger,
+                Takt.get(),
+                gyro::getYawNWU,
+                swerveLocal::positions,
+                cornerReader,
+                m_swerveKinodynamics.getKinematics(),
+                gyro.white_noise(),
+                gyro.bias_noise());
+        // TODO: a real gyro offset
+        Transform3d gyroOffset = new Transform3d();
+        Gtsam3dStateEstimator gtsam3dEstimate = new Gtsam3dStateEstimator(
+                driveLog,
+                Takt.get(),
+                gyroOffset,
+                gyro::getRotation3d,
+                swerveLocal::positions,
+                cornerReader,
+                m_swerveKinodynamics.getKinematics());
+        Gtsam3dRollingShutterStateEstimator gtsam3dRollingShutterEstimate = new Gtsam3dRollingShutterStateEstimator(
+                driveLog,
+                Takt.get(),
+                gyroOffset,
+                gyro::getRotation3d,
+                swerveLocal::positions,
+                cornerReader,
+                m_swerveKinodynamics.getKinematics());
+        m_proxyEstimator = new UpdatedEstimate(new StateEstimatorProxy(
+                fusedEstimate,
+                gtsamEstimate,
+                slamEstimate,
+                gtsam3dEstimate,
+                gtsam3dRollingShutterEstimate));
         m_drive = new SwerveDriveSubsystem(
                 driveLog,
                 m_proxyEstimator,
                 swerveLocal);
-        new AprilTagVisualizer(
-                driveLog, fieldLogger,
-                t -> m_drive.getState(t).state(), layout, MatchState::getAlliance);
+        m_viz = new AprilTagVisualizer(fieldLogger, t -> m_drive.getState(t).state());
         new RobotPoseVisualization(fieldLogger, () -> m_drive.getState(), "robot");
         new SwerveHistoryVisualization(fieldLogger, m_drive);
+        m_camviz = new CameraVisualizer();
 
-        ///////////////////
         //
         // TARGETING
         //
@@ -140,10 +195,13 @@ public class Machinery implements AutoCloseable {
         // Targeting from 2026: aim at the hub, or at the alliance zone.
 
         Targeter targeter = new Targeter(() -> m_drive.getState().translation());
-        m_solver = new ProxySolver(targeter::forRange);
+        // TODO: clean this
+        m_solver = new ProxySolver(
+                range -> targeter.forRange(MatchState.getAlliance(), range));
 
         Supplier<Optional<Translation2d>> target = () -> {
             return FieldConstants2026.TARGET(
+                    symmetry.alliance(),
                     m_drive.getState().translation());
         };
 
@@ -154,7 +212,7 @@ public class Machinery implements AutoCloseable {
 
         m_targets = new Targets(driveLog, fieldLogger, 0.2, t -> m_drive.getState(t).state());
 
-        ////////////////////
+        //
         //
         // SUBSYSTEMS
         //
@@ -164,33 +222,39 @@ public class Machinery implements AutoCloseable {
         m_feeder = new Feeder(logger, currentLog, m_shooter);
         m_conveyor = new Conveyor(logger, currentLog);
 
-        ////////////////////
         //
         // VISUALIZATIONS
         //
         m_trajectoryViz = new TrajectoryVisualization(fieldLogger);
 
-        ////////////////////
         //
         // INDICATOR
         //
         // Beeper makes beeps to warn about testing.
         m_beeper = new Beeper(m_drive);
 
-        ////////////////////////////////////////////////////////////
-        ///
-        /// GROUND TRUTH
-        ///
-        m_groundTruth = new GroundTruth(
-                fieldLogger, logger, m_swerveKinodynamics, m_modules, layout);
+        //
+        // SIMULATION
+        //
+        if (RobotBase.isSimulation()) {
+            m_groundTruth = new GroundTruth(m_swerveKinodynamics, m_modules);
+            new RobotPoseVisualization(fieldLogger, m_groundTruth::get, "ground truth");
+            OrbitingCalibrationTarget orbiting = new OrbitingCalibrationTarget(m_groundTruth::get);
+            Supplier<Iterable<FieldTag100>> alltags = () -> IterUtil.concat(layout.all(), orbiting.get());
+            BlipSimulator.get(alltags, m_groundTruth::get);
+            new HandheldBlipSimulator();
+            SimulatedTargetWriter.get(symmetry, m_groundTruth::get);
+            new StateError(logger, m_groundTruth::get, () -> m_drive.getState(Takt.get()));
+        } else {
+            m_groundTruth = null;
+        }
 
-        ///////////////////////////////////
-        /// 
-        /// EXPERIMENT OVERRIDES
-        /// 
-
+        //
+        // EXPERIMENT OVERRIDES
+        //
         // Without cameras, this should always be on.
         // Experiments.INSTANCE.override(Experiment.PerfectGyro, true);
+
     }
 
     /**
@@ -209,7 +273,8 @@ public class Machinery implements AutoCloseable {
         StateSE2 state = new StateSE2(p.pose(), VelocitySE2.ZERO);
         m_drive.reset(Takt.get(), new NoisyStateSE2(state, p.noise()));
         // also reset the ground truth, otherwise the cameras retain the old pose
-        m_groundTruth.resetPose(state);
+        if (m_groundTruth != null)
+            m_groundTruth.resetPose(state);
     }
 
     /** Erase the pose history, use high variance for pose estimate. */
@@ -276,6 +341,8 @@ public class Machinery implements AutoCloseable {
         m_solver.close();
         m_proxyEstimator.close();
         m_drive.close();
+        m_viz.close();
+        m_camviz.close();
     }
 
 }

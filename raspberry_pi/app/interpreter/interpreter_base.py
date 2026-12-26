@@ -26,7 +26,7 @@ class InterpreterBase(Interpreter):
         self.img_ts_sec: int = 0
         # Make a place to put example images.
         cwd = os.getcwd()
-        print(f"[{datetime.now()}] " + "*** CWD:", cwd)
+        print(f"[{datetime.now()}] *** CWD:", cwd)
         if not os.path.exists(IMAGE_DIR):
             os.mkdir(IMAGE_DIR)
 

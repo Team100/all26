@@ -7,6 +7,7 @@ import java.util.function.IntSupplier;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 
+import org.team100.lib.camera.NoisyCalibration;
 import org.team100.lib.dynamics.prr.PRREffort;
 import org.team100.lib.geometry.prr.PRRAcceleration;
 import org.team100.lib.geometry.prr.PRRConfig;
@@ -18,25 +19,26 @@ import org.team100.lib.geometry.se2.VelocitySE2;
 import org.team100.lib.geometry.se2_universal_cover.WindingPose2d;
 import org.team100.lib.geometry.se2_universal_cover.WindingWaypointSE2;
 import org.team100.lib.localization.LocalizerEstimate;
-import org.team100.lib.localization.network.Blip;
 import org.team100.lib.logging.primitive.PrimitiveLogger;
 import org.team100.lib.path.se2.PathSE2Point;
 import org.team100.lib.reference.r1.SetpointsR1;
 import org.team100.lib.reference.r1.VelocitySetpointsR1;
 import org.team100.lib.state.ControlR1;
 import org.team100.lib.state.ControlSE2;
-import org.team100.lib.state.WindingControlSE2;
 import org.team100.lib.state.StateR1;
 import org.team100.lib.state.StateSE2;
-import org.team100.lib.state.WindingStateSE2;
 import org.team100.lib.state.VelocityControlR1;
 import org.team100.lib.state.VelocityControlSE2;
+import org.team100.lib.state.WindingControlSE2;
+import org.team100.lib.state.WindingStateSE2;
 import org.team100.lib.subsystems.swerve.module.state.SwerveModulePosition100;
 import org.team100.lib.subsystems.swerve.module.state.SwerveModulePositions;
 import org.team100.lib.trajectory.se2.TrajectorySE2Entry;
 import org.team100.lib.uncertainty.IsotropicNoiseSE2;
+import org.team100.lib.uncertainty.NoisyTransform3d;
 import org.team100.lib.uncertainty.VariableR1;
 import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Pose3d;
 import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.geometry.Rotation3d;
 import org.wpilib.math.geometry.Transform3d;
@@ -112,7 +114,7 @@ public class LoggerFactory {
         return a + "/" + b;
     }
 
-    ////////////////////////////////////
+    /////////////////
 
     private boolean allow(Level level) {
         Level allowed = m_level.get();
@@ -123,7 +125,7 @@ public class LoggerFactory {
         return allowed.admit(level);
     }
 
-    ///////////////////////////////////
+    ////////////////
     //
     // logger inner classes
     //
@@ -349,6 +351,30 @@ public class LoggerFactory {
         return new Pose2dLogger(level, leaf);
     }
 
+    public class Pose3dLogger {
+        private final Level m_level;
+        private final Translation3dLogger m_translation3dLogger;
+        private final Rotation3dLogger m_rotation3dLogger;
+
+        Pose3dLogger(Level level, String leaf) {
+            m_level = level;
+            m_translation3dLogger = translation3dLogger(level, join(leaf, "translation"));
+            m_rotation3dLogger = rotation3dLogger(level, join(leaf, "rotation"));
+        }
+
+        public void log(Supplier<Pose3d> vals) {
+            if (!allow(m_level))
+                return;
+            Pose3d val = vals.get();
+            m_translation3dLogger.log(val::getTranslation);
+            m_rotation3dLogger.log(val::getRotation);
+        }
+    }
+
+    public Pose3dLogger pose3dLogger(Level level, String leaf) {
+        return new Pose3dLogger(level, leaf);
+    }
+
     public class WindingPose2dLogger {
         private final Level m_level;
         private final Translation2dLogger m_translation2dLogger;
@@ -395,6 +421,89 @@ public class LoggerFactory {
 
     public Transform3dLogger transform3dLogger(Level level, String leaf) {
         return new Transform3dLogger(level, leaf);
+    }
+
+    /** Logs each field with its own sigma. */
+    public class NoisyTransform3dLogger {
+        private final Level m_level;
+        private final VariableR1Logger m_x;
+        private final VariableR1Logger m_y;
+        private final VariableR1Logger m_z;
+        private final VariableR1Logger m_rx;
+        private final VariableR1Logger m_ry;
+        private final VariableR1Logger m_rz;
+
+        NoisyTransform3dLogger(Level level, String leaf) {
+            m_level = level;
+            m_x = variableR1Logger(level, join(leaf, "x"));
+            m_y = variableR1Logger(level, join(leaf, "y"));
+            m_z = variableR1Logger(level, join(leaf, "z"));
+            m_rx = variableR1Logger(level, join(leaf, "rx"));
+            m_ry = variableR1Logger(level, join(leaf, "ry"));
+            m_rz = variableR1Logger(level, join(leaf, "rz"));
+        }
+
+        public void log(Supplier<NoisyTransform3d> vals) {
+            if (!allow(m_level))
+                return;
+            NoisyTransform3d val = vals.get();
+            m_x.log(val::x);
+            m_y.log(val::y);
+            m_z.log(val::z);
+            m_rx.log(val::rx);
+            m_ry.log(val::ry);
+            m_rz.log(val::rz);
+        }
+    }
+
+    public NoisyTransform3dLogger noisyTransform3dLogger(Level level, String leaf) {
+        return new NoisyTransform3dLogger(level, leaf);
+    }
+
+    /** Logs each field with its own sigma. */
+    public class NoisyCalibrationLogger {
+        private final Level m_level;
+        private final VariableR1Logger m_fx;
+        private final VariableR1Logger m_fy;
+        private final VariableR1Logger m_s;
+        private final VariableR1Logger m_u0;
+        private final VariableR1Logger m_v0;
+        private final VariableR1Logger m_k1;
+        private final VariableR1Logger m_k2;
+        private final VariableR1Logger m_p1;
+        private final VariableR1Logger m_p2;
+
+        NoisyCalibrationLogger(Level level, String leaf) {
+            m_level = level;
+            m_fx = variableR1Logger(level, join(leaf, "fx"));
+            m_fy = variableR1Logger(level, join(leaf, "fy"));
+            m_s = variableR1Logger(level, join(leaf, "s"));
+            m_u0 = variableR1Logger(level, join(leaf, "u0"));
+            m_v0 = variableR1Logger(level, join(leaf, "v0"));
+            m_k1 = variableR1Logger(level, join(leaf, "k1"));
+            m_k2 = variableR1Logger(level, join(leaf, "k2"));
+            m_p1 = variableR1Logger(level, join(leaf, "p1"));
+            m_p2 = variableR1Logger(level, join(leaf, "p2"));
+        }
+
+        public void log(Supplier<NoisyCalibration> vals) {
+            if (!allow(m_level))
+                return;
+            NoisyCalibration val = vals.get();
+            m_fx.log(val::fx);
+            m_fy.log(val::fy);
+            m_s.log(val::s);
+            m_u0.log(val::u0);
+            m_v0.log(val::v0);
+            m_k1.log(val::k1);
+            m_k2.log(val::k2);
+            m_p1.log(val::p1);
+            m_p2.log(val::p2);
+        }
+    }
+
+    public NoisyCalibrationLogger noisyCalibrationLogger(Level level, String leaf) {
+        return new NoisyCalibrationLogger(level, leaf);
     }
 
     public class Translation3dLogger {
@@ -1092,30 +1201,6 @@ public class LoggerFactory {
 
     public StateLogger logState(Level level, String leaf) {
         return new StateLogger(level, leaf);
-    }
-
-    public class BlipLogger {
-        private final Level m_level;
-        private final IntLogger m_idLogger;
-        private final Transform3dLogger m_transformLogger;
-
-        BlipLogger(Level level, String leaf) {
-            m_level = level;
-            m_idLogger = intLogger(level, join(leaf, "id"));
-            m_transformLogger = transform3dLogger(level, join(leaf, "transform"));
-        }
-
-        public void log(Supplier<Blip> vals) {
-            if (!allow(m_level))
-                return;
-            Blip val = vals.get();
-            m_idLogger.log(val::getId);
-            m_transformLogger.log(val::getRawPose);
-        }
-    }
-
-    public BlipLogger logBlip(Level level, String leaf) {
-        return new BlipLogger(level, leaf);
     }
 
     public class ConfigLogger {

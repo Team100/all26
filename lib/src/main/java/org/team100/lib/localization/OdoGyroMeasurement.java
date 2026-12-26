@@ -3,7 +3,6 @@ package org.team100.lib.localization;
 import java.util.Objects;
 
 import org.team100.lib.subsystems.swerve.module.state.SwerveModulePositions;
-import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.interpolation.Interpolatable;
 
 /**
@@ -14,8 +13,8 @@ import org.wpilib.math.interpolation.Interpolatable;
  * This may be a ground-truth measurement or it may be an interpolation created
  * to match a vision timestamp.
  */
-public record OdoGyroMeasurement(Rotation2d gyro, SwerveModulePositions odo)
-        implements Interpolatable<OdoGyroMeasurement> {
+public record OdoGyroMeasurement<T extends Interpolatable<T>>(T gyro, SwerveModulePositions odo)
+        implements Interpolatable<OdoGyroMeasurement<T>> {
 
     @Override
     public boolean equals(Object obj) {
@@ -25,7 +24,7 @@ public record OdoGyroMeasurement(Rotation2d gyro, SwerveModulePositions odo)
         if (!(obj instanceof OdoGyroMeasurement)) {
             return false;
         }
-        OdoGyroMeasurement rec = (OdoGyroMeasurement) obj;
+        OdoGyroMeasurement<?> rec = (OdoGyroMeasurement<?>) obj;
         return Objects.equals(odo, rec.odo)
                 && Objects.equals(gyro, rec.gyro);
     }
@@ -42,7 +41,7 @@ public record OdoGyroMeasurement(Rotation2d gyro, SwerveModulePositions odo)
     }
 
     @Override
-    public OdoGyroMeasurement interpolate(OdoGyroMeasurement endValue, double t) {
+    public OdoGyroMeasurement<T> interpolate(OdoGyroMeasurement<T> endValue, double t) {
         // Check bounds on t
         if (t <= 0) {
             return this;
@@ -57,8 +56,8 @@ public record OdoGyroMeasurement(Rotation2d gyro, SwerveModulePositions odo)
         SwerveModulePositions wheelLerp = startPositions.interpolate(endPositions, t);
 
         // Interpolate the gyro measurement.
-        Rotation2d gyroLerp = gyro().interpolate(endValue.gyro(), t);
+        T gyroLerp = gyro().interpolate(endValue.gyro(), t);
 
-        return new OdoGyroMeasurement(gyroLerp, wheelLerp);
+        return new OdoGyroMeasurement<>(gyroLerp, wheelLerp);
     }
 }

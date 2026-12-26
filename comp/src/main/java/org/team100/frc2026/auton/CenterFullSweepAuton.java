@@ -14,6 +14,7 @@ import org.team100.lib.controller.se2.ControllerSE2;
 import org.team100.lib.geometry.se2.DirectionSE2;
 import org.team100.lib.geometry.se2_universal_cover.WindingPose2d;
 import org.team100.lib.geometry.se2_universal_cover.WindingWaypointSE2;
+import org.team100.lib.localization.map.FieldSymmetry;
 import org.team100.lib.logging.LoggerFactory;
 import org.team100.lib.path.se2.PathSE2Factory;
 import org.team100.lib.subsystems.se2.commands.DriveWithTrajectoryFunction;
@@ -29,15 +30,18 @@ import org.wpilib.math.geometry.Pose2d;
 
 /** An example of a simple sequence */
 public class CenterFullSweepAuton implements AnnotatedCommand {
+    private final FieldSymmetry symmetry;
     private final TrajectorySE2Planner planner;
     private final Command command;
 
     public CenterFullSweepAuton(
             LoggerFactory parent,
+            FieldSymmetry symmetry,
             SwerveKinodynamics kinodynamics,
             ControllerSE2 controller,
             Machinery machinery) {
         LoggerFactory log = parent.name(name());
+        this.symmetry = symmetry;
 
         // In meters/second
         double maxBumpVelocity = 2;
@@ -62,7 +66,8 @@ public class CenterFullSweepAuton implements AnnotatedCommand {
                                         .andThen(machinery.m_intake.intake())).withTimeout(4),
 
                                 Commands.waitUntil(() -> FieldConstants2026
-                                        .isInAllianceZone(machinery.m_drive.getState().translation())),
+                                        .isInAllianceZone(symmetry.alliance(),
+                                                machinery.m_drive.getState().translation())),
                                 parallel(
                                         machinery.m_intake.stop(),
                                         machinery.m_intakeExtend.goToRetractedPosition(),
@@ -90,7 +95,7 @@ public class CenterFullSweepAuton implements AnnotatedCommand {
                         new DirectionSE2(-1, 0, 0), 1),
                 new WindingWaypointSE2(AutonPositions.SHOOT_LEFT,
                         new DirectionSE2(-1, -1, 0), 1));
-        return planner.restToRest(waypoints);
+        return planner.restToRest(symmetry.imageExclusive(waypoints));
     }
 
     @Override
@@ -100,7 +105,7 @@ public class CenterFullSweepAuton implements AnnotatedCommand {
 
     @Override
     public Pose2d start() {
-        return AutonPositions.CENTER.pose2d();
+        return symmetry.image(AutonPositions.CENTER.pose2d());
     }
 
     @Override

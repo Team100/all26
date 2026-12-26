@@ -4,9 +4,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-import org.wpilib.math.linalg.VecBuilder;
+import org.team100.lib.geometry.s2.Unit3d;
+import org.team100.lib.targeting.network.Target;
 import org.wpilib.math.geometry.Pose2d;
-import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.geometry.Pose3d;
 import org.wpilib.math.geometry.Rotation3d;
 import org.wpilib.math.geometry.Transform3d;
 import org.wpilib.math.geometry.Translation2d;
@@ -14,80 +15,86 @@ import org.wpilib.math.geometry.Translation3d;
 
 public class SimulatedObjectDetector {
     private static final boolean DEBUG = false;
-    /** horizontal field of view, half-angle */
-    private final static double HFOV_HALF = Math.toRadians(40);
-    /** vertical field of view, half-angle */
-    private final static double VFOV_HALF = Math.toRadians(31.5);
-
-    private SimulatedObjectDetector() {
-
-    }
 
     /**
-     * Gets the rotation to the object in the frame
+     * Gets a list of Targets. This does not implement rolling-shutter timing.
      * 
+     * @param timeUs       timestamp in microseconds
      * @param robotPose    Pose of the robot
      * @param cameraOffset relative to the robot
      * @param objects      field relative translation of any objects
+     * @param size         actual size in meters
      */
-    public static List<Rotation3d> getRotations(
+    public static List<Target> getTargets(
+            long timeUs,
             Pose2d robotPose,
             Transform3d cameraOffset,
-            Translation2d[] objects) {
-        ArrayList<Rotation3d> list = new ArrayList<>();
+            Translation2d[] objects,
+            double size) {
+        ArrayList<Target> list = new ArrayList<>();
         for (Translation2d object : objects) {
             if (DEBUG) {
                 System.out.printf("object %s\n", object);
             }
-            getRotInCamera(robotPose, cameraOffset, object).ifPresent(list::add);
+            getTarget(timeUs, robotPose, cameraOffset, object, size).ifPresent(list::add);
         }
         return list;
     }
 
-    // package-private below for testing
-
     /**
-     * Return the camera-relative rotation for the note, given the robot pose.
+     * Return the camera-relative rotation for the object, given the robot pose.
+     * 
+     * @param timeUs       including rolling shutter
+     * @param robotPose    at the time
+     * @param cameraOffset relative to robot
+     * @param object       field-relative location
+     * @param size         in meters
      */
-    static Optional<Rotation3d> getRotInCamera(Pose2d robotPose, Transform3d cameraOffset, Translation2d note) {
-        Transform3d noteInCameraCoordinates = getNoteInCameraCoordinates(
-                robotPose, cameraOffset, note);
-        double x = noteInCameraCoordinates.getX();
-        double y = noteInCameraCoordinates.getY();
-        double z = noteInCameraCoordinates.getZ();
-        Rotation3d rot = new Rotation3d(VecBuilder.fill(x, 0, 0), VecBuilder.fill(x, y, z));
-        if (Math.abs(rot.getY()) >= VFOV_HALF
-                && Math.abs(rot.getZ()) >= HFOV_HALF) {
+    static Optional<Target> getTarget(
+            long timeUs,
+            Pose2d robotPose,
+            Transform3d cameraOffset,
+            Translation2d object,
+            double size) {
+        Transform3d cameraToObject = getCameraToObject(robotPose, cameraOffset, object);
+        if (DEBUG)
+            System.out.printf("getTarget %s\n", cameraToObject);
+
+        Translation3d translation = cameraToObject.getTranslation();
+        if (translation.getZ() < 0) {
+            // behind
+            return Optional.empty();
+        }
+        Unit3d bearing = new Unit3d(translation);
+        Rotation3d rot = bearing.rotationFromZ();
+        if (Math.abs(rot.getY()) >= 0.5 || Math.abs(rot.getZ()) >= 0.7) {
             if (DEBUG) {
                 System.out.print("out of frame\n");
             }
             return Optional.empty();
         }
         if (DEBUG) {
-            System.out.printf("rot %s\n", rot);
+            System.out.printf("unit3d %s\n", bearing);
         }
-        return Optional.of(rot);
+
+        // approximate angle is the ratio of size to distance.
+        double distance = translation.getNorm();
+        float subtendedAngle = (float) (size / distance);
+
+        return Optional.of(new Target(timeUs, bearing, subtendedAngle));
     }
 
     /**
-     * Find the note transform relative to the camera, given the field-relative
-     * robot pose and note translation
+     * Find the transform relative to the camera.
+     * 
+     * @param robotPose    world-to-robot
+     * @param cameraOffset robot-to-camera
+     * @param location     world-to-object
      */
-    static Transform3d getNoteInCameraCoordinates(Pose2d robotPose, Transform3d cameraOffset, Translation2d note) {
-        Pose2d notePose = new Pose2d(note, new Rotation2d());
-        Translation2d relative = notePose.relativeTo(robotPose).getTranslation();
-        return getNoteInCameraCoordinates(cameraOffset, relative);
-    }
-
-    /**
-     * Given a translation on the floor relative to the robot, return the transform
-     * relative to the camera.
-     */
-    static Transform3d getNoteInCameraCoordinates(Transform3d cameraOffset, Translation2d relative) {
-        Transform3d noteInRobotCoords = new Transform3d(
-                new Translation3d(relative.getX(), relative.getY(), 0),
-                new Rotation3d());
-        Transform3d robotInCameraCoordinates = cameraOffset.inverse();
-        return robotInCameraCoordinates.plus(noteInRobotCoords);
+    static Transform3d getCameraToObject(
+            Pose2d robotPose, Transform3d cameraOffset, Translation2d location) {
+        Pose3d camera = new Pose3d(robotPose).plus(cameraOffset);
+        Pose3d object = new Pose3d(new Translation3d(location), Rotation3d.ZERO);
+        return new Transform3d(camera, object);
     }
 }

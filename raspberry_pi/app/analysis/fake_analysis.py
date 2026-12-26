@@ -9,7 +9,7 @@ from app.analysis.analysis_protocol import ColorAnalysis, MonoAnalysis
 
 class FakeMonoAnalysis(MonoAnalysis):
     def __init__(self) -> None:
-        print(f"[{datetime.now()}] " + "*** MonoAnalysis: FakeMonoAnalysis")
+        print(f"[{datetime.now()}] *** MonoAnalysis: FakeMonoAnalysis")
         self.count = 0
         self.size = None
 
@@ -26,13 +26,13 @@ class FakeMonoAnalysis(MonoAnalysis):
 
 class FakeColorAnalysis(ColorAnalysis):
     def __init__(self) -> None:
-        print(f"[{datetime.now()}] " + "*** ColorAnalysis: FakeColorAnalysis")
+        print(f"[{datetime.now()}] *** ColorAnalysis: FakeColorAnalysis")
         self.count = 0
         self.size = None
 
     @override
     def analyze_color(
-        self, img: MatLike, img_display: MatLike, servertime: int, min_pixels: int
+        self, img: MatLike, img_display: MatLike, servertime: int
     ) -> None:
         self.count += 1
         self.size = img.shape
